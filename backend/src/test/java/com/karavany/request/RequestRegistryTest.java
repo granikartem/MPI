@@ -33,7 +33,7 @@ class RequestRegistryTest {
     private static final OffsetDateTime BASE = OffsetDateTime.parse("2287-10-20T08:00:00Z");
 
     @Test
-    @DisplayName("Срез «Активные» — все нефинальные статусы, включая «Доставлен»")
+    @DisplayName("FUNC-13 / UC-3 / FR-4 — срез «Активные» — все нефинальные статусы, включая «Доставлен»")
     void activeScopeHoldsAllNonTerminalStatuses() {
         assertEquals(EnumSet.of(RequestStatus.DRAFT, RequestStatus.READY, RequestStatus.EN_ROUTE,
                 RequestStatus.DELAYED, RequestStatus.DELIVERED), RegistryScope.ACTIVE.statuses());
@@ -43,7 +43,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Срез «Архив» — ровно финальные статусы «Закрыт» и «Отменён»")
+    @DisplayName("FUNC-13 / UC-3 / FR-4 — срез «Архив» — ровно финальные статусы «Закрыт» и «Отменён»")
     void completedScopeHoldsExactlyTerminalStatuses() {
         assertEquals(EnumSet.of(RequestStatus.CLOSED, RequestStatus.CANCELLED),
                 RegistryScope.COMPLETED.statuses());
@@ -55,7 +55,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Срезы покрывают все семь статусов без пересечений")
+    @DisplayName("FUNC-13 / UC-3 / FR-4 — срезы покрывают все семь статусов без пересечений")
     void scopesPartitionAllStatuses() {
         EnumSet<RequestStatus> union = EnumSet.copyOf(RegistryScope.ACTIVE.statuses());
         union.addAll(RegistryScope.COMPLETED.statuses());
@@ -67,7 +67,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Уровни риска определяются порогами 30, 60 и 80")
+    @DisplayName("FUNC-14 / UC-3 / FR-7 — уровни риска определяются порогами 30, 60 и 80")
     void riskLevelThresholds() {
         assertEquals(RiskLevel.LOW, RiskLevel.of(0, "OK"));
         assertEquals(RiskLevel.LOW, RiskLevel.of(29, "OK"));
@@ -81,7 +81,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Статус оценки «NA» даёт «Н/Д» независимо от значения risk_score")
+    @DisplayName("FUNC-14 / UC-3 / FR-7 — статус оценки «NA» даёт «Н/Д» независимо от значения risk_score")
     void notAssessedRiskIsAlwaysUnknown() {
         assertEquals(RiskLevel.UNKNOWN, RiskLevel.of(95, "NA"));
         assertEquals(RiskLevel.UNKNOWN, RiskLevel.of(0, "NA"));
@@ -90,7 +90,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Флаги «Задержка» и «Ждёт закрытия» выставляются по статусу рейса")
+    @DisplayName("FUNC-15 / UC-3 / FR-1 — флаги «Задержка» и «Ждёт закрытия» выставляются по статусу рейса")
     void statusDrivenAttentionFlags() {
         assertEquals(Set.of(AttentionFlag.DELAYED),
                 RequestRegistry.attentionFor(entry("RT-1", RequestStatus.DELAYED, 40, "OK", 0)));
@@ -100,7 +100,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Флаги «требует пересчёта» и «устаревшие данные» выставляются по статусу оценки риска")
+    @DisplayName("FUNC-15 / UC-3 / FR-1 — флаги «требует пересчёта» и «устаревшие данные» выставляются по статусу оценки риска")
     void riskStatusDrivenAttentionFlags() {
         assertEquals(Set.of(AttentionFlag.RISK_RECALCULATION_REQUIRED),
                 RequestRegistry.attentionFor(entry("RT-1", RequestStatus.DRAFT, null, "NA", 0)));
@@ -111,7 +111,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Критический уровень риска сам по себе флагом внимания не является")
+    @DisplayName("FUNC-15 / UC-3 / FR-1 — критический уровень риска сам по себе флагом внимания не является")
     void criticalRiskIsNotAnAttentionFlag() {
         RegistryEntry critical = entry("RT-1", RequestStatus.EN_ROUTE, 95, "OK", 0);
         assertEquals(RiskLevel.CRITICAL, critical.riskLevel());
@@ -119,7 +119,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Отбор «только требующие внимания» возвращает ровно столько строк, сколько в сводке")
+    @DisplayName("FUNC-15 / UC-3 / FR-1 — отбор «только требующие внимания» возвращает ровно столько строк, сколько в сводке")
     void attentionOnlyMatchesSummary() {
         List<RegistryEntry> all = sample();
         RequestRegistry.Summary summary = RequestRegistry.summarize(all, RegistryScope.ACTIVE);
@@ -132,7 +132,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Фильтры по статусу и уровню риска не меняют сводку по срезу")
+    @DisplayName("FUNC-04 / UC-3 / FR-1 — фильтры по статусу и уровню риска не меняют сводку по срезу")
     void filtersDoNotChangeSummary() {
         List<RegistryEntry> all = sample();
         RequestRegistry.Summary summary = RequestRegistry.summarize(all, RegistryScope.ACTIVE);
@@ -163,7 +163,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Сортировка по risk_score ставит рейсы без оценки в конец списка")
+    @DisplayName("FUNC-04 / UC-3 / FR-1 — сортировка по risk_score ставит рейсы без оценки в конец списка")
     void riskSortPutsUnknownLast() {
         List<RegistryEntry> rows = RequestRegistry.rows(scope(sample(), RegistryScope.ACTIVE), Set.of(), Set.of(),
                 false, RegistrySort.RISK_DESC, RequestRegistry.DEFAULT_LIMIT);
@@ -185,7 +185,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Сортировка по умолчанию — сначала новые")
+    @DisplayName("FUNC-04 / UC-3 / FR-1 — сортировка по умолчанию — сначала новые")
     void defaultSortIsNewestFirst() {
         List<RegistryEntry> rows = RequestRegistry.rows(scope(sample(), RegistryScope.ACTIVE), Set.of(), Set.of(),
                 false, RegistrySort.parse(null), RequestRegistry.DEFAULT_LIMIT);
@@ -195,7 +195,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Пустой реестр: все ключи сводки присутствуют и равны нулю")
+    @DisplayName("FUNC-16 / UC-3 / FR-1 — пустой реестр: все ключи сводки присутствуют и равны нулю")
     void emptyRegistryKeepsAllSummaryKeys() {
         RequestRegistry.Summary summary = RequestRegistry.summarize(List.of(), RegistryScope.ACTIVE);
 
@@ -212,7 +212,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Ограничение выборки усекает список и выставляет признак усечения")
+    @DisplayName("FUNC-04 / UC-3 / FR-1 — ограничение выборки усекает список и выставляет признак усечения")
     void limitTruncatesRows() {
         List<RegistryEntry> scopeEntries = scope(sample(), RegistryScope.ACTIVE);
         List<RegistryEntry> rows = RequestRegistry.rows(scopeEntries, Set.of(), Set.of(), false,
@@ -225,7 +225,7 @@ class RequestRegistryTest {
     }
 
     @Test
-    @DisplayName("Размер выборки вне диапазона и статус не из среза отклоняются")
+    @DisplayName("FUNC-04 / UC-3 / FR-1 — размер выборки вне диапазона и статус не из среза отклоняются")
     void invalidQueryParametersAreRejected() {
         assertTrue(assertThrows(IllegalArgumentException.class, () -> RequestRegistry.validateLimit(0))
                 .getMessage().contains("Допустимо от 1 до 1000"));

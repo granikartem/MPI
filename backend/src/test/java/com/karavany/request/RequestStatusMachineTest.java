@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RequestStatusMachineTest {
 
     @Test
-    @DisplayName("Основной поток: Draft → Ready → En Route → Delivered → Closed")
+    @DisplayName("FUNC-01 / UC-2 / FR-3 — основной поток: Draft → Ready → En Route → Delivered → Closed")
     void mainFlowIsAllowed() {
         assertTrue(RequestStatusMachine.find(RequestStatus.DRAFT, RequestStatus.READY).isPresent());
         assertTrue(RequestStatusMachine.find(RequestStatus.READY, RequestStatus.EN_ROUTE).isPresent());
@@ -27,14 +27,14 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("Задержка и возобновление движения: En Route ↔ Delayed")
+    @DisplayName("FUNC-01 / UC-2 / FR-3 — задержка и возобновление движения: En Route ↔ Delayed")
     void delayIsReversible() {
         assertTrue(RequestStatusMachine.find(RequestStatus.EN_ROUTE, RequestStatus.DELAYED).isPresent());
         assertTrue(RequestStatusMachine.find(RequestStatus.DELAYED, RequestStatus.EN_ROUTE).isPresent());
     }
 
     @Test
-    @DisplayName("Переходы через этап запрещены: Draft → En Route, Ready → Delivered")
+    @DisplayName("FUNC-02 / UC-2 / FR-3 — переходы через этап запрещены: Draft → En Route, Ready → Delivered")
     void skippingStagesIsRejected() {
         assertTrue(RequestStatusMachine.find(RequestStatus.DRAFT, RequestStatus.EN_ROUTE).isEmpty());
         assertTrue(RequestStatusMachine.find(RequestStatus.READY, RequestStatus.DELIVERED).isEmpty());
@@ -42,7 +42,7 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("Отмена возможна только до выхода каравана на маршрут")
+    @DisplayName("FUNC-02 / UC-2 / FR-3 — отмена возможна только до выхода каравана на маршрут")
     void cancellationOnlyBeforeDeparture() {
         assertTrue(RequestStatusMachine.find(RequestStatus.DRAFT, RequestStatus.CANCELLED).isPresent());
         assertTrue(RequestStatusMachine.find(RequestStatus.READY, RequestStatus.CANCELLED).isPresent());
@@ -51,7 +51,7 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("Closed и Cancelled — финальные статусы")
+    @DisplayName("FUNC-08 / UC-2 / FR-2 — closed и Cancelled — финальные статусы")
     void terminalStatuses() {
         assertTrue(RequestStatusMachine.isTerminal(RequestStatus.CLOSED));
         assertTrue(RequestStatusMachine.isTerminal(RequestStatus.CANCELLED));
@@ -60,7 +60,7 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("Права ролей: выход на маршрут — караван-мастер, закрытие рейса — диспетчер")
+    @DisplayName("FUNC-09 / UC-2 / FR-2 — права ролей: выход на маршрут — караван-мастер, закрытие рейса — диспетчер")
     void rolesAreRestricted() {
         var departure = RequestStatusMachine.find(RequestStatus.READY, RequestStatus.EN_ROUTE).orElseThrow();
         assertTrue(departure.roles().contains(ActorRole.CARAVAN_MASTER));
@@ -75,7 +75,7 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("Причина обязательна только для фиксации задержки (Vision: «причины задержек»)")
+    @DisplayName("FUNC-10 / UC-2 / FR-2 — причина обязательна только для фиксации задержки (Vision: «причины задержек»)")
     void reasonIsRequiredOnlyForDelay() {
         assertTrue(RequestStatusMachine.find(RequestStatus.EN_ROUTE, RequestStatus.DELAYED).orElseThrow().reasonRequired());
         assertFalse(RequestStatusMachine.find(RequestStatus.DRAFT, RequestStatus.CANCELLED).orElseThrow().reasonRequired());
@@ -84,13 +84,13 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("Возврата из Ready в Draft статусная модель не предусматривает")
+    @DisplayName("FUNC-02 / UC-2 / FR-3 — возврата из Ready в Draft статусная модель не предусматривает")
     void returnToDraftIsNotInTheModel() {
         assertTrue(RequestStatusMachine.find(RequestStatus.READY, RequestStatus.DRAFT).isEmpty());
     }
 
     @Test
-    @DisplayName("Проверок готовности пока нет: FR-10 требует модели команды рейса из UC-9")
+    @DisplayName("FUNC-11 / UC-2 / FR-10 — проверок готовности пока нет: FR-10 требует модели команды рейса из UC-9")
     void noReadinessBlockersUntilTeamModelExists() {
         CaravanRequest request = sampleRequest();
         request.applyRisk(null, "NA", null);
@@ -101,7 +101,7 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("Каждая пара «статус → статус» описана в модели один раз")
+    @DisplayName("FUNC-12 / UC-2 / FR-2 — каждая пара «статус → статус» описана в модели один раз")
     void transitionTableHasNoDuplicates() {
         long distinct = RequestStatusMachine.all().stream()
                 .map(t -> t.from() + "->" + t.to())
