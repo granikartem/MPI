@@ -7,6 +7,8 @@ import com.karavany.request.domain.RequestRegistry;
 import com.karavany.request.domain.RequestStatusMachine;
 import com.karavany.request.service.RequestRegistryService;
 import com.karavany.request.service.RequestRegistryService.RegistryView;
+import com.karavany.security.SessionUser;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,7 +42,10 @@ public class RequestRegistryController {
                                      @RequestParam(required = false) List<String> riskLevel,
                                      @RequestParam(required = false, defaultValue = "false") Boolean attentionOnly,
                                      @RequestParam(required = false) String sort,
-                                     @RequestParam(required = false) Integer limit) {
+                                     @RequestParam(required = false) Integer limit,
+                                     HttpServletRequest http) {
+        // FR-24: реестр всегда ограничен организацией из сессии.
+        organizationId = SessionUser.require(http).resolveOrganization(organizationId);
         return RegistryResponse.from(service.load(organizationId, scope, status, riskLevel,
                 Boolean.TRUE.equals(attentionOnly), sort, limit));
     }

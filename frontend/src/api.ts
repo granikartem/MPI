@@ -1,6 +1,7 @@
 import axios from 'axios'
 
-const api = axios.create({ baseURL: '/' })
+// withCredentials: сессионная кука UC-25 должна уходить на каждый запрос.
+const api = axios.create({ baseURL: '/', withCredentials: true })
 
 export interface HealthResponse {
   service: string
@@ -219,6 +220,30 @@ export interface CreateOrganizationBody {
   region: string
   firstDispatcher?: CreateFirstDispatcherBody
 }
+
+export interface CurrentUser {
+  userId: string
+  login: string
+  fullName: string
+  role: string
+  roleLabel: string
+  organizationId: string | null
+  mustChangePassword: boolean
+}
+
+/** UC-25: вход в систему. */
+export const login = (login: string, password: string) =>
+  api.post<CurrentUser>('/api/auth/login', { login, password }).then((r) => r.data)
+
+/** UC-25: выход. */
+export const logout = () => api.post('/api/auth/logout').then(() => undefined)
+
+/** UC-25: текущая сессия; 401 означает, что входа не было. */
+export const getMe = () =>
+  api
+    .get<CurrentUser>('/api/auth/me')
+    .then((r) => r.data)
+    .catch(() => null)
 
 export const getHealth = () =>
   api.get<HealthResponse>('/api/health').then((r) => r.data)

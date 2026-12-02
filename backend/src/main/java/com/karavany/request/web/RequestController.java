@@ -4,6 +4,9 @@ import com.karavany.request.domain.CaravanRequest;
 import com.karavany.request.service.RequestService;
 import com.karavany.request.service.RequestService.SegmentSpec;
 import com.karavany.risk.RiskAssessment;
+import com.karavany.security.SessionUser;
+import com.karavany.security.UserPrincipal;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,26 +38,28 @@ public class RequestController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public List<RequestResponse> list(@RequestParam(required = false) UUID organizationId) {
-        List<CaravanRequest> requests = organizationId == null
-                ? service.findAll()
-                : service.findByOrganization(organizationId);
-        return requests.stream().map(RequestResponse::from).toList();
+    public List<RequestResponse> list(@RequestParam(required = false) UUID organizationId,
+                                      HttpServletRequest http) {
+        // FR-24: организация берётся из сессии, параметр допустим только для суперпользователя (FR-25).
+        UUID scope = SessionUser.require(http).resolveOrganization(organizationId);
+        return service.findByOrganization(scope).stream().map(RequestResponse::from).toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public RequestResponse create(@RequestBody CreateRequest body) {
+    public RequestResponse create(@RequestBody CreateRequest body, HttpServletRequest http) {
+        UserPrincipal principal = SessionUser.require(http);
+        UUID organizationId = principal.resolveOrganization(body.organizationId());
         CaravanRequest created;
         if (body.routeId() != null) {
-            created = service.create(body.organizationId(), body.origin(), body.destination(),
+            created = service.create(organizationId, body.origin(), body.destination(),
                     body.departureDate(), body.cargoDescription(), body.cargoValueCaps(), body.routeId());
         } else if (body.segments() != null && !body.segments().isEmpty()) {
             List<SegmentSpec> specs = body.segments().stream()
                     .map(s -> new SegmentSpec(s.fromCode(), s.toCode(), s.distanceKm()))
                     .toList();
-            created = service.createWithManualRoute(body.organizationId(), body.origin(), body.destination(),
+            created = service.createWithManualRoute(organizationId, body.origin(), body.destination(),
                     body.departureDate(), body.cargoDescription(), body.cargoValueCaps(), body.routeName(), specs);
         } else {
             throw new IllegalArgumentException("Нужно указать routeId (шаблон) или segments (ручной маршрут)");

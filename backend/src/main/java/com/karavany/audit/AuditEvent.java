@@ -58,6 +58,31 @@ public class AuditEvent {
                 null, details, Instant.now());
     }
 
+    /** UC-25: успешный вход. */
+    public static AuditEvent loginSucceeded(com.karavany.security.UserPrincipal principal) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("login", principal.login());
+        details.put("role", principal.role().name());
+        return new AuditEvent("LOGIN_SUCCEEDED", principal.role().name(),
+                principal.organizationId(), principal.userId(), details, Instant.now());
+    }
+
+    /** UC-25, альт. потоки 3a/3б: неудачная попытка входа. */
+    public static AuditEvent loginFailed(String login, String reason) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("login", login);
+        details.put("reason", reason);
+        return new AuditEvent("LOGIN_FAILED", "ANONYMOUS", null, null, details, Instant.now());
+    }
+
+    /** UC-25: выход из системы. */
+    public static AuditEvent loggedOut(com.karavany.security.UserPrincipal principal) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("login", principal.login());
+        return new AuditEvent("LOGGED_OUT", principal.role().name(),
+                principal.organizationId(), principal.userId(), details, Instant.now());
+    }
+
     public String getId() {
         return id;
     }

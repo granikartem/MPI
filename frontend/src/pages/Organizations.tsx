@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   createOrganization,
+  CurrentUser,
   getHealth,
   getOrganizations,
   HealthResponse,
   Organization,
 } from '../api'
+import UserBar from '../components/UserBar'
 import { navigate } from '../router'
 
 const TIERS = [
@@ -33,7 +35,7 @@ function tierPrice(tier: string) {
   return TIERS.find((t) => t.id === tier)?.price ?? '—'
 }
 
-export default function Organizations() {
+export default function Organizations({ user, onSignedOut }: { user: CurrentUser; onSignedOut: () => void }) {
   const [health, setHealth] = useState<HealthResponse | null>(null)
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [name, setName] = useState('Crimson Caravan Company')
@@ -112,6 +114,8 @@ export default function Organizations() {
         <div className="admin-mode">SUPERUSER MODE</div>
         <div className="admin-user">
           ROLE :: PLATFORM OPERATOR
+          <br />
+          <UserBar user={user} onSignedOut={onSignedOut} />
           <br />
           {health ? `API ${health.status} · PG ${health.postgres} · Mongo ${health.mongo}` : 'API недоступен'}
         </div>

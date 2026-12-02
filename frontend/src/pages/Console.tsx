@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Checkpoint,
+  CurrentUser,
   getCheckpoints,
   getHealth,
   getOrganizations,
@@ -11,23 +12,29 @@ import {
 } from '../api'
 import RequestForm from '../components/RequestForm'
 import RequestRegistry from '../components/RequestRegistry'
+import UserBar from '../components/UserBar'
 import { navigate, subscribeRouter } from '../router'
 
 function selectedOrgId(): string | null {
   return new URLSearchParams(window.location.search).get('org')
 }
 
-export default function Console() {
+export default function Console({ user, onSignedOut }: { user: CurrentUser; onSignedOut: () => void }) {
+  const superuser = user.role === 'SUPERUSER'
   const [health, setHealth] = useState<HealthResponse | null>(null)
   const [organizations, setOrganizations] = useState<Organization[]>([])
-  const [orgId, setOrgId] = useState<string | null>(selectedOrgId())
+  const [pickedOrgId, setPickedOrgId] = useState<string | null>(selectedOrgId())
 
   useEffect(() => {
     getHealth().then(setHealth).catch(() => setHealth(null))
-    getOrganizations().then(setOrganizations).catch(() => setOrganizations([]))
-    return subscribeRouter(() => setOrgId(selectedOrgId()))
-  }, [])
+    if (superuser) {
+      getOrganizations().then(setOrganizations).catch(() => setOrganizations([]))
+    }
+    return subscribeRouter(() => setPickedOrgId(selectedOrgId()))
+  }, [superuser])
 
+  // FR-24: обычный пользователь работает только в своей организации, выбирать нечего.
+  const orgId = superuser ? pickedOrgId : user.organizationId
   const org = organizations.find((o) => o.id === orgId) ?? null
 
   return (
@@ -36,8 +43,11 @@ export default function Console() {
         <div className="header-top">
           <h1>CARAVAN // DISPATCH TERMINAL</h1>
           <div className="header-actions">
-            <button className="link" onClick={() => navigate('/organizations')}>консоль организаций</button>
+            {superuser && (
+              <button className="link" onClick={() => navigate('/organizations')}>консоль организаций</button>
+            )}
             <button className="link" onClick={() => navigate('/')}>← на главную</button>
+            <UserBar user={user} onSignedOut={onSignedOut} />
           </div>
         </div>
         <div className="health">
@@ -56,9 +66,16 @@ export default function Console() {
 
       <main>
         {orgId ? (
-          <OrgDispatch org={org} orgId={orgId} />
-        ) : (
+          <OrgDispatch org={org} orgId={orgId} superuser={superuser} />
+        ) : superuser ? (
           <OrgPicker organizations={organizations} />
+        ) : (
+          <div className="card">
+            <h2>Организация не назначена</h2>
+            <p className="muted small">
+              У учётной записи нет организации — обратитесь к администратору (FR-24).
+            </p>
+          </div>
         )}
       </main>
     </div>
@@ -105,7 +122,7 @@ function OrgPicker({ organizations }: { organizations: Organization[] }) {
   )
 }
 
-function OrgDispatch({ org, orgId }: { org: Organization | null; orgId: string }) {
+function OrgDispatch({ org, orgId, superuser }: { org: Organization | null; orgId: string; superuser: boolean }) {
   const [routes, setRoutes] = useState<RouteOption[]>([])
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([])
   const [created, setCreated] = useState(0)
@@ -118,7 +135,9 @@ function OrgDispatch({ org, orgId }: { org: Organization | null; orgId: string }
   return (
     <>
       <div className="card org-banner">
-        <button className="link" onClick={() => navigate('/requests')}>← все организации</button>
+        {superuser && (
+          <button className="link" onClick={() => navigate('/requests')}>← все организации</button>
+        )}
         <h2>Рейсы · {org?.name ?? 'организация'}</h2>
         {org && <span className="muted small">{org.subscriptionTier} · tenant {org.tenantKey}</span>}
       </div>

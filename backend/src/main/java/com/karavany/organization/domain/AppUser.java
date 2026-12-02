@@ -40,6 +40,12 @@ public class AppUser {
 
     private boolean active = true;
 
+    @Column(name = "must_change_password")
+    private boolean mustChangePassword;
+
+    @Column(name = "last_login_at")
+    private OffsetDateTime lastLoginAt;
+
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -80,8 +86,35 @@ public class AppUser {
         return contactChannel;
     }
 
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
     public boolean isActive() {
         return active;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public OffsetDateTime getLastLoginAt() {
+        return lastLoginAt;
+    }
+
+    /** UC-28: деактивация учётной записи — вход становится невозможен (FR-30). */
+    public void deactivate() {
+        this.active = false;
+    }
+
+    /** UC-28: восстановление доступа. */
+    public void activate() {
+        this.active = true;
+    }
+
+    /** UC-25: отметка успешного входа. */
+    public void markLoggedIn() {
+        this.lastLoginAt = OffsetDateTime.now();
     }
 
     public OffsetDateTime getCreatedAt() {
