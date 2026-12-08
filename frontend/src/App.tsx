@@ -4,6 +4,8 @@ import Console from './pages/Console'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Organizations from './pages/Organizations'
+import Profile from './pages/Profile'
+import Users from './pages/Users'
 import { currentPath, subscribeRouter } from './router'
 
 export default function App() {
@@ -36,6 +38,14 @@ export default function App() {
     ) : (
       <Console user={user} onSignedOut={() => setUser(null)} />
     )
+  }
+
+  if (path === '/profile') {
+    return <Profile user={user} onSignedOut={() => setUser(null)} onUpdated={setUser} />
+  }
+
+  if (path === '/users') {
+    return <Users user={user} onSignedOut={() => setUser(null)} />
   }
 
   if (path === '/requests') {

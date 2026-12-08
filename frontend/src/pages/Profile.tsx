@@ -1,0 +1,84 @@
+import { FormEvent, useState } from 'react'
+import { apiError, CurrentUser, getMe, updateOwnCredentials } from '../api'
+import UserBar from '../components/UserBar'
+import { navigate } from '../router'
+
+/** UC-29: свои логин и пароль. Роль и организация здесь не меняются. */
+export default function Profile({ user, onSignedOut, onUpdated }: {
+  user: CurrentUser; onSignedOut: () => void; onUpdated: (u: CurrentUser) => void
+}) {
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newLogin, setNewLogin] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState('')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setDone('')
+    if (newPassword && newPassword !== repeat) {
+      setError('Новый пароль и его повтор не совпадают')
+      return
+    }
+    setBusy(true)
+    try {
+      await updateOwnCredentials({
+        currentPassword,
+        newLogin: newLogin || undefined,
+        newPassword: newPassword || undefined,
+      })
+      const me = await getMe()
+      if (me) onUpdated(me)
+      setDone('Учётные данные изменены; для следующего входа используйте новые.')
+      setCurrentPassword(''); setNewLogin(''); setNewPassword(''); setRepeat('')
+    } catch (err) {
+      setError(apiError(err, 'Не удалось изменить учётные данные'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="app">
+      <header>
+        <div className="header-top">
+          <h1>CARAVAN // PROFILE</h1>
+          <div className="header-actions">
+            <button className="link" onClick={() => navigate('/requests')}>← к рейсам</button>
+            <UserBar user={user} onSignedOut={onSignedOut} />
+          </div>
+        </div>
+      </header>
+      <main>
+        <form className="card" onSubmit={submit}>
+          <h2>Мои учётные данные</h2>
+          <p className="muted small">{user.fullName} · {user.roleLabel} · логин {user.login}</p>
+          {user.mustChangePassword && (
+            <p role="status">Пароль выдал администратор — задайте собственный.</p>
+          )}
+          <label>Текущий пароль
+            <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)}
+                   required autoComplete="current-password" />
+          </label>
+          <label>Новый логин (необязательно)
+            <input value={newLogin} onChange={(e) => setNewLogin(e.target.value)} autoComplete="off" />
+          </label>
+          <label>Новый пароль (необязательно)
+            <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
+                   autoComplete="new-password" />
+          </label>
+          <label>Повтор нового пароля
+            <input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)}
+                   autoComplete="new-password" />
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          {done && <p role="status">{done}</p>}
+          <button type="submit" disabled={busy}>{busy ? 'Сохраняем…' : 'Сохранить'}</button>
+        </form>
+      </main>
+    </div>
+  )
+}

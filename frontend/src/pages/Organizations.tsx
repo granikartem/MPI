@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import {
   createOrganization,
   CurrentUser,
@@ -7,6 +7,7 @@ import {
   HealthResponse,
   Organization,
 } from '../api'
+import OrganizationAdmin from '../components/OrganizationAdmin'
 import UserBar from '../components/UserBar'
 import { navigate } from '../router'
 
@@ -102,7 +103,12 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
     }
   }
 
+  const [managedId, setManagedId] = useState<string | null>(null)
   const conflict = error?.toLowerCase().includes('существ')
+
+  function reload() {
+    getOrganizations().then(setOrganizations).catch(() => undefined)
+  }
 
   return (
     <div className="admin-console">
@@ -288,18 +294,36 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
                     <th>Контакт</th>
                     <th>Пользователи</th>
                     <th>Статус</th>
+                    <th>Подписка</th>
+                    <th></th>
                   </tr>
                 </thead>
                 <tbody>
                   {organizations.map((org) => (
-                    <tr key={org.id}>
-                      <td>{org.tenantKey}</td>
-                      <td>{org.name}</td>
-                      <td>{org.subscriptionTier}</td>
-                      <td>{org.primaryContact ?? org.contactChannel ?? '—'}</td>
-                      <td>{org.userCount}</td>
-                      <td>{org.status}</td>
-                    </tr>
+                    <Fragment key={org.id}>
+                      <tr>
+                        <td>{org.tenantKey}</td>
+                        <td>{org.name}</td>
+                        <td>{org.subscriptionTier}</td>
+                        <td>{org.primaryContact ?? org.contactChannel ?? '—'}</td>
+                        <td>{org.userCount}</td>
+                        <td>{org.status}</td>
+                        <td>
+                          {org.subscriptionStatusLabel}
+                          {org.subscriptionPeriodEnd ? ` · до ${org.subscriptionPeriodEnd}` : ''}
+                        </td>
+                        <td>
+                          <button type="button" onClick={() => setManagedId(managedId === org.id ? null : org.id)}>
+                            {managedId === org.id ? 'Скрыть' : 'Управление'}
+                          </button>
+                        </td>
+                      </tr>
+                      {managedId === org.id && (
+                        <tr>
+                          <td colSpan={8}><OrganizationAdmin org={org} onChanged={reload} /></td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

@@ -258,6 +258,10 @@ export interface Organization {
   createdAt: string
   userCount: number
   firstDispatcher: FirstDispatcher | null
+  subscriptionStatus: 'ACTIVE' | 'EXPIRED' | 'BLOCKED'
+  subscriptionStatusLabel: string
+  subscriptionPeriodEnd: string | null
+  hasDispatcher: boolean
 }
 
 export interface CreateFirstDispatcherBody {
@@ -391,3 +395,95 @@ export const getOrganizations = () =>
 
 export const createOrganization = (body: CreateOrganizationBody) =>
   api.post<Organization>('/api/organizations', body).then((r) => r.data)
+
+/** UC-33: первый диспетчер для организации, созданной без пользователей. */
+export const assignFirstDispatcher = (organizationId: string, body: CreateFirstDispatcherBody) =>
+  api.post<Organization>(`/api/organizations/${organizationId}/first-dispatcher`, body).then((r) => r.data)
+
+export type SubscriptionAction = 'ACTIVATE' | 'RENEW' | 'CHANGE_TIER' | 'BLOCK'
+
+export interface SubscriptionChange {
+  action: SubscriptionAction
+  tier?: string
+  periodEnd?: string
+}
+
+export interface SubscriptionInfo {
+  organizationId: string
+  tier: string
+  status: 'ACTIVE' | 'EXPIRED' | 'BLOCKED'
+  statusLabel: string
+  periodEnd: string | null
+}
+
+/** UC-34: активация, продление, смена уровня или блокировка подписки. */
+export const changeSubscription = (organizationId: string, body: SubscriptionChange) =>
+  api.patch<SubscriptionInfo>(`/api/organizations/${organizationId}/subscription`, body).then((r) => r.data)
+
+export type UserRole = 'SUPERUSER' | 'DISPATCHER' | 'CARAVAN_MASTER' | 'WAREHOUSE_KEEPER' | 'GUARD' | 'MEDIC'
+
+/** Роли, которые диспетчер вправе назначать (UC-26, UC-27). */
+export const ASSIGNABLE_ROLES: { id: UserRole; label: string }[] = [
+  { id: 'DISPATCHER', label: 'Диспетчер' },
+  { id: 'CARAVAN_MASTER', label: 'Караван-мастер' },
+  { id: 'WAREHOUSE_KEEPER', label: 'Кладовщик' },
+  { id: 'GUARD', label: 'Охранник' },
+  { id: 'MEDIC', label: 'Полевой медик' },
+]
+
+export interface UserAccount {
+  id: string
+  fullName: string
+  login: string
+  role: UserRole
+  roleLabel: string
+  contactChannel: string | null
+  active: boolean
+  mustChangePassword: boolean
+  rateCaps: number | null
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export interface CreateUserBody {
+  fullName: string
+  role: UserRole
+  login: string
+  initialPassword: string
+  contactChannel: string
+}
+
+const org = (organizationId?: string | null) => ({ params: organizationId ? { organizationId } : {} })
+
+/** UC-26: пользователи организации (суперпользователь передаёт выбранную организацию). */
+export const getUsers = (organizationId?: string | null) =>
+  api.get<UserAccount[]>('/api/users', org(organizationId)).then((r) => r.data)
+
+export const createUser = (body: CreateUserBody, organizationId?: string | null) =>
+  api.post<UserAccount>('/api/users', { ...body, organizationId: organizationId ?? null }).then((r) => r.data)
+
+/** UC-27: смена роли. */
+export const changeUserRole = (id: string, role: UserRole, organizationId?: string | null) =>
+  api.patch<UserAccount>(`/api/users/${id}/role`, { role }, org(organizationId)).then((r) => r.data)
+
+/** UC-28: деактивация и восстановление доступа. */
+export const deactivateUser = (id: string, organizationId?: string | null) =>
+  api.post<UserAccount>(`/api/users/${id}/deactivate`, null, org(organizationId)).then((r) => r.data)
+
+export const activateUser = (id: string, organizationId?: string | null) =>
+  api.post<UserAccount>(`/api/users/${id}/activate`, null, org(organizationId)).then((r) => r.data)
+
+/** UC-29: свои логин и пароль. */
+export const updateOwnCredentials = (body: { currentPassword: string; newLogin?: string; newPassword?: string }) =>
+  api.patch<UserAccount>('/api/users/me', body).then((r) => r.data)
+
+/** UC-30: сброс учётных данных пользователя. */
+export const resetUserCredentials = (
+  id: string,
+  body: { newLogin?: string; newPassword: string },
+  organizationId?: string | null,
+) => api.post<UserAccount>(`/api/users/${id}/reset-credentials`, body, org(organizationId)).then((r) => r.data)
+
+/** UC-31: ставка сотрудника, крышек за сутки рейса. */
+export const setUserRate = (id: string, rateCaps: number, organizationId?: string | null) =>
+  api.patch<UserAccount>(`/api/users/${id}/rate`, { rateCaps }, org(organizationId)).then((r) => r.data)

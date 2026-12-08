@@ -55,6 +55,11 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
             {superuser && (
               <button className="link" onClick={() => navigate('/organizations')}>консоль организаций</button>
             )}
+            {(superuser ? !!orgId : user.role === 'DISPATCHER') && (
+              <button className="link" onClick={() => navigate(superuser ? `/users?org=${orgId}` : '/users')}>
+                пользователи
+              </button>
+            )}
             <button className="link" onClick={() => navigate('/')}>← на главную</button>
             <UserBar user={user} onSignedOut={onSignedOut} />
           </div>

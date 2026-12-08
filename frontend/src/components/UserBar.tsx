@@ -17,6 +17,9 @@ export default function UserBar({ user, onSignedOut }: { user: CurrentUser; onSi
       <span className="muted small">
         {user.fullName} · {user.roleLabel}
       </span>
+      <button className="link" onClick={() => navigate('/profile')}>
+        {user.mustChangePassword ? 'профиль — смените пароль' : 'профиль'}
+      </button>
       <button className="link" onClick={signOut}>
         выход
       </button>

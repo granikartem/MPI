@@ -69,13 +69,15 @@ export interface Operations {
   mayReceive: boolean
 }
 
-interface FinanceOverview {
+export interface FinanceOverview {
   missing: string[]
+  supplyKinds: string[]
+  tollCurrencies: string[]
   tolls: GatePassage[]
   receptionRecorded: boolean
   report: {
     generatedAt: string
-    entries: { label: string; amount: number; currency: string; rate: number; caps: number }[]
+    entries: { label: string; amount: number; currency: string; rate: number | null; caps: number | null }[]
     totalCaps: number
   } | null
 }
@@ -102,6 +104,15 @@ export const receiveTrip = (id: string, input: ReceptionInput) =>
   api.post<Reception>(`${trip(id)}/reception`, input).then((response) => response.data)
 export const getFinance = (id: string) =>
   api.get<FinanceOverview>(`${trip(id)}/finance-report`).then((response) => response.data)
+export interface FinanceInput {
+  deliveryFee?: { amount: number; currency: string }
+  supplyPrices: Record<string, number>
+  rates: Record<string, number>
+  replace: boolean
+}
+/** UC-21: сформировать отчёт по введённым стоимости перевозки, ценам припасов и курсам. */
+export const generateFinance = (id: string, input: FinanceInput) =>
+  api.post<FinanceOverview>(`${trip(id)}/finance-report`, input).then((response) => response.data)
 export const holotapeUrl = (id: string) => `${trip(id)}/finance-report/holotape`
 export const getIncidentNotices = () =>
   api.get<IncidentNotice[]>('/api/requests/incident-notices').then((response) => response.data)
