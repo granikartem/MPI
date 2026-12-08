@@ -1,5 +1,6 @@
 package com.karavany.request.service;
 
+import com.karavany.operations.TripOperationsStore;
 import com.karavany.organization.domain.Role;
 import com.karavany.preparation.TripPreparation.CrewMember;
 import com.karavany.preparation.TripPreparationStore;
@@ -21,9 +22,11 @@ public class RequestReadinessGuard {
     public static final Set<Role> CREW_ROLES = Set.of(Role.CARAVAN_MASTER, Role.GUARD, Role.MEDIC);
 
     private final TripPreparationStore preparation;
+    private final TripOperationsStore operations;
 
-    public RequestReadinessGuard(TripPreparationStore preparation) {
+    public RequestReadinessGuard(TripPreparationStore preparation, TripOperationsStore operations) {
         this.preparation = preparation;
+        this.operations = operations;
     }
 
     public List<Role> missingRoles(CaravanRequest request, List<CrewMember> crew) {
@@ -38,6 +41,10 @@ public class RequestReadinessGuard {
     }
 
     public String blockerFor(CaravanRequest request, RequestStatus target) {
+        if (target == RequestStatus.CLOSED && preparation.delivery(request.getId()).isPresent()
+                && !operations.hasReception(request.getId())) {
+            return "Завершите сверку манифеста при приёмке";
+        }
         if (target == RequestStatus.DELIVERED) {
             return "Заполните подтверждение доставки в карточке рейса";
         }

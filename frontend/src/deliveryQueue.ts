@@ -23,7 +23,7 @@ function readQueue(prefix: string): QueuedDelivery[] {
   }
 }
 
-export function useDeliveryQueue(user: CurrentUser, onSynced: () => void) {
+export function useDeliveryQueue(user: CurrentUser, onSynced: () => void, hasPendingFieldEvents: (id: string) => boolean) {
   const prefix = `mpi.delivery.${user.userId}.`
   const [entries, setEntries] = useState<QueuedDelivery[]>(() => readQueue(prefix))
   const running = useRef(false)
@@ -35,7 +35,7 @@ export function useDeliveryQueue(user: CurrentUser, onSynced: () => void) {
     let synced = false
     try {
       for (const entry of readQueue(prefix)) {
-        if (entry.error) continue
+        if (entry.error || hasPendingFieldEvents(entry.requestId)) continue
         const key = prefix + entry.requestId
         try {
           await confirmDelivery(entry.requestId, entry.data)
@@ -55,7 +55,7 @@ export function useDeliveryQueue(user: CurrentUser, onSynced: () => void) {
       refresh()
       if (synced) onSynced()
     }
-  }, [prefix, user.role, refresh, onSynced])
+  }, [prefix, user.role, refresh, onSynced, hasPendingFieldEvents])
 
   useEffect(() => {
     refresh()

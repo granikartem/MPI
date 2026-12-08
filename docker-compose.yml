@@ -51,6 +51,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: karavany
       SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/karavany
       INTEL_BASE_URL: http://mock-intel:8080
+      NCR_BASE_URL: http://mock-intel:8080
     ports:
       - "8080:8080"
 

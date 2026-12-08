@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 // withCredentials: сессионная кука UC-25 должна уходить на каждый запрос.
-const api = axios.create({ baseURL: '/', withCredentials: true })
+export const api = axios.create({ baseURL: '/', withCredentials: true })
 
 export interface HealthResponse {
   service: string

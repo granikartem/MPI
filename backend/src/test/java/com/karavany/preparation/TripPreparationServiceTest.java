@@ -1,5 +1,7 @@
 package com.karavany.preparation;
 
+import com.karavany.operations.TripOperationsStore;
+
 import com.karavany.audit.RequestAudit;
 import com.karavany.organization.domain.Organization;
 import com.karavany.organization.domain.Role;
@@ -46,7 +48,7 @@ class TripPreparationServiceTest {
     void additionalGuardDoesNotReplaceCaptain() {
         CaravanRequest request = new CaravanRequest(null, "Primm", "Novac", null, "", 0, null);
         request.applyRisk(80, "STALE", null);
-        var guard = new RequestReadinessGuard(mock(TripPreparationStore.class));
+        var guard = new RequestReadinessGuard(mock(TripPreparationStore.class), mock(TripOperationsStore.class));
         var crew = List.of(new CrewMember(Role.CARAVAN_MASTER, ACTOR, "Мастер", true, false),
                 new CrewMember(Role.GUARD, EVENT, "Охранник", true, true));
 
@@ -58,7 +60,7 @@ class TripPreparationServiceTest {
     void shortageKeepsExistingReservation() {
         var store = mock(TripPreparationStore.class);
         var audit = mock(RequestAudit.class);
-        var service = new TripPreparationService(store, new RequestReadinessGuard(store),
+        var service = new TripPreparationService(store, new RequestReadinessGuard(store, mock(TripOperationsStore.class)),
                 mock(RequestStatusService.class), audit);
         CaravanRequest request = mock(CaravanRequest.class);
         Organization org = mock(Organization.class);

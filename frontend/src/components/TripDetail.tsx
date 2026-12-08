@@ -4,7 +4,12 @@ import {
   RequestDetail, RouteOption, StatusHistoryEntry, updateCargoValue, updateRoute,
 } from '../api'
 import { DeliveryQueue } from '../deliveryQueue'
+import { FieldQueue } from '../fieldQueue'
+import { getOperations, Operations } from '../operationsApi'
 import DeliverySection from './DeliverySection'
+import FieldOperations from './FieldOperations'
+import FinanceSection from './FinanceSection'
+import ReceptionSection from './ReceptionSection'
 import RouteFields, { RouteDraft, routeDraft, selectedRoute } from './RouteFields'
 import StatusBadge from './StatusBadge'
 import TeamSection from './TeamSection'
@@ -18,6 +23,7 @@ interface Props {
   checkpoints: Checkpoint[]
   reloadToken: number
   queue: DeliveryQueue
+  fieldQueue: FieldQueue
   onClose: () => void
   onChanged: () => void
 }
@@ -31,9 +37,11 @@ interface Documents {
 const formatNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 
 export default function TripDetail({
-  id, organizationId, user, routes, checkpoints, reloadToken, queue, onClose, onChanged,
+  id, organizationId, user, routes, checkpoints, reloadToken, queue, fieldQueue, onClose, onChanged,
 }: Props) {
   const [documents, setDocuments] = useState<Documents | null>(null)
+  const [operations, setOperations] = useState<Operations | null>(null)
+  const [operationsError, setOperationsError] = useState('')
   const [route, setRoute] = useState<RouteDraft | null>(null)
   const [cargoValue, setCargoValue] = useState<string | null>(null)
   const [loadingError, setLoadingError] = useState<string | null>(null)
@@ -44,6 +52,16 @@ export default function TripDetail({
   function load() {
     const ticket = ++lastLoad.current
     setLoadingError(null)
+    getOperations(id, organizationId).then((value) => {
+      if (ticket === lastLoad.current) {
+        setOperations(value)
+        setOperationsError('')
+      }
+    }).catch((e) => {
+      if (ticket === lastLoad.current && navigator.onLine) {
+        setOperationsError(apiError(e, 'Не удалось загрузить полевой журнал'))
+      }
+    })
     Promise.all([getRequestDetail(id, organizationId), getPreparation(id, organizationId), getStatusHistory(id, organizationId)])
       .then(([detail, preparation, history]) => {
         if (ticket === lastLoad.current) setDocuments({ detail, preparation, history })
@@ -140,9 +158,17 @@ export default function TripDetail({
           mayEdit={warehouse && (inPreparation || (mayReconcile && preparation.manifest === null))} />
         <SuppliesSection id={id} supplies={preparation.supplies} onSaved={onChanged} warehouse={warehouse}
           mayEdit={warehouse && inPreparation} />
+        {operations && <FieldOperations id={id} status={request.status} operations={operations}
+          crew={preparation.team.crew} user={user} queue={fieldQueue} onChanged={onChanged} />}
+        {operationsError && <p role="status">{operationsError}</p>}
         <DeliverySection id={id} manifest={preparation.manifest} delivery={preparation.delivery} queue={queue}
           mayConfirm={user.role === 'CARAVAN_MASTER' && request.status === 'EN_ROUTE'
             && preparation.team.crew.some((member) => member.role === 'CARAVAN_MASTER' && member.userId === user.userId)} />
+        {operations && ['DELIVERED', 'CLOSED'].includes(request.status) &&
+          <ReceptionSection id={id} manifest={preparation.manifest} delivery={preparation.delivery}
+            reception={operations.reception} mayReceive={operations.mayReceive}
+            master={user.role === 'CARAVAN_MASTER'} onChanged={onChanged} />}
+        {dispatcher && ['DELIVERED', 'CLOSED'].includes(request.status) && <FinanceSection id={id} />}
 
         <section className="trip-section">
           <h3>История статусов</h3>

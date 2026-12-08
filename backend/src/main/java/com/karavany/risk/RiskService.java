@@ -8,10 +8,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * UC-7: расчёт risk_score маршрута на основе данных Wasteland Intel и ценности груза.
@@ -38,26 +39,47 @@ public class RiskService {
         }
         ThreatReport report = maybeReport.get();
 
-        Map<String, SegmentThreat> byKey = report.segments() == null ? Map.of()
-                : report.segments().stream()
-                .collect(Collectors.toMap(SegmentThreat::segment, s -> s, (a, b) -> a));
-
+        OffsetDateTime asOf;
+        try {
+            if (report.asOf() == null || report.segments() == null || keys.isEmpty()) {
+                return RiskResult.unavailable();
+            }
+            asOf = OffsetDateTime.parse(report.asOf());
+        } catch (DateTimeParseException e) {
+            return RiskResult.unavailable();
+        }
+        var requested = Set.copyOf(keys);
+        var byKey = new HashMap<String, SegmentThreat>();
+        for (SegmentThreat threat : report.segments()) {
+            if (threat == null || threat.segment() == null) {
+                return RiskResult.unavailable();
+            }
+            if (!requested.contains(threat.segment())) {
+                continue;
+            }
+            if (threat.threatLevel() == null || threat.threatLevel() < 0 || threat.threats() == null
+                    || threat.threats().stream().anyMatch(label -> label == null || label.isBlank())) {
+                return RiskResult.unavailable();
+            }
+            if (byKey.putIfAbsent(threat.segment(), threat) != null) {
+                return RiskResult.unavailable();
+            }
+        }
+        if (byKey.size() != requested.size()) {
+            return RiskResult.unavailable();
+        }
         List<RiskResult.SegmentRisk> segments = keys.stream()
-                .map(k -> {
-                    SegmentThreat t = byKey.get(k);
-                    return t == null
-                            ? new RiskResult.SegmentRisk(k, 0, List.of())
-                            : new RiskResult.SegmentRisk(k, t.threatLevel(),
-                            t.threats() == null ? List.of() : t.threats());
-                })
+                .map(byKey::get)
+                .map(t -> new RiskResult.SegmentRisk(t.segment(), t.threatLevel(), t.threats()))
                 .toList();
 
-        int threatSum = segments.stream().mapToInt(RiskResult.SegmentRisk::threatLevel).sum();
-        int base = Math.min(100, threatSum * 6);
+        int threatSum = (int) Math.min(Integer.MAX_VALUE,
+                segments.stream().mapToLong(RiskResult.SegmentRisk::threatLevel).sum());
+        int base = (int) Math.min(100, threatSum * 6L);
         int cargoFactor = cargoFactor(cargoValueCaps);
         int score = Math.min(100, base + cargoFactor);
 
-        String status = isStale(report.asOf()) ? "STALE" : "OK";
+        String status = asOf.isBefore(OffsetDateTime.now().minusHours(24)) ? "STALE" : "OK";
         return new RiskResult(score, status, RiskRecommendation.from(score, status).message(), report.asOf(),
                 threatSum, base, cargoFactor, segments);
     }
@@ -81,17 +103,6 @@ public class RiskService {
         if (caps >= 5_000) return 20;
         if (caps >= 1_000) return 10;
         return 0;
-    }
-
-    private boolean isStale(String asOf) {
-        if (asOf == null || asOf.isBlank()) {
-            return false;
-        }
-        try {
-            return OffsetDateTime.parse(asOf).isBefore(OffsetDateTime.now().minusHours(24));
-        } catch (Exception e) {
-            return false;
-        }
     }
 
 }

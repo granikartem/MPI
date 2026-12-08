@@ -73,6 +73,28 @@ class RiskServiceTest {
         assertThat(result).extracting(RiskResult::score, RiskResult::status).containsExactly(null, "NA");
     }
 
+    @Test
+    void incompleteIntelNeverProducesACalculatedScore() {
+        when(intelClient.fetchThreats(SEGMENT_KEYS)).thenReturn(Optional.of(
+                new ThreatReport("2026-12-08T12:00:00Z",
+                        List.of(new SegmentThreat(SEGMENT_KEYS.getFirst(), 2, List.of())))));
+        assertThat(riskService.calculate(route, 5_000).status()).isEqualTo("NA");
+    }
+
+    @Test
+    void unknownDateDoesNotMakeAnIntelReportCurrent() {
+        when(intelClient.fetchThreats(SEGMENT_KEYS)).thenReturn(Optional.of(new ThreatReport("unknown",
+                SEGMENT_KEYS.stream().map(key -> new SegmentThreat(key, 0, List.of())).toList())));
+        assertThat(riskService.calculate(route, 0).status()).isEqualTo("NA");
+    }
+
+    @Test
+    void validOlderIntelIsMarkedStale() {
+        when(intelClient.fetchThreats(SEGMENT_KEYS)).thenReturn(Optional.of(new ThreatReport("2020-01-01T00:00:00Z",
+                SEGMENT_KEYS.stream().map(key -> new SegmentThreat(key, 0, List.of())).toList())));
+        assertThat(riskService.calculate(route, 0).status()).isEqualTo("STALE");
+    }
+
     private void stubThreatReport(int firstLevel, int secondLevel, int thirdLevel, int fourthLevel) {
         var report = new ThreatReport("2287-10-21T08:00:00Z", List.of(
                 new SegmentThreat(SEGMENT_KEYS.get(0), firstLevel, List.of()),

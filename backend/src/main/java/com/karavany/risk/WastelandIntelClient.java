@@ -39,6 +39,6 @@ public class WastelandIntelClient {
     public record ThreatReport(String asOf, List<SegmentThreat> segments) {
     }
 
-    public record SegmentThreat(String segment, int threatLevel, List<String> threats) {
+    public record SegmentThreat(String segment, Integer threatLevel, List<String> threats) {
     }
 }

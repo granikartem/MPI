@@ -1,5 +1,7 @@
 package com.karavany.request;
 
+import com.karavany.operations.TripOperationsStore;
+
 import com.karavany.request.domain.ActorRole;
 import com.karavany.request.domain.CaravanRequest;
 import com.karavany.preparation.TripPreparationStore;
@@ -96,7 +98,7 @@ class RequestStatusMachineTest {
     void cannotDepartWithoutRequiredCrew() {
         CaravanRequest request = sampleRequest();
         request.changeStatus(RequestStatus.READY);
-        var readiness = new RequestReadinessGuard(mock(TripPreparationStore.class));
+        var readiness = new RequestReadinessGuard(mock(TripPreparationStore.class), mock(TripOperationsStore.class));
 
         assertNotNull(readiness.blockerFor(request, RequestStatus.EN_ROUTE));
     }

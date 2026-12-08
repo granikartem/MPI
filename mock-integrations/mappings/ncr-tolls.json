@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/ncr/tolls/(MOJAVE_OUTPOST|CAMP_SEARCHLIGHT|HOOVER_DAM)"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "body": "{\"gateCode\":\"{{request.pathSegments.[2]}}\",\"name\":\"{{#if (eq request.pathSegments.[2] 'MOJAVE_OUTPOST')}}Mojave Outpost{{else}}{{#if (eq request.pathSegments.[2] 'CAMP_SEARCHLIGHT')}}Camp Searchlight{{else}}Hoover Dam{{/if}}{{/if}}\",\"amount\":{{#if (eq request.pathSegments.[2] 'MOJAVE_OUTPOST')}}80{{else}}{{#if (eq request.pathSegments.[2] 'CAMP_SEARCHLIGHT')}}120{{else}}240{{/if}}{{/if}},\"currency\":\"CAPS\",\"asOf\":\"{{now format=\"yyyy-MM-dd'T'HH:mm:ssXXX\" timezone='UTC'}}\"}",
+    "transformers": ["response-template"]
+  }
+}

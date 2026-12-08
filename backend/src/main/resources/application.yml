@@ -28,6 +28,9 @@ spring:
 intel:
   base-url: ${INTEL_BASE_URL:http://localhost:8089}
 
+ncr:
+  base-url: ${NCR_BASE_URL:http://localhost:8089}
+
 management:
   endpoints:
     web:

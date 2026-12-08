@@ -19,6 +19,9 @@ import StaffDirectory from '../components/StaffDirectory'
 import TripDetail from '../components/TripDetail'
 import UserBar from '../components/UserBar'
 import { useDeliveryQueue } from '../deliveryQueue'
+import { useFieldQueue } from '../fieldQueue'
+import { kindLabels } from '../components/FieldOperations'
+import IncidentNotices from '../components/IncidentNotices'
 import { navigate, subscribeRouter } from '../router'
 
 function selectedOrgId(): string | null {
@@ -139,7 +142,8 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
   const [staff, setStaff] = useState<StaffMember[] | null>(null)
   const [staffError, setStaffError] = useState<string | null>(null)
   const changed = useCallback(() => setCreated((n) => n + 1), [])
-  const queue = useDeliveryQueue(user, changed)
+  const fieldQueue = useFieldQueue(user, changed)
+  const queue = useDeliveryQueue(user, changed, fieldQueue.hasPending)
 
   function loadStaff() {
     setStaffError(null)
@@ -171,6 +175,7 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
         {staffOpen && (staffError ? <p className="error" role="alert">{staffError} <button type="button" onClick={loadStaff}>Повторить</button></p>
           : staff ? <StaffDirectory staff={staff} onReload={loadStaff} /> : <p className="muted small">Загрузка…</p>)}
       </section>}
+      {dispatcher && <IncidentNotices onOpenTrip={setDetailId} />}
       {(dispatcher || superuser) && checkpoints.length > 0 && (
         <RequestForm
           organizationId={orgId}
@@ -189,9 +194,17 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
           ))}
         </div>
       )}
+      {fieldQueue.entries.length > 0 && <div className="card" role="status">
+        Очередь полевых событий
+        {fieldQueue.entries.map((entry) => (
+          <button type="button" className="link" key={entry.input.eventId} onClick={() => setDetailId(entry.requestId)}>
+            {kindLabels[entry.input.kind]} · {entry.error ? 'требует внимания' : 'ожидает отправки'}
+          </button>
+        ))}
+      </div>}
       <RequestRegistry organizationId={orgId} role={user.role} reloadToken={created} onOpenTrip={setDetailId} />
       {detailId && <TripDetail key={detailId} id={detailId} organizationId={orgId} user={user}
-        routes={routes} checkpoints={checkpoints} reloadToken={created} queue={queue}
+        routes={routes} checkpoints={checkpoints} reloadToken={created} queue={queue} fieldQueue={fieldQueue}
         onClose={() => setDetailId(null)} onChanged={changed} />}
     </>
   )
