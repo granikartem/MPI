@@ -26,6 +26,9 @@ import java.util.UUID;
 @Service
 public class RequestService {
 
+    /** Предел поля cargo_description в БД (UC-1, альт. 8б). */
+    static final int MAX_CARGO_DESCRIPTION = 2000;
+
     public record RouteSelection(UUID routeId, String routeName, List<SegmentSpec> segments, LocalTime departureTime) {}
 
     private final CaravanRequestRepository requests;
@@ -60,6 +63,10 @@ public class RequestService {
                 .orElseThrow(() -> new IllegalArgumentException("Организация не найдена"));
         if (departureDate == null) {
             throw new IllegalArgumentException("Укажите дату отправки");
+        }
+        if (cargoDescription != null && cargoDescription.length() > MAX_CARGO_DESCRIPTION) {
+            throw new IllegalArgumentException(
+                    "Описание груза не должно превышать " + MAX_CARGO_DESCRIPTION + " символов");
         }
         Route route = selectRoute(organizationId, origin, destination, selection);
         CaravanRequest request = new CaravanRequest(organization, origin.strip(), destination.strip(), departureDate,

@@ -20,6 +20,9 @@ import java.util.UUID;
 @Service
 public class RequestStatusService {
 
+    /** Предел поля reason в request_status_history. */
+    static final int MAX_REASON_LENGTH = 1000;
+
     private final CaravanRequestRepository requestRepository;
     private final RequestStatusHistoryRepository historyRepository;
     private final AuditEventRepository auditEventRepository;
@@ -87,6 +90,9 @@ public class RequestStatusService {
         }
 
         String cleanReason = clean(reason);
+        if (cleanReason != null && cleanReason.length() > MAX_REASON_LENGTH) {
+            throw new IllegalArgumentException("Причина не должна превышать " + MAX_REASON_LENGTH + " символов");
+        }
         if (transition.reasonRequired() && cleanReason == null) {
             throw new StatusTransitionException("Для действия «" + transition.action() + "» нужно указать причину");
         }
