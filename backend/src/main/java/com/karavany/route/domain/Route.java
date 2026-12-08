@@ -28,6 +28,9 @@ public class Route {
     @Column(name = "is_template")
     private boolean template;
 
+    @Column(name = "organization_id")
+    private UUID organizationId;
+
     @OneToMany(mappedBy = "route")
     @OrderBy("ord ASC")
     private List<RouteSegment> segments = new ArrayList<>();
@@ -39,6 +42,11 @@ public class Route {
         this.code = code;
         this.name = name;
         this.template = template;
+    }
+
+    public Route(String code, String name, UUID organizationId) {
+        this(code, name, false);
+        this.organizationId = organizationId;
     }
 
     public UUID getId() {

@@ -321,6 +321,19 @@ button.risk-badge:hover {
   margin: 8px 0;
 }
 
+.trip-dialog { width: 820px; }
+.trip-section { border-top: 1px solid var(--border); padding: 12px 0; }
+.trip-section h3 { margin: 0 0 10px; font-size: 15px; }
+.trip-section details { margin-top: 10px; }
+.trip-section summary { cursor: pointer; }
+.trip-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 10px 0; }
+.trip-actions label { margin-bottom: 0; min-width: 150px; flex: 1 1 160px; }
+.trip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+fieldset.trip-grid { margin: 0 0 10px; padding: 8px; min-width: 0; border: 1px solid var(--border); }
+.trip-grid label { margin: 0; }
+.trip-dialog table input { min-width: 70px; }
+.route-preview { margin-top: 0; }
+
 .derivation {
   margin-top: 14px;
   border-top: 1px solid var(--border);

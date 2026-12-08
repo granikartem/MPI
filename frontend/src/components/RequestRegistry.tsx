@@ -6,7 +6,9 @@ import RequestList from './RequestList'
 
 interface Props {
   organizationId: string
+  role: string
   reloadToken?: number
+  onOpenTrip: (id: string) => void
 }
 
 const DEFAULT_QUERY: RegistryQuery = {
@@ -32,10 +34,12 @@ function isFiltered(query: RegistryQuery): boolean {
   return (query.status ?? []).length > 0
     || (query.riskLevel ?? []).length > 0
     || query.attentionOnly === true
+    || Boolean(query.query?.trim())
 }
 
-export default function RequestRegistry({ organizationId, reloadToken }: Props) {
+export default function RequestRegistry({ organizationId, role, reloadToken, onOpenTrip }: Props) {
   const [query, setQuery] = useState<RegistryQuery>(DEFAULT_QUERY)
+  const [search, setSearch] = useState('')
   const [registry, setRegistry] = useState<TripRegistry | null>(null)
   const [appliedFiltered, setAppliedFiltered] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -70,7 +74,8 @@ export default function RequestRegistry({ organizationId, reloadToken }: Props) 
   function changeScope(scope: string) {
     if (scope === query.scope) return
     setRegistry(null)
-    setQuery((prev) => ({ ...prev, scope, status: [] }))
+    setSearch('')
+    setQuery((prev) => ({ ...prev, scope, status: [], query: undefined }))
   }
 
   function changeQuery(patch: RegistryQuery) {
@@ -78,11 +83,13 @@ export default function RequestRegistry({ organizationId, reloadToken }: Props) 
   }
 
   function resetFilters() {
-    setQuery((prev) => ({ ...prev, status: [], riskLevel: [], attentionOnly: false }))
+    setSearch('')
+    setQuery((prev) => ({ ...prev, status: [], riskLevel: [], attentionOnly: false, query: undefined }))
   }
 
   function resetAll() {
     setRegistry(null)
+    setSearch('')
     setQuery({ ...DEFAULT_QUERY, status: [], riskLevel: [] })
   }
 
@@ -136,8 +143,20 @@ export default function RequestRegistry({ organizationId, reloadToken }: Props) 
               scope={registry.scope}
               scopeLabel={registry.scopeLabel}
               disabled={loading}
+              showArchive={role === 'DISPATCHER' || role === 'SUPERUSER'}
               onScope={changeScope}
             />
+            {registry.scope === 'COMPLETED' && (
+              <form className="trip-actions" onSubmit={(e) => {
+                e.preventDefault()
+                changeQuery({ query: search.trim() || undefined })
+              }}>
+                <label>Поиск по архиву <input type="search" maxLength={200} value={search}
+                  placeholder="Маршрут, пункт, груз или идентификатор"
+                  onChange={(e) => setSearch(e.target.value)} /></label>
+                <button type="submit" disabled={loading}>Найти</button>
+              </form>
+            )}
             <RegistryFilters
               scopeStatuses={STATUS_ORDER.filter((s) => s in summary.byStatus)}
               query={query}
@@ -168,7 +187,7 @@ export default function RequestRegistry({ organizationId, reloadToken }: Props) 
       </div>
 
       {error === null && registry !== null && (
-        <RequestList organizationId={organizationId} rows={registry.rows} onChanged={load} />
+        <RequestList organizationId={organizationId} role={role} rows={registry.rows} onChanged={load} onOpenTrip={onOpenTrip} />
       )}
     </>
   )

@@ -7,6 +7,8 @@ import com.karavany.request.domain.RequestRegistry;
 import com.karavany.request.domain.RequestStatusMachine;
 import com.karavany.request.service.RequestRegistryService;
 import com.karavany.request.service.RequestRegistryService.RegistryView;
+import com.karavany.request.domain.RegistryScope;
+import com.karavany.organization.domain.Role;
 import com.karavany.security.SessionUser;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -43,11 +45,15 @@ public class RequestRegistryController {
                                      @RequestParam(required = false, defaultValue = "false") Boolean attentionOnly,
                                      @RequestParam(required = false) String sort,
                                      @RequestParam(required = false) Integer limit,
+                                     @RequestParam(required = false) String query,
                                      HttpServletRequest http) {
-        // FR-24: реестр всегда ограничен организацией из сессии.
-        organizationId = SessionUser.require(http).resolveOrganization(organizationId);
+        var actor = SessionUser.require(http);
+        if (RegistryScope.parse(scope) == RegistryScope.COMPLETED) {
+            actor.requireRole(Role.DISPATCHER, Role.SUPERUSER);
+        }
+        organizationId = actor.resolveOrganization(organizationId);
         return RegistryResponse.from(service.load(organizationId, scope, status, riskLevel,
-                Boolean.TRUE.equals(attentionOnly), sort, limit));
+                Boolean.TRUE.equals(attentionOnly), sort, limit, query));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

@@ -1,18 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Checkpoint,
   CurrentUser,
+  apiError,
   getCheckpoints,
   getHealth,
+  getOrganizationStaff,
   getOrganizations,
   getRoutes,
   HealthResponse,
   Organization,
   RouteOption,
+  StaffMember,
 } from '../api'
 import RequestForm from '../components/RequestForm'
 import RequestRegistry from '../components/RequestRegistry'
+import StaffDirectory from '../components/StaffDirectory'
+import TripDetail from '../components/TripDetail'
 import UserBar from '../components/UserBar'
+import { useDeliveryQueue } from '../deliveryQueue'
 import { navigate, subscribeRouter } from '../router'
 
 function selectedOrgId(): string | null {
@@ -66,7 +72,7 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
 
       <main>
         {orgId ? (
-          <OrgDispatch org={org} orgId={orgId} superuser={superuser} />
+          <OrgDispatch key={`${user.userId}:${orgId}`} org={org} orgId={orgId} user={user} />
         ) : superuser ? (
           <OrgPicker organizations={organizations} />
         ) : (
@@ -122,15 +128,31 @@ function OrgPicker({ organizations }: { organizations: Organization[] }) {
   )
 }
 
-function OrgDispatch({ org, orgId, superuser }: { org: Organization | null; orgId: string; superuser: boolean }) {
+function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: string; user: CurrentUser }) {
+  const superuser = user.role === 'SUPERUSER'
+  const dispatcher = user.role === 'DISPATCHER'
   const [routes, setRoutes] = useState<RouteOption[]>([])
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([])
   const [created, setCreated] = useState(0)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [staffOpen, setStaffOpen] = useState(false)
+  const [staff, setStaff] = useState<StaffMember[] | null>(null)
+  const [staffError, setStaffError] = useState<string | null>(null)
+  const changed = useCallback(() => setCreated((n) => n + 1), [])
+  const queue = useDeliveryQueue(user, changed)
+
+  function loadStaff() {
+    setStaffError(null)
+    getOrganizationStaff().then(setStaff)
+      .catch((e) => setStaffError(apiError(e, 'Не удалось загрузить список сотрудников')))
+  }
 
   useEffect(() => {
-    getRoutes().then(setRoutes).catch(() => setRoutes([]))
-    getCheckpoints().then(setCheckpoints).catch(() => setCheckpoints([]))
-  }, [orgId])
+    if (dispatcher || superuser) {
+      getRoutes().then(setRoutes).catch(() => setRoutes([]))
+      getCheckpoints().then(setCheckpoints).catch(() => setCheckpoints([]))
+    }
+  }, [orgId, dispatcher, superuser])
 
   return (
     <>
@@ -141,15 +163,36 @@ function OrgDispatch({ org, orgId, superuser }: { org: Organization | null; orgI
         <h2>Рейсы · {org?.name ?? 'организация'}</h2>
         {org && <span className="muted small">{org.subscriptionTier} · tenant {org.tenantKey}</span>}
       </div>
-      {routes.length > 0 && checkpoints.length > 0 && (
+      {dispatcher && <section className="card">
+        <button type="button" className="link" aria-expanded={staffOpen} onClick={() => {
+          if (!staffOpen) loadStaff()
+          setStaffOpen(!staffOpen)
+        }}>Сотрудники организации</button>
+        {staffOpen && (staffError ? <p className="error" role="alert">{staffError} <button type="button" onClick={loadStaff}>Повторить</button></p>
+          : staff ? <StaffDirectory staff={staff} onReload={loadStaff} /> : <p className="muted small">Загрузка…</p>)}
+      </section>}
+      {(dispatcher || superuser) && checkpoints.length > 0 && (
         <RequestForm
           organizationId={orgId}
           routes={routes}
           checkpoints={checkpoints}
-          onCreated={() => setCreated((n) => n + 1)}
+          onCreated={(request) => { changed(); setDetailId(request.id) }}
         />
       )}
-      <RequestRegistry organizationId={orgId} reloadToken={created} />
+      {user.role === 'CARAVAN_MASTER' && queue.entries.length > 0 && (
+        <div className="card" role="status">
+          Очередь доставки
+          {queue.entries.map((entry) => (
+            <button type="button" className="link" key={entry.requestId} onClick={() => setDetailId(entry.requestId)}>
+              {entry.data.sealCode} · {entry.error ? 'требует внимания' : 'ожидает отправки'}
+            </button>
+          ))}
+        </div>
+      )}
+      <RequestRegistry organizationId={orgId} role={user.role} reloadToken={created} onOpenTrip={setDetailId} />
+      {detailId && <TripDetail key={detailId} id={detailId} organizationId={orgId} user={user}
+        routes={routes} checkpoints={checkpoints} reloadToken={created} queue={queue}
+        onClose={() => setDetailId(null)} onChanged={changed} />}
     </>
   )
 }

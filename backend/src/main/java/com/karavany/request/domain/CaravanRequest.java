@@ -15,6 +15,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -35,6 +36,12 @@ public class CaravanRequest {
 
     @Column(name = "departure_date")
     private LocalDate departureDate;
+
+    @Column(name = "departure_time")
+    private LocalTime departureTime;
+
+    @Column(name = "legacy_in_progress")
+    private boolean legacyInProgress;
 
     @Column(name = "cargo_description")
     private String cargoDescription;
@@ -81,6 +88,16 @@ public class CaravanRequest {
         this.etaHours = etaHours;
     }
 
+    public void planRoute(Route route, LocalTime departureTime, double etaHours) {
+        this.route = route;
+        this.departureTime = departureTime;
+        applyEta(etaHours);
+    }
+
+    public void changeCargoValue(int cargoValueCaps) {
+        this.cargoValueCaps = cargoValueCaps;
+    }
+
     public void changeStatus(RequestStatus next) {
         this.status = next;
     }
@@ -109,6 +126,14 @@ public class CaravanRequest {
 
     public LocalDate getDepartureDate() {
         return departureDate;
+    }
+
+    public LocalTime getDepartureTime() {
+        return departureTime;
+    }
+
+    public boolean isLegacyInProgress() {
+        return legacyInProgress && (status == RequestStatus.EN_ROUTE || status == RequestStatus.DELAYED);
     }
 
     public String getCargoDescription() {

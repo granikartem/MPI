@@ -16,7 +16,8 @@ public enum Role {
     DISPATCHER("Диспетчер"),
     CARAVAN_MASTER("Караван-мастер"),
     WAREHOUSE_KEEPER("Кладовщик"),
-    GUARD("Охранник");
+    GUARD("Охранник"),
+    MEDIC("Полевой медик");
 
     private final String label;
 

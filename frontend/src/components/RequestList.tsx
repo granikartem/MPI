@@ -7,15 +7,18 @@ import StatusModal from './StatusModal'
 
 interface Props {
   organizationId: string
+  role: string
   rows: RegistryRow[]
   onChanged: () => void
+  onOpenTrip: (id: string) => void
 }
 
 function formatEta(hours: number | null): string {
   if (hours === null) return '—'
-  const days = Math.floor(hours / 24)
-  const rest = Math.round(hours % 24)
-  return days > 0 ? `${days} д ${rest} ч` : `${rest} ч`
+  const minutes = Math.round(hours * 60)
+  const days = Math.floor(minutes / 1440)
+  const rest = Math.floor(minutes / 60) % 24
+  return [days > 0 && `${days} д`, `${rest} ч`, minutes % 60 > 0 && `${minutes % 60} мин`].filter(Boolean).join(' ')
 }
 
 function formatMoment(value: string | null): string {
@@ -56,7 +59,7 @@ function toRequest(row: RegistryRow, organizationId: string): CaravanRequest {
   }
 }
 
-export default function RequestList({ organizationId, rows, onChanged }: Props) {
+export default function RequestList({ organizationId, role, rows, onChanged, onOpenTrip }: Props) {
   const [riskFor, setRiskFor] = useState<CaravanRequest | null>(null)
   const [statusFor, setStatusFor] = useState<CaravanRequest | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -68,7 +71,7 @@ export default function RequestList({ organizationId, rows, onChanged }: Props) 
     setBusy(id)
     setError(null)
     try {
-      await recalcRisk(id)
+      await recalcRisk(id, organizationId)
       onChanged()
     } catch (e) {
       setError(errorText(e))
@@ -154,6 +157,8 @@ export default function RequestList({ organizationId, rows, onChanged }: Props) 
                       {r.lastStatusReason && <div className="muted small">{r.lastStatusReason}</div>}
                     </td>
                     <td>
+                      <button type="button" className="link" onClick={() => onOpenTrip(r.id)}>Карточка рейса</button>
+                      {!r.terminal && (role === 'DISPATCHER' || role === 'SUPERUSER') && (
                       <button
                         className="link"
                         disabled={busy === r.id}
@@ -161,6 +166,7 @@ export default function RequestList({ organizationId, rows, onChanged }: Props) 
                       >
                         {busy === r.id ? '...' : 'Пересчитать риск'}
                       </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -173,6 +179,7 @@ export default function RequestList({ organizationId, rows, onChanged }: Props) 
       {riskFor && (
         <RiskModal
           request={riskFor}
+          mayEdit={(role === 'DISPATCHER' || role === 'SUPERUSER') && !['CLOSED', 'CANCELLED'].includes(riskFor.status)}
           onClose={() => setRiskFor(null)}
           onUpdated={() => onChanged()}
         />
@@ -181,6 +188,7 @@ export default function RequestList({ organizationId, rows, onChanged }: Props) 
       {statusFor && (
         <StatusModal
           request={statusFor}
+          role={role}
           onClose={() => setStatusFor(null)}
           onUpdated={(updated) => {
             setStatusFor(updated)

@@ -5,11 +5,16 @@ import com.karavany.request.domain.CaravanRequest;
 import com.karavany.request.domain.RequestStatus;
 import com.karavany.request.domain.RequestStatusHistory;
 import com.karavany.request.domain.RequestStatusMachine;
-import com.karavany.request.service.RequestService;
+import com.karavany.organization.domain.Role;
+import com.karavany.request.service.RequestAccess;
+import com.karavany.request.service.RequestReadinessGuard;
 import com.karavany.request.service.RequestStatusService;
 import com.karavany.request.service.RequestStatusService.AvailableTransition;
 import com.karavany.request.service.StatusTransitionException;
 import com.karavany.request.web.RequestController.RequestResponse;
+import com.karavany.security.SessionUser;
+import com.karavany.security.UserPrincipal;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,37 +35,47 @@ import java.util.UUID;
 @RequestMapping("/api/requests/{id}")
 public class RequestStatusController {
 
-    private final RequestService requestService;
+    private final RequestAccess access;
     private final RequestStatusService statusService;
+    private final RequestReadinessGuard readiness;
 
-    public RequestStatusController(RequestService requestService, RequestStatusService statusService) {
-        this.requestService = requestService;
+    public RequestStatusController(RequestAccess access, RequestStatusService statusService, RequestReadinessGuard readiness) {
+        this.access = access;
         this.statusService = statusService;
+        this.readiness = readiness;
     }
 
     @GetMapping("/status")
     @Transactional(readOnly = true)
-    public StatusInfoResponse status(@PathVariable UUID id) {
-        CaravanRequest request = requestService.getById(id);
+    public StatusInfoResponse status(@PathVariable UUID id, @RequestParam(required = false) UUID organizationId,
+                                     HttpServletRequest http) {
+        CaravanRequest request = access.read(id, SessionUser.require(http), organizationId);
         return StatusInfoResponse.of(request, statusService.availableTransitions(request));
     }
 
     @PostMapping("/status")
     @Transactional
-    public RequestResponse changeStatus(@PathVariable UUID id, @RequestBody ChangeStatusRequest body) {
-        CaravanRequest request = requestService.getById(id);
+    public RequestResponse changeStatus(@PathVariable UUID id, @RequestBody ChangeStatusRequest body,
+                                        HttpServletRequest http) {
+        UserPrincipal actor = SessionUser.require(http);
+        actor.requireRole(Role.DISPATCHER, Role.CARAVAN_MASTER);
+        CaravanRequest request = access.lock(id, actor, null);
+        if (actor.role() == Role.CARAVAN_MASTER) {
+            readiness.requireAssignedMaster(request, actor.userId());
+        }
         CaravanRequest updated = statusService.changeStatus(request,
                 RequestStatus.parse(body.targetStatus()),
-                ActorRole.parse(body.actorRole()),
-                body.actorName(),
+                ActorRole.valueOf(actor.role().name()),
+                actor.fullName(),
                 body.reason());
         return RequestResponse.from(updated);
     }
 
     @GetMapping("/status-history")
     @Transactional(readOnly = true)
-    public List<StatusHistoryResponse> history(@PathVariable UUID id) {
-        requestService.getById(id);
+    public List<StatusHistoryResponse> history(@PathVariable UUID id, @RequestParam(required = false) UUID organizationId,
+                                                HttpServletRequest http) {
+        access.read(id, SessionUser.require(http), organizationId);
         return statusService.history(id).stream().map(StatusHistoryResponse::from).toList();
     }
 
@@ -75,7 +91,7 @@ public class RequestStatusController {
         return new RequestController.ErrorResponse(e.getMessage());
     }
 
-    public record ChangeStatusRequest(String targetStatus, String actorRole, String actorName, String reason) {
+    public record ChangeStatusRequest(String targetStatus, String reason) {
     }
 
     public record TransitionResponse(String to, String toLabel, String action, List<String> roles,

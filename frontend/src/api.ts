@@ -15,6 +15,7 @@ export interface RouteOption {
   id: string
   code: string
   name: string
+  segments: RouteSegment[]
 }
 
 export interface Checkpoint {
@@ -38,7 +39,10 @@ export interface CaravanRequest {
   recommendation: string | null
   status: string
   statusLabel: string
-  createdAt: string
+  createdAt: string | null
+  departureTime?: string | null
+  etaArrival?: string | null
+  legacyInProgress?: boolean
 }
 
 export interface SegmentInput {
@@ -47,16 +51,69 @@ export interface SegmentInput {
   distanceKm: number
 }
 
-export interface CreateRequestBody {
+export interface RouteSegment extends SegmentInput {
+  fromName: string
+  toName: string
+}
+
+export interface RouteSelection {
+  routeId?: string
+  routeName?: string
+  segments?: SegmentInput[]
+  departureTime?: string
+}
+
+export interface CreateRequestBody extends RouteSelection {
   organizationId: string
   origin: string
   destination: string
   departureDate: string
   cargoDescription: string
   cargoValueCaps: number
-  routeId?: string
-  routeName?: string
-  segments?: SegmentInput[]
+}
+
+export interface RequestDetail {
+  request: CaravanRequest
+  routeId: string | null
+  template: boolean
+  segments: RouteSegment[]
+}
+
+export type CrewRole = 'CARAVAN_MASTER' | 'GUARD' | 'MEDIC'
+export interface Assignment { role: CrewRole; userId: string; extraGuard?: boolean }
+export interface CrewMember extends Assignment { name: string; active: boolean; extraGuard: boolean }
+export interface StaffMember {
+  id: string
+  name: string
+  role: CrewRole
+  active: boolean
+  busyRequestId: string | null
+  busyStatus: string | null
+}
+export interface Team { crew: CrewMember[]; missingRoles: CrewRole[] }
+export interface CargoItem { name: string; quantity: number; unit: string; packaging: string; sealCode: string }
+export interface Manifest { items: CargoItem[]; note: string }
+export type SupplyKind = 'WATER' | 'FOOD' | 'AMMUNITION' | 'REPAIR_KIT' | 'MEDICAL'
+export interface SupplyLine { kind: SupplyKind; quantity: number }
+export interface SupplyBalance { kind: SupplyKind; reserved: number; available: number }
+export interface DeliveryInput {
+  eventId: string
+  sealCode: string
+  sealIntact: boolean
+  recipient: string
+  note: string
+  deliveredAt: string
+  latitude: number
+  longitude: number
+}
+export interface Delivery extends DeliveryInput { actorId: string; sealMatches: boolean }
+export interface Preparation {
+  team: Team
+  recommendation: { minimumGuards: number; requiresMedic: boolean; message: string } | null
+  riskStatus: string
+  manifest: Manifest | null
+  supplies: SupplyBalance[]
+  delivery: Delivery | null
 }
 
 export interface SegmentRisk {
@@ -110,8 +167,6 @@ export interface StatusHistoryEntry {
 
 export interface ChangeStatusBody {
   targetStatus: string
-  actorRole: string
-  actorName?: string
   reason?: string
 }
 
@@ -177,6 +232,7 @@ export interface RegistryQuery {
   attentionOnly?: boolean
   sort?: string
   limit?: number
+  query?: string
 }
 
 export interface FirstDispatcher {
@@ -264,23 +320,63 @@ export const getRequests = (organizationId?: string) =>
 export const createRequest = (body: CreateRequestBody) =>
   api.post<CaravanRequest>('/api/requests', body).then((r) => r.data)
 
-export const recalcRisk = (id: string) =>
-  api.post<CaravanRequest>(`/api/requests/${id}/risk-score`).then((r) => r.data)
+export const recalcRisk = (id: string, organizationId?: string | null) =>
+  api.post<CaravanRequest>(`/api/requests/${id}/risk-score`, undefined, { params: { organizationId } }).then((r) => r.data)
 
-export const getRisk = (id: string) =>
-  api.get<RiskAssessment>(`/api/requests/${id}/risk`).then((r) => r.data)
+export const getRisk = (id: string, organizationId?: string | null) =>
+  api.get<RiskAssessment>(`/api/requests/${id}/risk`, { params: { organizationId } }).then((r) => r.data)
 
-export const deleteRisk = (id: string) =>
-  api.delete<CaravanRequest>(`/api/requests/${id}/risk`).then((r) => r.data)
+export const deleteRisk = (id: string, organizationId?: string | null) =>
+  api.delete<CaravanRequest>(`/api/requests/${id}/risk`, { params: { organizationId } }).then((r) => r.data)
 
-export const getStatusInfo = (id: string) =>
-  api.get<RequestStatusInfo>(`/api/requests/${id}/status`).then((r) => r.data)
+export const getStatusInfo = (id: string, organizationId?: string | null) =>
+  api.get<RequestStatusInfo>(`/api/requests/${id}/status`, { params: { organizationId } }).then((r) => r.data)
 
-export const getStatusHistory = (id: string) =>
-  api.get<StatusHistoryEntry[]>(`/api/requests/${id}/status-history`).then((r) => r.data)
+export const getStatusHistory = (id: string, organizationId?: string | null) =>
+  api.get<StatusHistoryEntry[]>(`/api/requests/${id}/status-history`, { params: { organizationId } }).then((r) => r.data)
 
 export const changeStatus = (id: string, body: ChangeStatusBody) =>
   api.post<CaravanRequest>(`/api/requests/${id}/status`, body).then((r) => r.data)
+
+export const getRequestDetail = (id: string, organizationId: string) =>
+  api.get<RequestDetail>(`/api/requests/${id}`, { params: { organizationId } }).then((r) => r.data)
+
+export const updateRoute = (id: string, selection: RouteSelection) =>
+  api.put<CaravanRequest>(`/api/requests/${id}/route`, selection).then((r) => r.data)
+
+export const updateCargoValue = (id: string, cargoValueCaps: number) =>
+  api.put<CaravanRequest>(`/api/requests/${id}/cargo-value`, { cargoValueCaps }).then((r) => r.data)
+
+export const getPreparation = (id: string, organizationId: string) =>
+  api.get<Preparation>(`/api/requests/${id}/preparation`, { params: { organizationId } }).then((r) => r.data)
+
+export const getStaff = (id: string) =>
+  api.get<StaffMember[]>(`/api/requests/${id}/staff`).then((r) => r.data)
+
+export const getOrganizationStaff = () =>
+  api.get<StaffMember[]>('/api/staff').then((r) => r.data)
+
+export const saveTeam = (id: string, assignments: Assignment[]) =>
+  api.put<Team>(`/api/requests/${id}/team`, assignments).then((r) => r.data)
+
+export const saveManifest = (id: string, manifest: Manifest) =>
+  api.put<Manifest>(`/api/requests/${id}/manifest`, manifest).then((r) => r.data)
+
+export const reserveSupplies = (id: string, supplies: SupplyLine[]) =>
+  api.put<SupplyBalance[]>(`/api/requests/${id}/supplies`, supplies).then((r) => r.data)
+
+export const receiveSupplies = (id: string, supply: SupplyLine) =>
+  api.post<SupplyBalance[]>(`/api/requests/${id}/supplies/receipts`, supply).then((r) => r.data)
+
+export const confirmDelivery = (id: string, delivery: DeliveryInput) =>
+  api.post<Delivery>(`/api/requests/${id}/delivery`, delivery, { timeout: 8000 }).then((r) => r.data)
+
+export function apiError(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.response?.data?.detail || fallback
+  }
+  return error instanceof Error ? error.message : fallback
+}
 
 export const getRegistry = (organizationId: string, q: RegistryQuery = {}) =>
   api

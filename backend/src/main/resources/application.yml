@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: karavany
+  jackson:
+    deserialization:
+      accept-float-as-int: false
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/karavany}
     username: ${SPRING_DATASOURCE_USERNAME:karavany}

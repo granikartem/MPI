@@ -2,6 +2,7 @@ package com.karavany.request;
 
 import com.karavany.request.domain.ActorRole;
 import com.karavany.request.domain.CaravanRequest;
+import com.karavany.preparation.TripPreparationStore;
 import com.karavany.request.domain.RequestStatus;
 import com.karavany.request.domain.RequestStatusMachine;
 import com.karavany.request.service.RequestReadinessGuard;
@@ -12,8 +13,9 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 class RequestStatusMachineTest {
 
@@ -90,14 +92,13 @@ class RequestStatusMachineTest {
     }
 
     @Test
-    @DisplayName("FUNC-11 / UC-2 / FR-10 — проверок готовности пока нет: FR-10 требует модели команды рейса из UC-9")
-    void noReadinessBlockersUntilTeamModelExists() {
+    @DisplayName("FUNC-11 / UC-9 / FR-10 — выход на маршрут блокируется без обязательных ролей")
+    void cannotDepartWithoutRequiredCrew() {
         CaravanRequest request = sampleRequest();
-        request.applyRisk(null, "NA", null);
-        for (RequestStatus target : RequestStatus.values()) {
-            assertNull(RequestReadinessGuard.blockerFor(request, target),
-                    "неожиданная блокировка перехода в " + target);
-        }
+        request.changeStatus(RequestStatus.READY);
+        var readiness = new RequestReadinessGuard(mock(TripPreparationStore.class));
+
+        assertNotNull(readiness.blockerFor(request, RequestStatus.EN_ROUTE));
     }
 
     @Test
@@ -111,7 +112,7 @@ class RequestStatusMachineTest {
     }
 
     private CaravanRequest sampleRequest() {
-        return new CaravanRequest(null, "Goodsprings", "New Vegas", LocalDate.now().plusDays(1),
+        return new CaravanRequest(null, "Goodsprings", "New Vegas", LocalDate.of(2287, 10, 21),
                 "Медикаменты", 3000, null);
     }
 }

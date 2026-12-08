@@ -58,7 +58,7 @@ public class RiskService {
         int score = Math.min(100, base + cargoFactor);
 
         String status = isStale(report.asOf()) ? "STALE" : "OK";
-        return new RiskResult(score, status, recommendation(score), report.asOf(),
+        return new RiskResult(score, status, RiskRecommendation.from(score, status).message(), report.asOf(),
                 threatSum, base, cargoFactor, segments);
     }
 
@@ -94,10 +94,4 @@ public class RiskService {
         }
     }
 
-    private String recommendation(int score) {
-        if (score >= 80) return "Критический риск: охрана ≥8, медик обязателен, удвоенные припасы";
-        if (score >= 60) return "Высокий риск: охрана ≥6, усиленные припасы";
-        if (score >= 30) return "Средний риск: охрана ≥4, стандартные припасы";
-        return "Низкий риск: охрана ≥2, базовые припасы";
-    }
 }

@@ -37,6 +37,12 @@ public record UserPrincipal(UUID userId, String login, String fullName, Role rol
         return false;
     }
 
+    public void requireRole(Role... allowed) {
+        if (!hasRole(allowed)) {
+            throw new AccessDeniedException("Действие недоступно для роли «" + role.label() + "»");
+        }
+    }
+
     /**
      * Организация, в контексте которой выполняется операция.
      *

@@ -23,13 +23,15 @@ public class RequestStatusService {
     private final CaravanRequestRepository requestRepository;
     private final RequestStatusHistoryRepository historyRepository;
     private final AuditEventRepository auditEventRepository;
+    private final RequestReadinessGuard readiness;
 
     public RequestStatusService(CaravanRequestRepository requestRepository,
                                 RequestStatusHistoryRepository historyRepository,
-                                AuditEventRepository auditEventRepository) {
+                                AuditEventRepository auditEventRepository, RequestReadinessGuard readiness) {
         this.requestRepository = requestRepository;
         this.historyRepository = historyRepository;
         this.auditEventRepository = auditEventRepository;
+        this.readiness = readiness;
     }
 
     public record AvailableTransition(RequestStatus to, String action, Set<ActorRole> roles,
@@ -46,7 +48,7 @@ public class RequestStatusService {
     public List<AvailableTransition> availableTransitions(CaravanRequest request) {
         return RequestStatusMachine.from(request.getStatus()).stream()
                 .map(t -> new AvailableTransition(t.to(), t.action(), t.roles(), t.reasonRequired(),
-                        RequestReadinessGuard.blockerFor(request, t.to())))
+                        readiness.blockerFor(request, t.to())))
                 .toList();
     }
 
@@ -58,6 +60,16 @@ public class RequestStatusService {
     @Transactional
     public CaravanRequest changeStatus(CaravanRequest request, RequestStatus target, ActorRole actorRole,
                                        String actorName, String reason) {
+        return changeStatus(request, target, actorRole, actorName, reason, false);
+    }
+
+    @Transactional
+    public CaravanRequest confirmDelivery(CaravanRequest request, String actorName, String reason) {
+        return changeStatus(request, RequestStatus.DELIVERED, ActorRole.CARAVAN_MASTER, actorName, reason, true);
+    }
+
+    private CaravanRequest changeStatus(CaravanRequest request, RequestStatus target, ActorRole actorRole,
+                                        String actorName, String reason, boolean deliveryConfirmed) {
         RequestStatus current = request.getStatus();
         if (current == target) {
             throw new StatusTransitionException("Заявка уже находится в статусе «" + target.label() + "»");
@@ -79,7 +91,7 @@ public class RequestStatusService {
             throw new StatusTransitionException("Для действия «" + transition.action() + "» нужно указать причину");
         }
 
-        String blocked = RequestReadinessGuard.blockerFor(request, target);
+        String blocked = deliveryConfirmed ? null : readiness.blockerFor(request, target);
         if (blocked != null) {
             throw new StatusTransitionException(blocked);
         }
@@ -87,13 +99,15 @@ public class RequestStatusService {
         request.changeStatus(target);
         CaravanRequest saved = requestRepository.save(request);
 
-        historyRepository.save(new RequestStatusHistory(saved, current, target, actorRole,
+        historyRepository.saveAndFlush(new RequestStatusHistory(saved, current, target, actorRole,
                 clean(actorName), cleanReason));
 
-        auditEventRepository.save(AuditEvent.requestStatusChanged(
-                saved.getOrganization() == null ? null : saved.getOrganization().getId(),
-                saved.getId(), current.name(), target.name(),
-                actorRole.name(), clean(actorName), cleanReason));
+        if (!deliveryConfirmed) {
+            auditEventRepository.save(AuditEvent.requestStatusChanged(
+                    saved.getOrganization() == null ? null : saved.getOrganization().getId(),
+                    saved.getId(), current.name(), target.name(),
+                    actorRole.name(), clean(actorName), cleanReason));
+        }
 
         return saved;
     }

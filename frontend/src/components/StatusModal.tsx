@@ -12,6 +12,7 @@ import StatusBadge from './StatusBadge'
 
 interface Props {
   request: CaravanRequest
+  role: string
   onClose: () => void
   onUpdated: (request: CaravanRequest) => void
 }
@@ -31,19 +32,17 @@ function errorText(e: unknown): string {
   return message ?? 'Не удалось выполнить переход статуса'
 }
 
-export default function StatusModal({ request, onClose, onUpdated }: Props) {
+export default function StatusModal({ request, role, onClose, onUpdated }: Props) {
   const [info, setInfo] = useState<RequestStatusInfo | null>(null)
   const [history, setHistory] = useState<StatusHistoryEntry[]>([])
-  const [role, setRole] = useState('DISPATCHER')
-  const [actorName, setActorName] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   const reload = useCallback(() => {
-    getStatusInfo(request.id).then(setInfo).catch(() => setInfo(null))
-    getStatusHistory(request.id).then(setHistory).catch(() => setHistory([]))
-  }, [request.id])
+    getStatusInfo(request.id, request.organizationId).then(setInfo).catch((e) => setError(errorText(e)))
+    getStatusHistory(request.id, request.organizationId).then(setHistory).catch((e) => setError(errorText(e)))
+  }, [request.id, request.organizationId])
 
   useEffect(reload, [reload])
 
@@ -63,8 +62,6 @@ export default function StatusModal({ request, onClose, onUpdated }: Props) {
     try {
       const updated = await changeStatus(request.id, {
         targetStatus: t.to,
-        actorRole: role,
-        actorName: actorName.trim() || undefined,
         reason: reason.trim() || undefined,
       })
       onUpdated(updated)
@@ -101,21 +98,6 @@ export default function StatusModal({ request, onClose, onUpdated }: Props) {
           </div>
         ) : (
           <>
-            <div className="actor-row">
-              <label>
-                Роль актора
-                <select value={role} onChange={(e) => setRole(e.target.value)}>
-                  {ROLES.map((r) => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                ФИО (для журнала)
-                <input value={actorName} onChange={(e) => setActorName(e.target.value)} placeholder="Например, Кэсседи" />
-              </label>
-            </div>
-
             <label>
               Причина перехода
               <textarea

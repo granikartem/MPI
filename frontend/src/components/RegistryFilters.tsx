@@ -27,7 +27,7 @@ export default function RegistryFilters({ scopeStatuses, query, disabled, onChan
   const statuses = query.status ?? []
   const levels = query.riskLevel ?? []
   const attentionOnly = query.attentionOnly === true
-  const filtered = statuses.length > 0 || levels.length > 0 || attentionOnly
+  const filtered = statuses.length > 0 || levels.length > 0 || attentionOnly || Boolean(query.query)
 
   return (
     <div className="filter-bar">

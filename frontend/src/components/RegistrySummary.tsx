@@ -6,6 +6,7 @@ interface Props {
   scope: string
   scopeLabel: string
   disabled?: boolean
+  showArchive: boolean
   onScope: (scope: string) => void
 }
 
@@ -59,7 +60,7 @@ export function riskLevelLabel(level: string): string {
   return RISK_LEVEL_LABELS[level] ?? level
 }
 
-export default function RegistrySummary({ summary, scope, scopeLabel, disabled, onScope }: Props) {
+export default function RegistrySummary({ summary, scope, scopeLabel, disabled, showArchive, onScope }: Props) {
   const statuses = STATUS_ORDER.filter((s) => s in summary.byStatus)
 
   return (
@@ -72,13 +73,13 @@ export default function RegistrySummary({ summary, scope, scopeLabel, disabled, 
         >
           Активные ({summary.active})
         </button>
-        <button
+        {showArchive && <button
           className={scope === 'COMPLETED' ? 'active' : ''}
           disabled={disabled === true}
           onClick={() => onScope('COMPLETED')}
         >
           Архив ({summary.completed})
-        </button>
+        </button>}
       </div>
 
       <div className="summary-tiles">

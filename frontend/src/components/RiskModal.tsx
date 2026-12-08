@@ -3,6 +3,7 @@ import { CaravanRequest, deleteRisk, getRisk, RiskAssessment } from '../api'
 
 interface Props {
   request: CaravanRequest
+  mayEdit: boolean
   onClose: () => void
   onUpdated: (request: CaravanRequest) => void
 }
@@ -20,22 +21,22 @@ function statusNote(status: string): string {
   return 'Данные актуальны.'
 }
 
-export default function RiskModal({ request, onClose, onUpdated }: Props) {
+export default function RiskModal({ request, mayEdit, onClose, onUpdated }: Props) {
   const [risk, setRisk] = useState<RiskAssessment | null>(null)
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
-    getRisk(request.id)
+    getRisk(request.id, request.organizationId)
       .then(setRisk)
       .catch(() => setRisk(null))
       .finally(() => setLoading(false))
-  }, [request.id])
+  }, [request.id, request.organizationId])
 
   async function onDelete() {
     setDeleting(true)
     try {
-      const updated = await deleteRisk(request.id)
+      const updated = await deleteRisk(request.id, request.organizationId)
       onUpdated(updated)
       onClose()
     } finally {
@@ -105,14 +106,14 @@ export default function RiskModal({ request, onClose, onUpdated }: Props) {
             <div className="rec modal-rec">{risk.recommendation}</div>
             <div className="muted small">{statusNote(risk.status)}</div>
 
-            <div className="modal-actions">
+            {mayEdit && <div className="modal-actions">
               <button className="danger" onClick={onDelete} disabled={deleting}>
                 {deleting ? 'Удаление...' : 'Удалить оценку'}
               </button>
               <span className="muted small">
                 после удаления нажмите «Пересчитать риск» в реестре — оценка появится заново
               </span>
-            </div>
+            </div>}
           </>
         )}
       </div>

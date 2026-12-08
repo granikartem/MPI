@@ -2,6 +2,7 @@ package com.karavany.request.service;
 
 import com.karavany.organization.repository.OrganizationRepository;
 import com.karavany.request.domain.CaravanRequest;
+import com.karavany.request.domain.ArchiveSearch;
 import com.karavany.request.domain.RegistryEntry;
 import com.karavany.request.domain.RegistryScope;
 import com.karavany.request.domain.RegistrySort;
@@ -45,7 +46,7 @@ public class RequestRegistryService {
     @Transactional(readOnly = true)
     public RegistryView load(UUID organizationId, String scopeValue, List<String> statusValues,
                              List<String> riskLevelValues, boolean attentionOnly, String sortValue,
-                             Integer limitValue) {
+                             Integer limitValue, String searchQuery) {
         if (organizationId == null) {
             throw new IllegalArgumentException("Не указана организация");
         }
@@ -53,6 +54,7 @@ public class RequestRegistryService {
                 .orElseThrow(() -> new IllegalArgumentException("Организация не найдена: «" + organizationId + "»"));
 
         RegistryScope scope = RegistryScope.parse(scopeValue);
+        var archiveSearch = ArchiveSearch.matching(scope, searchQuery);
         RegistrySort sort = RegistrySort.parse(sortValue);
         int limit = RequestRegistry.validateLimit(limitValue);
         Set<RequestStatus> statuses = RequestRegistry.parseStatuses(statusValues, scope);
@@ -65,6 +67,7 @@ public class RequestRegistryService {
                 .toList();
         List<RegistryEntry> scopeEntries = all.stream()
                 .filter(entry -> scope.contains(entry.status()))
+                .filter(archiveSearch)
                 .toList();
 
         int matchedCount = (int) scopeEntries.stream()
