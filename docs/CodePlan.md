@@ -19,9 +19,21 @@ Flyway), MongoDB (события и аудит), React 18 + Vite + TypeScript, �
 | UC-23 | Клиент Wasteland Intel с timeout/fallback (внутри UC-7) | [#23](https://github.com/granikartem/MPI/issues/23) |
 | UC-32 | Создание организации, первый диспетчер, audit-событие | [#32](https://github.com/granikartem/MPI/issues/32) |
 | UC-25 | Вход, выход, сессия, роли, изоляция организаций (FR-24) — [план](UC-25.md) | [#25](https://github.com/granikartem/MPI/issues/25) |
+| UC-26 | Создание учётной записи сотрудника, временный пароль, флаг смены пароля | [#26](https://github.com/granikartem/MPI/issues/26) |
+| UC-27 | Смена роли пользователя с аудитом | [#27](https://github.com/granikartem/MPI/issues/27) |
+| UC-28 | Деактивация и повторная активация, защита последнего диспетчера | [#28](https://github.com/granikartem/MPI/issues/28) |
+| UC-29 | Смена собственных логина и пароля с проверкой текущего пароля | [#29](https://github.com/granikartem/MPI/issues/29) |
+| UC-30 | Сброс учётных данных администратором | [#30](https://github.com/granikartem/MPI/issues/30) |
+| UC-31 | Ставка сотрудника в крышках за день рейса | [#31](https://github.com/granikartem/MPI/issues/31) |
+| UC-33 | Назначение первого диспетчера организации без пользователей | [#33](https://github.com/granikartem/MPI/issues/33) |
+| UC-34 | Подписка организации: активация, продление, смена уровня, блокировка, плановое истечение; блокировка закрывает вход и API | [#34](https://github.com/granikartem/MPI/issues/34) |
+| UC-21 | Финансовый отчёт по рейсу: пошлины, ставки команды, припасы, ввод стоимости перевозки и курсов, сохранение отчёта | [#21](https://github.com/granikartem/MPI/issues/21) |
 
-Тестов сейчас 40 (`RiskServiceTest`, `RequestRegistryTest`, `RequestStatusMachineTest`,
-`EtaServiceTest`), матрица — в [UnitTestTraceability.md](UnitTestTraceability.md).
+Модульных тестов сейчас 276 (все проходят), покрытие строк ими 97,0% при пороге 90% (JaCoCo,
+`./gradlew test` строит отчёт, `jacocoTestCoverageVerification` проверяет порог); матрица — в [UnitTestTraceability.md](UnitTestTraceability.md).
+Интеграционных тестов 458 на 232 кейса INT-NN (PostgreSQL 16 и MongoDB 7 в Testcontainers, WireMock); вместе с
+модульными покрытие строк 99,3%; матрица — в [IntegrationTestTraceability.md](IntegrationTestTraceability.md). Для
+`./gradlew test` нужен запущенный Docker.
 
 ## 2. Порядок волн и почему он такой
 
