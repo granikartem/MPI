@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -37,6 +38,12 @@ public class Organization {
 
     private String region;
     private String status = "ACTIVE";
+
+    @Column(name = "subscription_status")
+    private String subscriptionStatus = SubscriptionStatus.ACTIVE.name();
+
+    @Column(name = "subscription_period_end")
+    private LocalDate subscriptionPeriodEnd;
 
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
@@ -94,5 +101,38 @@ public class Organization {
 
     public OffsetDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public LocalDate getSubscriptionPeriodEnd() {
+        return subscriptionPeriodEnd;
+    }
+
+    /** Сохранённое состояние подписки, без учёта наступившего срока. */
+    public SubscriptionStatus getSubscriptionStatus() {
+        return SubscriptionStatus.valueOf(subscriptionStatus);
+    }
+
+    /**
+     * Состояние на указанную дату (UC-34, альт. 1б): активная подписка с прошедшим сроком
+     * считается истёкшей, даже если плановая обработка ещё не записала это в базу.
+     */
+    public SubscriptionStatus subscriptionStatusOn(LocalDate today) {
+        SubscriptionStatus stored = getSubscriptionStatus();
+        if (stored == SubscriptionStatus.ACTIVE && subscriptionPeriodEnd != null
+                && subscriptionPeriodEnd.isBefore(today)) {
+            return SubscriptionStatus.EXPIRED;
+        }
+        return stored;
+    }
+
+    /** UC-34: активация, продление или блокировка. */
+    public void applySubscription(SubscriptionStatus newStatus, LocalDate periodEnd) {
+        this.subscriptionStatus = newStatus.name();
+        this.subscriptionPeriodEnd = periodEnd;
+    }
+
+    /** UC-34: смена уровня доступа. */
+    public void changeTier(SubscriptionTier tier) {
+        this.subscriptionTier = tier.name();
     }
 }

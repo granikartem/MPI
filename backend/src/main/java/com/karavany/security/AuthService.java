@@ -4,8 +4,11 @@ import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.organization.domain.AppUser;
 import com.karavany.organization.repository.AppUserRepository;
+import com.karavany.organization.domain.SubscriptionStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
 
 /**
  * Аутентификация пользователя (UC-25).
@@ -36,6 +39,7 @@ public class AuthService {
      *
      * @throws UnauthenticatedException логин неизвестен или пароль неверен (альт. поток 3а)
      * @throws AccessDeniedException    учётная запись деактивирована (альт. поток 3б, FR-30)
+     *                                  или подписка организации не даёт доступа (UC-34)
      */
     @Transactional
     public UserPrincipal login(String login, String password) {
@@ -44,8 +48,11 @@ public class AuthService {
             throw new UnauthenticatedException(INVALID_CREDENTIALS);
         }
 
-        AppUser user = userRepository.findByLoginIgnoreCase(normalizedLogin)
-                .orElseThrow(() -> new UnauthenticatedException(INVALID_CREDENTIALS));
+        AppUser user = userRepository.findByLoginIgnoreCase(normalizedLogin).orElse(null);
+        if (user == null) {
+            auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "UNKNOWN_LOGIN"));
+            throw new UnauthenticatedException(INVALID_CREDENTIALS);
+        }
 
         if (!passwordHasher.matches(password, user.getPasswordHash())) {
             auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "BAD_PASSWORD"));
@@ -55,6 +62,15 @@ public class AuthService {
         if (!user.isActive()) {
             auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "INACTIVE"));
             throw new AccessDeniedException("Учётная запись деактивирована");
+        }
+
+        if (user.getOrganization() != null) {
+            SubscriptionStatus subscription = user.getOrganization().subscriptionStatusOn(LocalDate.now());
+            if (!subscription.grantsAccess()) {
+                auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "SUBSCRIPTION_" + subscription));
+                throw new AccessDeniedException("Подписка организации: " + subscription.label().toLowerCase()
+                        + ". Обратитесь к администратору платформы");
+            }
         }
 
         user.markLoggedIn();

@@ -4,34 +4,38 @@ import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.organization.domain.AppUser;
 import com.karavany.organization.domain.Organization;
+import com.karavany.organization.domain.Role;
+import com.karavany.organization.domain.SubscriptionTier;
 import com.karavany.organization.repository.AppUserRepository;
 import com.karavany.organization.repository.OrganizationRepository;
+import com.karavany.security.PasswordHasher;
+import com.karavany.security.UserPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
+/** Организации (UC-32) и назначение первого диспетчера (UC-33); всё — только для суперпользователя. */
 @Service
 public class OrganizationService {
-
-    private static final List<String> TIERS = List.of("BASIC", "STANDARD", "PRO");
 
     private final OrganizationRepository organizationRepository;
     private final AppUserRepository userRepository;
     private final AuditEventRepository auditEventRepository;
+    private final PasswordHasher passwordHasher;
 
     public OrganizationService(OrganizationRepository organizationRepository,
                                AppUserRepository userRepository,
-                               AuditEventRepository auditEventRepository) {
+                               AuditEventRepository auditEventRepository,
+                               PasswordHasher passwordHasher) {
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
         this.auditEventRepository = auditEventRepository;
+        this.passwordHasher = passwordHasher;
     }
 
     public record CreateOrganizationCommand(String name, String subscriptionTier,
@@ -44,22 +48,26 @@ public class OrganizationService {
                                          String initialPassword, String contactChannel) {
     }
 
+    /** {@code hasDispatcher} подсказывает интерфейсу, что организации можно назначить первого диспетчера (UC-33). */
     public record OrganizationProvisioning(Organization organization,
                                            AppUser firstDispatcher,
-                                           int userCount) {
+                                           int userCount,
+                                           boolean hasDispatcher) {
     }
 
     @Transactional(readOnly = true)
     public List<OrganizationProvisioning> findAll() {
         return organizationRepository.findAllByOrderByCreatedAtDesc().stream()
-                .map(o -> new OrganizationProvisioning(o, null, userRepository.countByOrganization_Id(o.getId())))
+                .map(o -> new OrganizationProvisioning(o, null,
+                        userRepository.countByOrganization_Id(o.getId()),
+                        userRepository.existsByOrganization_IdAndRole(o.getId(), Role.DISPATCHER.name())))
                 .toList();
     }
 
     @Transactional
     public OrganizationProvisioning create(CreateOrganizationCommand command) {
         String name = required(command.name(), "Название организации обязательно");
-        String tier = normalizeTier(command.subscriptionTier());
+        String tier = SubscriptionTier.of(command.subscriptionTier()).name();
         if (organizationRepository.findByNameIgnoreCase(name).isPresent()) {
             throw new IllegalArgumentException("Организация с таким названием уже существует");
         }
@@ -77,14 +85,7 @@ public class OrganizationService {
 
         AppUser dispatcher = null;
         if (dispatcherCommand != null) {
-            dispatcher = userRepository.save(new AppUser(
-                    organization,
-                    required(dispatcherCommand.fullName(), "ФИО первого диспетчера обязательно"),
-                    required(dispatcherCommand.login(), "Логин первого диспетчера обязателен"),
-                    passwordHash(required(dispatcherCommand.initialPassword(), "Начальный пароль обязателен")),
-                    "DISPATCHER",
-                    clean(dispatcherCommand.contactChannel())
-            ));
+            dispatcher = createDispatcher(organization, dispatcherCommand);
         }
 
         auditEventRepository.save(AuditEvent.organizationCreated(
@@ -95,38 +96,62 @@ public class OrganizationService {
                 dispatcher == null ? null : dispatcher.getLogin()
         ));
 
-        return new OrganizationProvisioning(organization, dispatcher, dispatcher == null ? 0 : 1);
+        return new OrganizationProvisioning(organization, dispatcher, dispatcher == null ? 0 : 1,
+                dispatcher != null);
+    }
+
+    /**
+     * UC-33: первый диспетчер организации, созданной без пользователей.
+     *
+     * @throws IllegalArgumentException диспетчер уже назначен (альт. 4б), логин занят или данные неверны (4а)
+     */
+    @Transactional
+    public OrganizationProvisioning assignFirstDispatcher(UserPrincipal actor, UUID organizationId,
+                                                          FirstDispatcherCommand command) {
+        actor.requireRole(Role.SUPERUSER);
+        Organization organization = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new NoSuchElementException("Организация не найдена"));
+        if (userRepository.existsByOrganization_IdAndRole(organizationId, Role.DISPATCHER.name())) {
+            throw new IllegalArgumentException("Первый диспетчер уже назначен");
+        }
+        validateDispatcher(command);
+
+        AppUser dispatcher = createDispatcher(organization, command);
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("organizationName", organization.getName());
+        details.put("login", dispatcher.getLogin());
+        auditEventRepository.save(AuditEvent.userManagement("FIRST_DISPATCHER_ASSIGNED", actor,
+                organizationId, dispatcher.getId(), details));
+
+        return new OrganizationProvisioning(organization, dispatcher,
+                userRepository.countByOrganization_Id(organizationId), true);
     }
 
     private void validateDispatcher(FirstDispatcherCommand dispatcher) {
-        String login = required(dispatcher.login(), "Логин первого диспетчера обязателен");
-        required(dispatcher.fullName(), "ФИО первого диспетчера обязательно");
-        required(dispatcher.initialPassword(), "Начальный пароль обязателен");
+        CredentialPolicy.requireFullName(dispatcher.fullName());
+        String login = CredentialPolicy.requireLogin(dispatcher.login());
+        CredentialPolicy.requirePassword(dispatcher.initialPassword(), login);
         if (userRepository.findByLoginIgnoreCase(login).isPresent()) {
             throw new IllegalArgumentException("Пользователь с таким логином уже существует");
         }
     }
 
-    private String normalizeTier(String value) {
-        String tier = required(value, "Уровень подписки обязателен").toUpperCase(Locale.ROOT);
-        if (!TIERS.contains(tier)) {
-            throw new IllegalArgumentException("Неизвестный уровень подписки: " + value);
-        }
-        return tier;
+    private AppUser createDispatcher(Organization organization, FirstDispatcherCommand command) {
+        String login = CredentialPolicy.requireLogin(command.login());
+        AppUser dispatcher = new AppUser(
+                organization,
+                CredentialPolicy.requireFullName(command.fullName()),
+                login,
+                passwordHasher.hash(command.initialPassword()),
+                Role.DISPATCHER.name(),
+                clean(command.contactChannel()));
+        dispatcher.requirePasswordChange();
+        return userRepository.save(dispatcher);
     }
 
     private String generateTenantKey() {
         return "tnt_" + UUID.randomUUID().toString().substring(0, 8);
-    }
-
-    private String passwordHash(String initialPassword) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(("karavany:" + initialPassword).getBytes(StandardCharsets.UTF_8));
-            return "sha256:" + HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
-        }
     }
 
     private String required(String value, String message) {

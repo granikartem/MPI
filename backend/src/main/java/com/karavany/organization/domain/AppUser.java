@@ -43,6 +43,9 @@ public class AppUser {
     @Column(name = "must_change_password")
     private boolean mustChangePassword;
 
+    @Column(name = "rate_caps")
+    private Integer rateCaps;
+
     @Column(name = "last_login_at")
     private OffsetDateTime lastLoginAt;
 
@@ -110,6 +113,45 @@ public class AppUser {
     /** UC-28: восстановление доступа. */
     public void activate() {
         this.active = true;
+    }
+
+    public Integer getRateCaps() {
+        return rateCaps;
+    }
+
+    /** UC-27: смена роли. */
+    public void changeRole(Role newRole) {
+        this.role = newRole.name();
+    }
+
+    /** UC-31: назначение или изменение ставки (крышек за сутки рейса). */
+    public void assignRate(Integer rateCaps) {
+        this.rateCaps = rateCaps;
+    }
+
+    /** UC-29: смена собственных учётных данных — пароль теперь выбран самим пользователем. */
+    public void changeCredentials(String newLogin, String newPasswordHash) {
+        if (newLogin != null) {
+            this.login = newLogin;
+        }
+        if (newPasswordHash != null) {
+            this.passwordHash = newPasswordHash;
+            this.mustChangePassword = false;
+        }
+    }
+
+    /** UC-30: сброс администратором — пользователь обязан сменить пароль при входе. */
+    public void resetCredentials(String newLogin, String temporaryPasswordHash) {
+        if (newLogin != null) {
+            this.login = newLogin;
+        }
+        this.passwordHash = temporaryPasswordHash;
+        this.mustChangePassword = true;
+    }
+
+    /** UC-26, UC-33: учётная запись с начальным паролем, который выдал администратор. */
+    public void requirePasswordChange() {
+        this.mustChangePassword = true;
     }
 
     /** UC-25: отметка успешного входа. */

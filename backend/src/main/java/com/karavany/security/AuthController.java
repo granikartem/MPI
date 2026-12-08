@@ -30,9 +30,11 @@ public class AuthController {
     }
 
     private final AuthService authService;
+    private final SessionGuard guard;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, SessionGuard guard) {
         this.authService = authService;
+        this.guard = guard;
     }
 
     @PostMapping("/login")
@@ -60,6 +62,9 @@ public class AuthController {
 
     @GetMapping("/me")
     public CurrentUserResponse me(HttpServletRequest request) {
-        return CurrentUserResponse.of(SessionUser.require(request));
+        // Тот же контроль, что и на остальных запросах: деактивированный пользователь получит 401.
+        UserPrincipal fresh = guard.revalidate(SessionUser.require(request));
+        SessionUser.store(request.getSession(), fresh);
+        return CurrentUserResponse.of(fresh);
     }
 }

@@ -83,6 +83,27 @@ public class AuditEvent {
                 principal.organizationId(), principal.userId(), details, Instant.now());
     }
 
+    /**
+     * FR-35: операция управления пользователями — кто, когда и что изменил.
+     * Пароли и их хэши в {@code details} не попадают.
+     */
+    public static AuditEvent userManagement(String type, com.karavany.security.UserPrincipal actor,
+                                            UUID organizationId, UUID targetUserId,
+                                            Map<String, Object> details) {
+        Map<String, Object> payload = new LinkedHashMap<>(details);
+        payload.put("actorLogin", actor.login());
+        payload.put("actorName", actor.fullName());
+        return new AuditEvent(type, actor.role().name(), organizationId, targetUserId,
+                payload, Instant.now());
+    }
+
+    /** UC-34: изменение подписки, в том числе автоматическое истечение (актор — SYSTEM). */
+    public static AuditEvent subscriptionChanged(String type, String actorRole, UUID actorId,
+                                                 UUID organizationId, Map<String, Object> details) {
+        return new AuditEvent(type, actorRole, organizationId, actorId,
+                new LinkedHashMap<>(details), Instant.now());
+    }
+
     public String getId() {
         return id;
     }
