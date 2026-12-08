@@ -88,6 +88,9 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login("ghost", "caravan-42"))
                 .isInstanceOf(UnauthenticatedException.class)
                 .hasMessage("Неверный логин или пароль");
+
+        verify(auditEventRepository).save(any(AuditEvent.class));
+        verify(userRepository, never()).save(any());
     }
 
     @Test

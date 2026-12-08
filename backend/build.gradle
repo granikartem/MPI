@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '3.3.5'
     id 'io.spring.dependency-management' version '1.1.6'
+    id 'jacoco'
 }
 
 group = 'com.karavany'
@@ -31,6 +32,54 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Покрытие модульными тестами (TestPlan 5.2.2): порог 90% строк.
+// Из замера исключены классы, которые модульными тестами не проверяются и закрываются
+// интеграционными тестами с PostgreSQL и WireMock (TestPlan 5.2.8): JDBC-хранилища,
+// HTTP-клиенты внешних систем и точка входа приложения.
+def coverageExclusions = [
+        'com/karavany/KaravanyApplication*',
+        'com/karavany/SchedulingConfig*',
+        'com/karavany/**/*Store*',
+        'com/karavany/risk/WastelandIntelClient*',
+        'com/karavany/operations/NcrCheckpointClient*',
+]
+
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy 'jacocoTestReport'
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: coverageExclusions)
+        }))
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn test
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: coverageExclusions)
+        }))
+    }
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'jacocoTestCoverageVerification'
 }
