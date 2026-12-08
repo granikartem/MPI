@@ -3,6 +3,7 @@ package com.karavany.operations;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class TripOperations {
@@ -39,6 +40,10 @@ public final class TripOperations {
                            Reception reception, boolean mayReceive) {}
     public record FinanceEntry(String label, BigDecimal amount, String currency, BigDecimal rate, BigDecimal caps) {}
     public record FinanceReport(OffsetDateTime generatedAt, List<FinanceEntry> entries, BigDecimal totalCaps) {}
+    public record Money(BigDecimal amount, String currency) {}
+    /** Данные, которых нет в системе и которые вводит диспетчер: стоимость перевозки, цены припасов, курсы (UC-21). */
+    public record FinanceInput(Money deliveryFee, Map<String, BigDecimal> supplyPrices,
+                               Map<String, BigDecimal> rates, boolean replace) {}
     public record FinanceOverview(FinanceReport report, List<GatePassage> tolls, boolean receptionRecorded,
-                                  List<String> missing) {}
+                                  List<String> missing, List<String> supplyKinds, List<String> tollCurrencies) {}
 }

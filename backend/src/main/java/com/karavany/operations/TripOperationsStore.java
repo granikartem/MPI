@@ -94,6 +94,13 @@ public class TripOperationsStore {
                 .param("id", requestId).query((rs, row) -> read(rs.getString(1), FinanceReport.class)).optional();
     }
 
+    void saveReport(UUID requestId, FinanceReport report) {
+        jdbc.sql("""
+                insert into trip_finance_report(request_id, document) values (:id, cast(:document as jsonb))
+                on conflict (request_id) do update set document = excluded.document
+                """).param("id", requestId).param("document", write(report)).update();
+    }
+
     Map<String, Object> auditDocument(Object value) {
         return json.convertValue(value, new TypeReference<>() {});
     }

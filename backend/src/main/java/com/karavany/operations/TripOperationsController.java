@@ -2,7 +2,6 @@ package com.karavany.operations;
 
 import com.karavany.operations.TripOperations.*;
 import com.karavany.organization.domain.Role;
-import com.karavany.request.domain.RequestStatus;
 import com.karavany.request.service.RequestAccess;
 import com.karavany.request.service.StatusTransitionException;
 import com.karavany.request.web.RequestController.ErrorResponse;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,11 +22,14 @@ public class TripOperationsController {
     private final RequestAccess access;
     private final TripOperationsService operations;
     private final TripOperationsStore store;
+    private final FinanceReportService finance;
 
-    public TripOperationsController(RequestAccess access, TripOperationsService operations, TripOperationsStore store) {
+    public TripOperationsController(RequestAccess access, TripOperationsService operations,
+                                    TripOperationsStore store, FinanceReportService finance) {
         this.access = access;
         this.operations = operations;
         this.store = store;
+        this.finance = finance;
     }
 
     @GetMapping("/incident-notices")
@@ -88,28 +89,16 @@ public class TripOperationsController {
     @Transactional(readOnly = true)
     public FinanceOverview finance(@PathVariable UUID id, HttpServletRequest http) {
         var actor = SessionUser.require(http);
-        actor.requireRole(Role.DISPATCHER);
-        var request = access.read(id, actor, null);
-        if (request.getStatus() != RequestStatus.DELIVERED && request.getStatus() != RequestStatus.CLOSED) {
-            throw new StatusTransitionException("Финансовый отчёт доступен после доставки");
-        }
-        var tolls = store.events(id).stream().filter(event -> event.kind() == Kind.GATE).map(Event::gate).toList();
-        boolean received = store.hasReception(id);
-        var report = store.report(id).orElse(null);
-        var missing = new ArrayList<String>();
-        if (report == null) {
-            missing.addAll(List.of("Стоимость перевозки", "Ставки команды (UC-31)", "Стоимость припасов"));
-            if (!received) {
-                missing.add("Результат приёмки");
-            }
-            if (tolls.stream().anyMatch(toll -> toll.amount() == null)) {
-                missing.add("Подтверждённые пошлины");
-            }
-            if (tolls.stream().anyMatch(toll -> toll.currency() != null && !toll.currency().equals("CAPS"))) {
-                missing.add("Курс пересчёта пошлин");
-            }
-        }
-        return new FinanceOverview(report, tolls, received, missing);
+        return finance.overview(access.read(id, actor, null), actor);
+    }
+
+    /** UC-21: сформировать и сохранить отчёт по введённым диспетчером стоимости, ценам и курсам. */
+    @PostMapping("/{id}/finance-report")
+    @Transactional
+    public FinanceOverview generateFinance(@PathVariable UUID id, @RequestBody FinanceInput input,
+                                           HttpServletRequest http) {
+        var actor = SessionUser.require(http);
+        return finance.generate(access.lock(id, actor, null), input, actor);
     }
 
     @GetMapping("/{id}/finance-report/holotape")
