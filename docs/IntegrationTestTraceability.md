@@ -14,7 +14,7 @@
 
 | Кейс | Прецедент и требование | Тест | Что проверяется |
 | --- | --- | --- | --- |
-| INT-03 | SAD | `environmentIsUp` | контекст стартует на PostgreSQL 16 и MongoDB 7, все миграции Flyway применены |
+| INT-03 | SAD | `environmentIsUp` | контекст стартует на PostgreSQL 16 и MongoDB 7, все миграции Flyway применены (V1…V11), TTL-индекс журнала аудита и индексы выборок `audit_event {organizationId: 1, occurredAt: -1}`, `risk_assessment {requestId: 1, computedAt: -1}` созданы при старте, `/api/health` показывает их в разделах `auditRetention` и `mongoIndexes` |
 | INT-04 | UC-1, UC-7 | `fixturesWork` | организация, сотрудники и заявка создаются через REST, риск считается по заглушке Intel |
 
 ### Сквозной рейс
