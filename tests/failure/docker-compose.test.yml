@@ -1,0 +1,48 @@
+# Тестовый стенд для сценариев REC-01…REC-06 (TestPlan 5.2.10); тот же файл с другим именем
+# проекта и другими портами служит локальной репетицией INSTALL-01…05 (5.2.12, tests/install).
+#
+# Подключается ПОВЕРХ проектного docker-compose.yml и только вместе с отдельным именем проекта
+# (команды запускаются из корня репозитория):
+#
+#   docker compose -p mpitest-rec -f docker-compose.yml -f tests/failure/docker-compose.test.yml up -d --build
+#
+# Зачем: на рабочем компьютере уже заняты порты 5432, 8080, 5173, 27017 и 8089 контейнерами
+# других проектов, а 55432 и 57017 — стендом другого вида испытаний (mpitest-db-*). Здесь все
+# опубликованные порты заменяются (тег !override, Docker Compose >= 2.24.4) на высокие,
+# привязанные к 127.0.0.1, а имя проекта mpitest-rec даёт контейнерам, сети и томам префикс
+# mpitest-rec- (mpitest-rec-postgres-1, mpitest-rec_pgdata, mpitest-rec_default ...), поэтому
+# стенд не пересекается ни с чужими контейнерами, ни со стендом по умолчанию.
+#
+# Без -p mpitest-… и без этого файла проектный compose не запускать.
+# Порты переопределяются переменными окружения, если значение по умолчанию занято
+# (проверка: netstat -ano | grep LISTENING | grep ":57432 ").
+#
+# Адреса стенда по умолчанию:
+#   web-клиент (Vite dev server)    http://localhost:57173        MPITEST_WEB_PORT
+#   backend REST                    http://localhost:57080        MPITEST_API_PORT   (/api/health)
+#   PostgreSQL 16                   localhost:57432               MPITEST_PG_PORT    (karavany / karavany, БД karavany)
+#   MongoDB 7                       localhost:57027               MPITEST_MONGO_PORT (БД karavany)
+#   WireMock (Wasteland Intel, NCR) http://localhost:57089        MPITEST_MOCK_PORT  (/__admin/requests)
+
+services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:${MPITEST_PG_PORT:-57432}:5432"
+
+  mongo:
+    ports: !override
+      - "127.0.0.1:${MPITEST_MONGO_PORT:-57027}:27017"
+
+  mock-intel:
+    ports: !override
+      - "127.0.0.1:${MPITEST_MOCK_PORT:-57089}:8080"
+
+  backend:
+    # Упавший при старте backend остаётся остановленным: так виден отказ старта без PostgreSQL (REC-03).
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:${MPITEST_API_PORT:-57080}:8080"
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:${MPITEST_WEB_PORT:-57173}:5173"

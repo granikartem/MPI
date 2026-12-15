@@ -1,0 +1,120 @@
+# План ZAP Automation Framework для тестового контура ИС «Караваны» (TestPlan 5.2.9, п. 7; SEC-ops-checklist.md).
+#
+# Запускается ТОЛЬКО против собственного стенда mpitest-* (никогда против «Гелиоса» и чужих адресов).
+# Контейнер ZAP делит сетевое пространство контейнера web-клиента стенда, поэтому клиент доступен как
+# http://localhost:5173 (Vite пропускает только разрешённые имена хостов), а /api/* Vite проксирует в backend.
+#
+#   MSYS_NO_PATHCONV=1 docker run --rm --name mpitest-zap-af --network container:mpitest-sec-frontend-1 \
+#     -e ZAP_USER=<логин диспетчера> -e ZAP_PASS=<пароль> \
+#     -v "$(pwd -W)/tests/security/zap:/zap/wrk:rw" zaproxy/zap-stable \
+#     zap.sh -cmd -autorun /zap/wrk/af-karavany.yaml
+#
+# Учётная запись — диспетчер отдельной организации, созданной tests/failure/stand.py seed на этом стенде
+# (не admin). Активное сканирование создаёт мусорные заявки и пользователей этой организации —
+# поэтому стенд одноразовый (docker compose -p mpitest-sec ... down -v после прогона).
+# Исключены выход (обрывает сессию) и смена собственных учётных данных (заблокирует пользователя сканера).
+
+env:
+  contexts:
+    - name: karavany
+      urls:
+        - http://localhost:5173
+      includePaths:
+        - "http://localhost:5173.*"
+      excludePaths:
+        - "http://localhost:5173/api/auth/logout.*"
+        - "http://localhost:5173/api/users/me.*"
+        - "http://localhost:5173/@vite/.*"
+        - "http://localhost:5173/@react-refresh.*"
+        - "http://localhost:5173/node_modules/.*"
+      authentication:
+        method: json
+        parameters:
+          loginPageUrl: http://localhost:5173/
+          loginRequestUrl: http://localhost:5173/api/auth/login
+          loginRequestBody: '{"login":"{%username%}","password":"{%password%}"}'
+        verification:
+          method: poll
+          pollUrl: http://localhost:5173/api/auth/me
+          pollFrequency: 60
+          pollUnits: requests
+          loggedInRegex: '"userId"'
+          loggedOutRegex: '"status"\s*:\s*401'
+      sessionManagement:
+        method: cookie
+      users:
+        - name: dispatcher
+          credentials:
+            username: ${ZAP_USER}
+            password: ${ZAP_PASS}
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+
+  # Затравка API: SPA строит запросы в JavaScript, обычный паук их не находит.
+  - type: requestor
+    parameters:
+      user: dispatcher
+    requests:
+      - url: http://localhost:5173/api/auth/me
+        method: GET
+      - url: http://localhost:5173/api/requests/registry
+        method: GET
+      - url: http://localhost:5173/api/requests
+        method: GET
+      - url: http://localhost:5173/api/routes
+        method: GET
+      - url: http://localhost:5173/api/checkpoints
+        method: GET
+      - url: http://localhost:5173/api/staff
+        method: GET
+      - url: http://localhost:5173/api/users
+        method: GET
+      - url: http://localhost:5173/api/requests
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"origin":"Primm","destination":"Novac","departureDate":"2030-01-15","cargoDescription":"ZAP","cargoValueCaps":100,"routeId":"bbbbbbbb-0000-0000-0000-000000000002","departureTime":"08:00"}'
+        responseCode: 201
+
+  - type: spider
+    parameters:
+      context: karavany
+      user: dispatcher
+      maxDuration: 2
+
+  - type: spiderAjax
+    parameters:
+      context: karavany
+      user: dispatcher
+      maxDuration: 3
+      browserId: firefox-headless
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: activeScan
+    parameters:
+      context: karavany
+      user: dispatcher
+      maxScanDurationInMins: 20
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/
+      reportFile: af-report
+      reportTitle: "ИС «Караваны» — ZAP, тестовый контур"
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/
+      reportFile: af-report

@@ -1,0 +1,9 @@
+{
+  "name": "karavany-load-tests",
+  "private": true,
+  "description": "Сценарии k6 (TestPlan 5.2.5–5.2.7) и скрипты наполнения/сверки на Node 20+; type=module — чтобы Node импортировал profile.js как ES-модуль",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}
