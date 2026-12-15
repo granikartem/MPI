@@ -7,7 +7,7 @@
 --
 -- Вход: каждый класс-сущность JPA из backend/src/main/java/com/karavany (Organization, AppUser,
 -- Checkpoint, Route, RouteSegment, CaravanRequest, RequestStatusHistory), таблицы JdbcClient-хранилищ
--- TripPreparationStore / TripOperationsStore (миграции V8, V9) и миграции V1…V10.
+-- TripPreparationStore / TripOperationsStore (миграции V8, V9) и миграции V1…V11.
 --
 -- Каждый кейс объявлен строкой «-- CASE DB-NN | требование | что проверяется | Ожидается: …» и печатает
 -- ровно одну строку отчёта (RAISE NOTICE):  DB-NN|PASS|требование|что|подробности
@@ -333,7 +333,9 @@ declare
         'app_user.app_user_organization_id_fkey', 'app_user.app_user_pkey', 'app_user.app_user_rate_caps_check',
         'app_user.ck_app_user_role',
         'caravan_request.caravan_request_organization_id_fkey', 'caravan_request.caravan_request_pkey',
-        'caravan_request.caravan_request_route_id_fkey', 'caravan_request.ck_caravan_request_status',
+        'caravan_request.caravan_request_route_id_fkey', 'caravan_request.ck_caravan_request_cargo_value',
+        'caravan_request.ck_caravan_request_risk_score', 'caravan_request.ck_caravan_request_risk_status',
+        'caravan_request.ck_caravan_request_status',
         'cargo_manifest.cargo_manifest_pkey', 'cargo_manifest.cargo_manifest_request_id_fkey',
         'cargo_manifest_item.cargo_manifest_item_pkey', 'cargo_manifest_item.cargo_manifest_item_position_check',
         'cargo_manifest_item.cargo_manifest_item_quantity_check', 'cargo_manifest_item.cargo_manifest_item_request_id_fkey',
@@ -347,6 +349,7 @@ declare
         'route.route_organization_id_fkey', 'route.route_pkey',
         'route_segment.route_segment_from_checkpoint_id_fkey', 'route_segment.route_segment_pkey',
         'route_segment.route_segment_route_id_fkey', 'route_segment.route_segment_to_checkpoint_id_fkey',
+        'route_segment.ck_route_segment_distance', 'route_segment.uq_route_segment_route_ord',
         'supply_stock.supply_stock_kind_check', 'supply_stock.supply_stock_organization_id_fkey',
         'supply_stock.supply_stock_pkey', 'supply_stock.supply_stock_quantity_check',
         'trip_crew_member.trip_crew_member_check', 'trip_crew_member.trip_crew_member_pkey',
@@ -367,7 +370,7 @@ declare
         'request_status_history_pkey', 'route_pkey', 'route_segment_pkey', 'supply_stock_pkey', 'trip_crew_member_pkey',
         'trip_field_event_pkey', 'trip_finance_report_pkey', 'trip_reception_pkey', 'trip_recovery_request_pkey',
         'trip_supply_reservation_pkey', 'uq_app_user_login_ci', 'uq_organization_name_ci', 'uq_route_code',
-        'uq_trip_crew_lead', 'uq_trip_field_stage'];
+        'uq_route_segment_route_ord', 'uq_trip_crew_lead', 'uq_trip_field_stage'];
     e_seq text[] := array['route_code_seq', 'trip_field_event_sequence_no_seq'];
     a text[];
     extra text; missing text;
@@ -791,8 +794,9 @@ begin
 end $$;
 
 -- CASE DB-17 | FR-5 | route_segment: ограничения по SAD — UNIQUE (route_id, ord) и CHECK (distance_km > 0) | Ожидается: повтор порядкового номера участка -> 23505; distance_km = 0 и -1 -> 23514; 0.001 принято
--- DEFECT: ограничения заданы даталогической моделью SAD (DB_Datalogical_ImplementationView, route_segment),
--- но в миграциях V1…V10 отсутствуют (в примечании SAD отнесены к «проектным элементам»).
+-- Ограничения заданы даталогической моделью SAD (DB_Datalogical_ImplementationView, route_segment). Дефект прогона
+-- от 15.12.2026 (в V1…V10 их не было) устранён миграцией V11__sad_constraints.sql: uq_route_segment_route_ord,
+-- ck_route_segment_distance.
 do $$
 declare r text[] := '{}'; v_route uuid; v_a uuid; v_b uuid;
 begin
@@ -803,22 +807,24 @@ begin
         insert into route_segment (id, route_id, ord, from_checkpoint_id, to_checkpoint_id, distance_km)
         values (gen_random_uuid(), v_route, 1, v_a, v_b, 10);
         r := r || pg_temp.expect_err('повтор (route_id, ord)',
-            format('insert into route_segment values (%L, %L, 1, %L, %L, 5)', gen_random_uuid(), v_route, v_b, v_a), '23505', null);
+            format('insert into route_segment values (%L, %L, 1, %L, %L, 5)', gen_random_uuid(), v_route, v_b, v_a), '23505',
+            'uq_route_segment_route_ord');
         r := r || pg_temp.expect_ok('ord = 2 того же маршрута',
             format('insert into route_segment values (%L, %L, 2, %L, %L, 5)', gen_random_uuid(), v_route, v_b, v_a));
         r := r || pg_temp.expect_ok('distance_km = 0.001',
             format('insert into route_segment values (%L, %L, 3, %L, %L, 0.001)', gen_random_uuid(), v_route, v_b, v_a));
         r := r || pg_temp.expect_err('distance_km = 0',
-            format('insert into route_segment values (%L, %L, 4, %L, %L, 0)', gen_random_uuid(), v_route, v_b, v_a), '23514', null);
+            format('insert into route_segment values (%L, %L, 4, %L, %L, 0)', gen_random_uuid(), v_route, v_b, v_a), '23514',
+            'ck_route_segment_distance');
         r := r || pg_temp.expect_err('distance_km = -1',
-            format('insert into route_segment values (%L, %L, 5, %L, %L, -1)', gen_random_uuid(), v_route, v_b, v_a), '23514', null);
+            format('insert into route_segment values (%L, %L, 5, %L, %L, -1)', gen_random_uuid(), v_route, v_b, v_a), '23514',
+            'ck_route_segment_distance');
         raise exception using errcode = 'ZZ999';
     exception
         when sqlstate 'ZZ999' then null;
         when others then r := r || ('FAIL:непредвиденная ошибка ' || sqlstate || ' ' || sqlerrm);
     end;
-    perform pg_temp.report('DB-17', 'FR-5', 'route_segment: UNIQUE (route_id, ord), CHECK distance_km > 0 по SAD', r,
-        'нет ограничений UNIQUE (route_id, ord) и CHECK (distance_km > 0) из даталогической модели SAD');
+    perform pg_temp.report('DB-17', 'FR-5', 'route_segment: UNIQUE (route_id, ord), CHECK distance_km > 0 по SAD', r);
 end $$;
 
 -- =====================================================================================================
@@ -922,8 +928,9 @@ begin
 end $$;
 
 -- CASE DB-21 | FR-7, FR-13 | caravan_request: CHECK по SAD — risk_status IN (OK, STALE, NA), risk_score BETWEEN 0 AND 100, cargo_value_caps >= 0 | Ожидается: границы 0/100/OK/STALE/NA приняты; 101, -1, 'HIGH', cargo_value_caps = -1 -> 23514
--- DEFECT: CHECK заданы даталогической моделью SAD (caravan_request), в миграциях есть только
--- ck_caravan_request_status (V5); в примечании SAD прочие CHECK отнесены к «проектным элементам».
+-- CHECK заданы даталогической моделью SAD (caravan_request). Дефект прогона от 15.12.2026 (в V1…V10 был только
+-- ck_caravan_request_status из V5) устранён миграцией V11__sad_constraints.sql: ck_caravan_request_risk_status,
+-- ck_caravan_request_risk_score, ck_caravan_request_cargo_value.
 do $$
 declare r text[] := '{}'; v_id uuid; s text;
 begin
@@ -933,23 +940,24 @@ begin
             r := r || pg_temp.expect_ok('risk_status = ' || s, format('update caravan_request set risk_status = %L where id = %L', s, v_id));
         end loop;
         r := r || pg_temp.expect_err('risk_status = HIGH',
-            format('update caravan_request set risk_status = %L where id = %L', 'HIGH', v_id), '23514', null);
+            format('update caravan_request set risk_status = %L where id = %L', 'HIGH', v_id), '23514',
+            'ck_caravan_request_risk_status');
         r := r || pg_temp.expect_ok('risk_score = 0', format('update caravan_request set risk_score = 0 where id = %L', v_id));
         r := r || pg_temp.expect_ok('risk_score = 100', format('update caravan_request set risk_score = 100 where id = %L', v_id));
         r := r || pg_temp.expect_err('risk_score = 101',
-            format('update caravan_request set risk_score = 101 where id = %L', v_id), '23514', null);
+            format('update caravan_request set risk_score = 101 where id = %L', v_id), '23514', 'ck_caravan_request_risk_score');
         r := r || pg_temp.expect_err('risk_score = -1',
-            format('update caravan_request set risk_score = -1 where id = %L', v_id), '23514', null);
+            format('update caravan_request set risk_score = -1 where id = %L', v_id), '23514', 'ck_caravan_request_risk_score');
         r := r || pg_temp.expect_ok('cargo_value_caps = 0', format('update caravan_request set cargo_value_caps = 0 where id = %L', v_id));
         r := r || pg_temp.expect_err('cargo_value_caps = -1',
-            format('update caravan_request set cargo_value_caps = -1 where id = %L', v_id), '23514', null);
+            format('update caravan_request set cargo_value_caps = -1 where id = %L', v_id), '23514',
+            'ck_caravan_request_cargo_value');
         raise exception using errcode = 'ZZ999';
     exception
         when sqlstate 'ZZ999' then null;
         when others then r := r || ('FAIL:непредвиденная ошибка ' || sqlstate || ' ' || sqlerrm);
     end;
-    perform pg_temp.report('DB-21', 'FR-7, FR-13', 'caravan_request: CHECK risk_status, risk_score, cargo_value_caps по SAD', r,
-        'нет CHECK risk_status / risk_score 0..100 / cargo_value_caps >= 0 из даталогической модели SAD');
+    perform pg_temp.report('DB-21', 'FR-7, FR-13', 'caravan_request: CHECK risk_status, risk_score, cargo_value_caps по SAD', r);
 end $$;
 
 -- =====================================================================================================

@@ -21,10 +21,11 @@ import java.util.Map;
  * выполняются), {@code mongo} — вспомогательная (журнал аудита и снимки риска; основные операции без неё идут).
  * Разделы {@code audit} и {@code riskSnapshots} показывают накопленные отказы записи в MongoDB
  * ({@link AuxiliaryWrites}: status, failures, lastFailureAt, lastError), {@code auditRetention} — срок хранения
- * журнала и наличие TTL-индекса. В {@code dependencies} перечислено, какая зависимость обязательная.
+ * журнала и наличие TTL-индекса, {@code mongoIndexes} — индексы выборок MongoDB из модели данных SAD
+ * ({@link MongoIndexes}). В {@code dependencies} перечислено, какая зависимость обязательная.
  *
- * <p>Общий {@code status}: {@code ok} — обе зависимости доступны, непогашенных отказов записи нет и TTL-индекс есть;
- * иначе {@code degraded}. Ответ формируется всегда, в том числе при недоступном PostgreSQL ({@code postgres: down}):
+ * <p>Общий {@code status}: {@code ok} — обе зависимости доступны, непогашенных отказов записи нет, TTL-индекс и
+ * индексы выборок есть; иначе {@code degraded}. Ответ формируется всегда, в том числе при недоступном PostgreSQL ({@code postgres: down}):
  * каждая проверка ловит свою ошибку, а сам обработчик к базам вне проверок не обращается.
  */
 @RestController
@@ -35,13 +36,16 @@ public class HealthController {
     private final MongoTemplate mongoTemplate;
     private final AuxiliaryWrites auxiliaryWrites;
     private final AuditRetentionIndex retentionIndex;
+    private final MongoIndexes mongoIndexes;
 
     public HealthController(JdbcTemplate jdbcTemplate, MongoTemplate mongoTemplate,
-                            AuxiliaryWrites auxiliaryWrites, AuditRetentionIndex retentionIndex) {
+                            AuxiliaryWrites auxiliaryWrites, AuditRetentionIndex retentionIndex,
+                            MongoIndexes mongoIndexes) {
         this.jdbcTemplate = jdbcTemplate;
         this.mongoTemplate = mongoTemplate;
         this.auxiliaryWrites = auxiliaryWrites;
         this.retentionIndex = retentionIndex;
+        this.mongoIndexes = mongoIndexes;
     }
 
     @GetMapping
@@ -61,8 +65,10 @@ public class HealthController {
         retention.put("days", retentionIndex.retentionDays());
         retention.put("ttlIndex", ttlIndex ? "ok" : "missing");
         result.put("auditRetention", retention);
+        boolean queryIndexes = mongoIndexes.isEnsured() || ("up".equals(mongo) && mongoIndexes.ensureQuietly());
+        result.put("mongoIndexes", mongoIndexes.report());
 
-        boolean ok = "up".equals(postgres) && "up".equals(mongo) && ttlIndex
+        boolean ok = "up".equals(postgres) && "up".equals(mongo) && ttlIndex && queryIndexes
                 && !auxiliaryWrites.degraded(AuxiliaryStore.AUDIT)
                 && !auxiliaryWrites.degraded(AuxiliaryStore.RISK_SNAPSHOTS);
         result.put("status", ok ? "ok" : "degraded");

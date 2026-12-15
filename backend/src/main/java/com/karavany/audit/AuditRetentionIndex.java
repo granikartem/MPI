@@ -8,6 +8,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.IndexField;
 import org.springframework.data.mongodb.core.index.IndexInfo;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.stereotype.Component;
@@ -62,8 +63,9 @@ public class AuditRetentionIndex implements ApplicationRunner {
     public void ensure() {
         long seconds = properties.retentionSeconds();
         IndexOperations ops = mongo.indexOps(AuditEvent.class);
+        // Только индекс ровно по occurredAt: составной {organizationId: 1, occurredAt: -1} (MongoIndexes) — не TTL-индекс.
         Optional<IndexInfo> existing = ops.getIndexInfo().stream()
-                .filter(info -> info.isIndexForFields(List.of(TIME_FIELD)))
+                .filter(info -> info.getIndexFields().stream().map(IndexField::getKey).toList().equals(List.of(TIME_FIELD)))
                 .findFirst();
         if (existing.isEmpty()) {
             ops.ensureIndex(new Index().on(TIME_FIELD, Sort.Direction.ASC)

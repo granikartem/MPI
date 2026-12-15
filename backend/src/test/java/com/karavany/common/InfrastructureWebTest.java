@@ -2,6 +2,7 @@ package com.karavany.common;
 
 import com.karavany.audit.AuditRetentionIndex;
 import com.karavany.common.health.HealthController;
+import com.karavany.common.health.MongoIndexes;
 import com.karavany.organization.domain.Role;
 import com.karavany.route.domain.Checkpoint;
 import com.karavany.route.domain.Route;
@@ -136,7 +137,8 @@ class InfrastructureWebTest {
     void healthReportsDependencies() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         MongoTemplate mongo = mock(MongoTemplate.class);
-        HealthController controller = new HealthController(jdbc, mongo, TestAudit.writes(), ensuredIndex());
+        HealthController controller = new HealthController(jdbc, mongo, TestAudit.writes(), ensuredIndex(),
+                ensuredQueryIndexes());
 
         Map<String, Object> ok = controller.health();
         assertThat(ok).containsEntry("service", "karavany").containsEntry("postgres", "up")
@@ -151,9 +153,15 @@ class InfrastructureWebTest {
         MongoTemplate brokenMongo = mock(MongoTemplate.class);
         when(brokenMongo.executeCommand(any(Document.class))).thenThrow(new IllegalStateException("mongo"));
         Map<String, Object> mongoDown = new HealthController(healthyJdbc, brokenMongo, TestAudit.writes(),
-                ensuredIndex()).health();
+                ensuredIndex(), ensuredQueryIndexes()).health();
         assertThat(mongoDown).containsEntry("postgres", "up").containsEntry("mongo", "down")
                 .containsEntry("status", "degraded");
+    }
+
+    private static MongoIndexes ensuredQueryIndexes() {
+        MongoIndexes indexes = mock(MongoIndexes.class);
+        when(indexes.isEnsured()).thenReturn(true);
+        return indexes;
     }
 
     private static AuditRetentionIndex ensuredIndex() {

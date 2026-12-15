@@ -1,6 +1,7 @@
 package com.karavany.audit;
 
 import com.karavany.common.health.HealthController;
+import com.karavany.common.health.MongoIndexes;
 import com.karavany.testsupport.TestAudit;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
@@ -8,7 +9,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.index.IndexDefinition;
+import org.springframework.data.mongodb.core.index.IndexField;
 import org.springframework.data.mongodb.core.index.IndexInfo;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -125,6 +128,24 @@ class AuditRetentionTest {
     }
 
     @Test
+    @DisplayName("FUNC-63 / RL-5 — составной индекс {organizationId: 1, occurredAt: -1} не принимается за TTL-индекс: "
+            + "TTL-индекс по occurredAt создаётся, составной не изменяется")
+    void compoundIndexIsNotTakenForTtlIndex() {
+        when(mongo.indexOps(AuditEvent.class)).thenReturn(ops);
+        IndexInfo compound = new IndexInfo(List.of(IndexField.create("organizationId", Sort.Direction.ASC),
+                IndexField.create("occurredAt", Sort.Direction.DESC)), "audit_event_org_occurred", false, false, null);
+        when(ops.getIndexInfo()).thenReturn(List.of(compound));
+        AuditRetentionIndex index = new AuditRetentionIndex(mongo, new AuditProperties(180, Duration.ofMinutes(15)));
+
+        index.ensure();
+
+        verify(ops).ensureIndex(argThat((IndexDefinition definition) ->
+                definition.getIndexKeys().equals(new Document("occurredAt", 1))
+                        && Long.valueOf(180 * DAY).equals(definition.getIndexOptions().get("expireAfterSeconds"))));
+        verify(mongo, never()).executeCommand(any(Document.class));
+    }
+
+    @Test
     @DisplayName("FUNC-63 / RL-1, RL-5 — недоступная при старте MongoDB старт не останавливает: индекс помечен "
             + "отсутствующим")
     void mongoOutageDoesNotStopStartup() {
@@ -147,7 +168,8 @@ class AuditRetentionTest {
         AuxiliaryWrites writes = TestAudit.writes();
         AuditRetentionIndex index = index(true);
 
-        Map<String, Object> health = new HealthController(mock(JdbcTemplate.class), mongo, writes, index).health();
+        Map<String, Object> health = new HealthController(mock(JdbcTemplate.class), mongo, writes, index,
+                queryIndexes()).health();
 
         assertThat(health).containsEntry("postgres", "up").containsEntry("mongo", "up").containsEntry("status", "ok")
                 .containsEntry("dependencies", Map.of("postgres", "required", "mongo", "auxiliary"))
@@ -164,7 +186,8 @@ class AuditRetentionTest {
         writes.execute(AuxiliaryStore.AUDIT, "аудит", () -> {
             throw new DataAccessResourceFailureException("MongoDB недоступна");
         });
-        HealthController controller = new HealthController(mock(JdbcTemplate.class), mongo, writes, index(true));
+        HealthController controller = new HealthController(mock(JdbcTemplate.class), mongo, writes, index(true),
+                queryIndexes());
 
         Map<String, Object> health = controller.health();
         assertThat(health).containsEntry("postgres", "up").containsEntry("mongo", "up")
@@ -178,7 +201,8 @@ class AuditRetentionTest {
         snapshotsOnly.execute(AuxiliaryStore.RISK_SNAPSHOTS, "снимок", () -> {
             throw new IllegalStateException("отказ");
         });
-        assertThat(new HealthController(mock(JdbcTemplate.class), mongo, snapshotsOnly, index(true)).health())
+        assertThat(new HealthController(mock(JdbcTemplate.class), mongo, snapshotsOnly, index(true), queryIndexes())
+                .health())
                 .containsEntry("status", "degraded");
     }
 
@@ -190,7 +214,8 @@ class AuditRetentionTest {
         doThrow(new DataAccessResourceFailureException("PostgreSQL недоступен")).when(jdbc)
                 .queryForObject("SELECT 1", Integer.class);
 
-        Map<String, Object> health = new HealthController(jdbc, mongo, TestAudit.writes(), index(true)).health();
+        Map<String, Object> health = new HealthController(jdbc, mongo, TestAudit.writes(), index(true),
+                queryIndexes()).health();
 
         assertThat(health).containsEntry("postgres", "down").containsEntry("mongo", "up")
                 .containsEntry("status", "degraded").containsKeys("audit", "riskSnapshots", "auditRetention");
@@ -202,7 +227,8 @@ class AuditRetentionTest {
     void missingTtlIndexIsRetriedByHealth() {
         AuditRetentionIndex missing = index(false);
         when(missing.ensureQuietly()).thenReturn(false, true);
-        HealthController controller = new HealthController(mock(JdbcTemplate.class), mongo, TestAudit.writes(), missing);
+        HealthController controller = new HealthController(mock(JdbcTemplate.class), mongo, TestAudit.writes(), missing,
+                queryIndexes());
 
         assertThat(controller.health()).containsEntry("status", "degraded")
                 .containsEntry("auditRetention", Map.of("days", 180, "ttlIndex", "missing"));
@@ -214,7 +240,7 @@ class AuditRetentionTest {
         when(brokenMongo.executeCommand(any(Document.class))).thenThrow(new IllegalStateException("mongo"));
         AuditRetentionIndex untouched = index(false);
         Map<String, Object> mongoDown = new HealthController(mock(JdbcTemplate.class), brokenMongo, TestAudit.writes(),
-                untouched).health();
+                untouched, queryIndexes()).health();
         assertThat(mongoDown).containsEntry("mongo", "down").containsEntry("status", "degraded");
         verify(untouched, never()).ensureQuietly();
     }
@@ -226,6 +252,14 @@ class AuditRetentionTest {
         return index;
     }
 
+    /** Индексы выборок MongoDB созданы — их отсутствие проверяется в {@code MongoIndexesTest}. */
+    private static MongoIndexes queryIndexes() {
+        MongoIndexes indexes = mock(MongoIndexes.class);
+        when(indexes.isEnsured()).thenReturn(true);
+        when(indexes.report()).thenReturn(Map.of("auditEventByOrganization", "ok", "riskAssessmentByRequest", "ok"));
+        return indexes;
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> section(Map<String, Object> health, String key) {
         return (Map<String, Object>) health.get(key);
@@ -234,6 +268,7 @@ class AuditRetentionTest {
     private static IndexInfo ttlInfo(long seconds) {
         IndexInfo info = mock(IndexInfo.class);
         when(info.isIndexForFields(List.of("occurredAt"))).thenReturn(true);
+        when(info.getIndexFields()).thenReturn(List.of(IndexField.create("occurredAt", Sort.Direction.ASC)));
         when(info.getName()).thenReturn("audit_event_ttl");
         when(info.getExpireAfter()).thenReturn(java.util.Optional.of(Duration.ofSeconds(seconds)));
         return info;

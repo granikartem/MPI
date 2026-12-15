@@ -3,10 +3,14 @@ package com.karavany.integration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditRetentionIndex;
+import com.karavany.common.health.MongoIndexes;
+import com.karavany.risk.RiskAssessment;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.index.IndexField;
 import org.springframework.data.mongodb.core.index.IndexInfo;
 
 import java.time.Duration;
@@ -24,10 +28,13 @@ class FoundationSmokeIntegrationTest extends IntegrationTestBase {
     private MongoTemplate mongo;
     @Autowired
     private AuditRetentionIndex retentionIndex;
+    @Autowired
+    private MongoIndexes mongoIndexes;
 
     @Test
     @DisplayName("INT-03 / SAD, RL-5 — контекст стартует на PostgreSQL 16 и MongoDB 7, все миграции Flyway применены, "
-            + "health различает обязательную и вспомогательную зависимости, TTL-индекс журнала аудита создан на 180 суток")
+            + "health различает обязательную и вспомогательную зависимости, TTL-индекс журнала аудита создан на 180 суток, "
+            + "индексы выборок audit_event и risk_assessment из модели данных SAD созданы")
     void environmentIsUp() throws Exception {
         getJson(null, "/api/health").andExpect(status().isOk())
                 .andExpect(jsonPath("$.postgres").value("up")).andExpect(jsonPath("$.mongo").value("up"))
@@ -36,9 +43,11 @@ class FoundationSmokeIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.audit.status").exists())
                 .andExpect(jsonPath("$.riskSnapshots.failures").exists())
                 .andExpect(jsonPath("$.auditRetention.days").value(180))
-                .andExpect(jsonPath("$.auditRetention.ttlIndex").value("ok"));
+                .andExpect(jsonPath("$.auditRetention.ttlIndex").value("ok"))
+                .andExpect(jsonPath("$.mongoIndexes.auditEventByOrganization").value("ok"))
+                .andExpect(jsonPath("$.mongoIndexes.riskAssessmentByRequest").value("ok"));
         Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class);
-        assertThat(applied).isGreaterThanOrEqualTo(10);
+        assertThat(applied).isGreaterThanOrEqualTo(11);
 
         IndexInfo ttl = mongo.indexOps(AuditEvent.class).getIndexInfo().stream()
                 .filter(index -> AuditRetentionIndex.INDEX_NAME.equals(index.getName()))
@@ -48,8 +57,20 @@ class FoundationSmokeIntegrationTest extends IntegrationTestBase {
         // Повторное выравнивание идемпотентно: индекс один, срок прежний.
         retentionIndex.ensure();
         assertThat(mongo.indexOps(AuditEvent.class).getIndexInfo())
-                .filteredOn(index -> index.isIndexForFields(List.of("occurredAt"))).hasSize(1)
+                .filteredOn(index -> index.getIndexFields().equals(List.of(IndexField.create("occurredAt", Sort.Direction.ASC))))
+                .hasSize(1)
                 .allSatisfy(index -> assertThat(index.getExpireAfter()).contains(Duration.ofDays(180)));
+
+        // Индексы выборок SAD: созданы при старте, повторное создание идемпотентно.
+        List<IndexField> byOrganization = List.of(IndexField.create("organizationId", Sort.Direction.ASC),
+                IndexField.create("occurredAt", Sort.Direction.DESC));
+        List<IndexField> byRequest = List.of(IndexField.create("requestId", Sort.Direction.ASC),
+                IndexField.create("computedAt", Sort.Direction.DESC));
+        mongoIndexes.ensure();
+        assertThat(mongo.indexOps(AuditEvent.class).getIndexInfo()).map(IndexInfo::getIndexFields)
+                .containsOnlyOnce(byOrganization);
+        assertThat(mongo.indexOps(RiskAssessment.class).getIndexInfo()).map(IndexInfo::getIndexFields)
+                .containsOnlyOnce(byRequest);
     }
 
     @Test

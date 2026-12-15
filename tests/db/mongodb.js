@@ -185,14 +185,13 @@ try {
     });
 
     // CASE DB-54 | RL-4, PF-1 | audit_event: состав индексов по SAD | Ожидается: _id_ и {organizationId: 1, occurredAt: -1} (выборка журнала организации, сначала новые); TTL {occurredAt: 1} проверяется в DB-04
-    // DEFECT: индекс {organizationId: 1, occurredAt: -1} задан даталогической моделью SAD, приложение его не создаёт
-    // (в примечании SAD индексы MongoDB отнесены к «проектным элементам»).
+    // Индекс {organizationId: 1, occurredAt: -1} задан даталогической моделью SAD. Дефект прогона от 15.12.2026 (приложение
+    // его не создавало) устранён: индекс audit_event_org_occurred создаёт при старте MongoIndexes (раздел mongoIndexes в /api/health).
     runCase('DB-54', 'RL-4, PF-1', 'audit_event: индексы', (res) => {
         const idx = indexesOf('audit_event');
         const keys = idx.map(keyOf);
         res.push(ok(`индексы: ${idx.map((i) => `${i.name}{${keyOf(i)}}${i.expireAfterSeconds !== undefined ? ' TTL ' + i.expireAfterSeconds : ''}`).join(', ') || 'нет (коллекция не создана)'}`));
         res.push(expect(keys.includes('organizationId:1,occurredAt:-1'), 'индекс {organizationId: 1, occurredAt: -1}', 'отсутствует'));
-        return 'нет индекса {organizationId: 1, occurredAt: -1} из даталогической модели SAD';
     });
 
     // CASE DB-04 | RL-5 | audit_event: срок хранения журнала аудита — TTL-индекс и поведение на свежем, граничном и просроченном документах | Ожидается: TTL-индекс {occurredAt: 1} с expireAfterSeconds >= 7948800 (92 сут); свежий документ и документ возрастом (срок − 1 сут) сохранены; документ возрастом (срок + 1 сут) удалён в окне наблюдения 150 с
@@ -316,13 +315,12 @@ try {
     });
 
     // CASE DB-58 | FR-7, PF-1 | risk_assessment: состав индексов по SAD | Ожидается: _id_ и {requestId: 1, computedAt: -1} (выборка последнего снимка заявки)
-    // DEFECT: индекс {requestId: 1, computedAt: -1} задан даталогической моделью SAD, приложение его не создаёт
-    // (в примечании SAD индексы MongoDB отнесены к «проектным элементам»).
+    // Индекс {requestId: 1, computedAt: -1} задан даталогической моделью SAD. Дефект прогона от 15.12.2026 (приложение его
+    // не создавало) устранён: индекс risk_assessment_request_computed создаёт при старте MongoIndexes.
     runCase('DB-58', 'FR-7, PF-1', 'risk_assessment: индексы', (res) => {
         const idx = indexesOf('risk_assessment');
         res.push(ok(`индексы: ${idx.map((i) => `${i.name}{${keyOf(i)}}`).join(', ') || 'нет (коллекция не создана)'}`));
         res.push(expect(idx.map(keyOf).includes('requestId:1,computedAt:-1'), 'индекс {requestId: 1, computedAt: -1}', 'отсутствует'));
-        return 'нет индекса {requestId: 1, computedAt: -1} из даталогической модели SAD';
     });
 
     // CASE DB-59 | DC-5 | Инвентарь коллекций: каждая коллекция БД соответствует классу @Document, покрытому проверками | Ожидается: коллекции только из {audit_event, risk_assessment}
