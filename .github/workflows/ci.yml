@@ -1,0 +1,130 @@
+# Сборка и проверки ИС «Караваны» на каждой ревизии (TestPlan 5.2.9, п. 6).
+# Находка уровня High и выше в любом из трёх анализов делает прогон отрицательным:
+#   - backend: SpotBugs + FindSecBugs (spotbugsMain), модульные и интеграционные тесты, порог покрытия JaCoCo;
+#   - frontend: сборка и npm audit --audit-level=high;
+#   - dependency-check: OWASP Dependency-Check по package-lock.json клиента и зависимостям backend (CVSS >= 7).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend — SpotBugs, тесты, покрытие
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@v4
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Gradle с кэшем зависимостей
+        uses: gradle/actions/setup-gradle@v4
+
+      # Интеграционные тесты поднимают PostgreSQL 16 и MongoDB 7 через Testcontainers:
+      # Docker на раннере ubuntu-latest уже есть. Стабы внешних систем берутся из ../mock-integrations.
+      - name: Статический анализ, тесты и порог покрытия
+        run: ./gradlew spotbugsMain test jacocoTestCoverageVerification --console=plain
+
+      - name: Отчёты SpotBugs, тестов и JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            backend/build/reports/spotbugs/
+            backend/build/reports/tests/
+            backend/build/test-results/
+            backend/build/reports/jacoco/
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend — сборка и npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Установка зависимостей по package-lock.json
+        run: npm ci
+
+      - name: Сборка (tsc + vite build)
+        run: npm run build
+
+      # Уязвимость уровня high или critical даёт ненулевой код выхода и отрицательный результат.
+      - name: Проверка зависимостей клиента
+        run: npm audit --audit-level=high
+
+  dependency-check:
+    name: OWASP Dependency-Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@v4
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Gradle с кэшем зависимостей
+        uses: gradle/actions/setup-gradle@v4
+
+      # Исполняемый jar Spring Boot содержит все runtime-зависимости backend (BOOT-INF/lib),
+      # Dependency-Check распаковывает вложенные архивы и сверяет их с базой NVD.
+      - name: Сборка jar backend без тестов
+        working-directory: backend
+        run: ./gradlew bootJar --console=plain
+
+      # Ключ NVD API (секрет NVD_API_KEY) ускоряет загрузку базы уязвимостей; без него обновление идёт очень долго.
+      - name: Анализ зависимостей клиента и backend
+        uses: dependency-check/Dependency-Check_Action@1.1.0
+        env:
+          JAVA_HOME: /opt/jdk
+        with:
+          project: karavany
+          path: frontend/package-lock.json
+          format: ALL
+          out: dependency-check-report
+          args: >-
+            --scan backend/build/libs
+            --failOnCVSS 7
+            --enableRetired
+            --nvdApiKey ${{ secrets.NVD_API_KEY }}
+
+      - name: Отчёт Dependency-Check
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: dependency-check-report/
+          if-no-files-found: ignore
