@@ -1,5 +1,6 @@
 package com.karavany.risk;
 
+import com.karavany.testsupport.TestAudit;
 import com.karavany.risk.WastelandIntelClient.SegmentThreat;
 import com.karavany.risk.WastelandIntelClient.ThreatReport;
 import com.karavany.route.domain.Route;
@@ -24,7 +25,7 @@ class RiskServiceTest {
             "GOODSPRINGS-PRIMM", "PRIMM-NIPTON", "NIPTON-NOVAC", "NOVAC-NEW_VEGAS");
 
     private final WastelandIntelClient intelClient = mock(WastelandIntelClient.class);
-    private final RiskService riskService = new RiskService(intelClient, mock(RiskAssessmentRepository.class));
+    private final RiskService riskService = new RiskService(intelClient, mock(RiskAssessmentRepository.class), TestAudit.writes());
     private final Route route = new Route("GS-NV", "Goodsprings — New Vegas", true);
 
     @BeforeEach

@@ -1,5 +1,6 @@
 package com.karavany.security;
 
+import com.karavany.testsupport.TestAudit;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.organization.domain.AppUser;
@@ -35,7 +36,7 @@ class AuthServiceTest {
         userRepository = mock(AppUserRepository.class);
         auditEventRepository = mock(AuditEventRepository.class);
         passwordHasher = new PasswordHasher();
-        authService = new AuthService(userRepository, passwordHasher, auditEventRepository);
+        authService = new AuthService(userRepository, passwordHasher, TestAudit.log(auditEventRepository));
     }
 
     private AppUser dispatcher(String rawPassword) {

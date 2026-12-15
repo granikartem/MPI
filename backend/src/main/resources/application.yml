@@ -31,6 +31,13 @@ intel:
 ncr:
   base-url: ${NCR_BASE_URL:http://localhost:8089}
 
+karavany:
+  audit:
+    # Срок хранения журнала аудита (TTL-индекс MongoDB), сутки; RL-5: не менее 92 — иначе приложение не стартует.
+    retention-days: ${KARAVANY_AUDIT_RETENTION_DAYS:180}
+    # Сколько /api/health показывает деградацию после последнего отказа записи в MongoDB.
+    degradation-window: ${KARAVANY_AUDIT_DEGRADATION_WINDOW:15m}
+
 management:
   endpoints:
     web:

@@ -4,11 +4,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
+import com.karavany.audit.AuditLog;
 import com.karavany.audit.RequestAudit;
 import com.karavany.preparation.TripPreparationStore;
 import com.karavany.request.domain.RequestStatus;
 import com.karavany.request.domain.RequestStatusHistory;
 import com.karavany.request.repository.RequestStatusHistoryRepository;
+import com.karavany.risk.RiskAssessment;
+import com.karavany.risk.RiskAssessmentRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
@@ -51,18 +54,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * INT-210…INT-237: границы транзакций и повторная передача (TestPlan 5.2.8, шаги 5 и 6; протокол 7.4.8, INT-02 и INT-03).
  * <p>
- * Откат: отказ внедряется через {@link SpyBean} в зависимость, вызываемую на последнем (или промежуточном) шаге
- * операции, — журнал аудита (RequestAudit, AuditEventRepository), историю статусов или JdbcClient-хранилище
- * подготовки рейса; ожидание — ошибка сервера и состояние PostgreSQL, равное исходному. Общая транзакция
- * PostgreSQL и MongoDB не предполагается (TestPlan 5.2.8), поэтому записи MongoDB, сделанные до отказа
- * (снимок риска, аудит смены статуса), здесь не проверяются на откат.
+ * Откат: отказ внедряется через {@link SpyBean} в зависимость PostgreSQL, вызываемую на последнем (или промежуточном)
+ * шаге операции, — историю статусов, JdbcClient-хранилище подготовки рейса, репозитории заявок и пользователей
+ * (часто после реального вызова: строки уже записаны и должны откатиться); ожидание — ошибка сервера и состояние
+ * PostgreSQL, равное исходному. Аудит и снимки риска пишутся в MongoDB только после коммита (SAD, разделы 9 и 10),
+ * поэтому при откате их нет — INT-217 проверяет это для аудита смены статуса, зарегистрированного до отказа.
+ * <p>
+ * Отказ вспомогательной MongoDB (заглушка {@code AuditEventRepository.save} / {@code RiskAssessmentRepository.save})
+ * операцию не отменяет (RL-1): ответ успешный, PostgreSQL изменён, записи аудита или снимка нет, а {@code /api/health}
+ * показывает деградацию ({@code audit}/{@code riskSnapshots}: status = degraded, счётчик отказов вырос) — пропуск аудита
+ * не скрывается (RL-4, TestPlan 5.2.10).
  * <p>
  * Идемпотентность: повтор события рейса и подтверждения доставки с тем же идентификатором — тот же ответ и один
  * бизнес-эффект (строка PostgreSQL, переход статуса, запись аудита), в том числе при повторе накопленного пакета
  * и при параллельной отправке; тот же идентификатор с другим автором, типом или рейсом — 409.
  * <p>
- * Набор {@code @SpyBean} создаёт отдельный контекст Spring (контейнеры общие); заглушки сбрасываются после
- * каждого теста (MockReset.AFTER), внутри теста — явным {@code reset} перед повтором.
+ * Набор {@code @SpyBean} создаёт отдельный контекст Spring (контейнеры общие) со своим учётом отказов MongoDB;
+ * заглушки сбрасываются после каждого теста (MockReset.AFTER), внутри теста — явным {@code reset} перед повтором.
  */
 class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
 
@@ -78,6 +86,10 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
     private RequestStatusHistoryRepository statusHistory;
     @SpyBean
     private TripPreparationStore preparationStore;
+    @SpyBean
+    private RiskAssessmentRepository riskAssessments;
+    @SpyBean
+    private AuditLog auditLog;
 
     @Autowired
     private MongoTemplate mongo;
@@ -123,32 +135,34 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("INT-211 / UC-2, FR-2, FR-3 — сбой журнала аудита MongoDB на последнем шаге смены статуса: уже записанная "
-            + "(saveAndFlush) строка истории и новый статус PostgreSQL откатываются")
-    void statusChangeRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-211 / UC-2, FR-2, FR-3, RL-1, RL-4 — отказ журнала аудита MongoDB при смене статуса DRAFT → CANCELLED "
+            + "не откатывает операцию: 200, статус и история PostgreSQL сохранены, записи аудита нет, /api/health "
+            + "показывает деградацию аудита (откат при сбое последнего шага PostgreSQL — INT-210)")
+    void statusChangeSurvivesAuditFailure() throws Exception {
         TestOrg org = newOrganization();
         UUID requestId = newRequest(org, 1000);
+        long failuresBefore = failures("audit");
         doThrow(new InjectedFailure("аудит смены статуса")).when(auditEvents)
                 .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
                         && "REQUEST_STATUS_CHANGED".equals(e.getType()) && e.getDetails() != null
                         && requestId.equals(e.getDetails().get("requestId"))));
 
-        expectInjectedFailure(() -> postJson(org.as("DISPATCHER"), statusUrl(requestId),
-                Map.of("targetStatus", "CANCELLED", "reason", "Клиент отказался")));
+        JsonNode changed = body(postJson(org.as("DISPATCHER"), statusUrl(requestId),
+                Map.of("targetStatus", "CANCELLED", "reason", "Клиент отказался")).andExpect(status().isOk()));
 
-        assertThat(dbStatus(requestId)).isEqualTo("DRAFT");
-        assertThat(historyStatuses(requestId)).containsExactly("DRAFT");
-        assertThat(statusAudits(org, "CANCELLED")).isZero();
-
-        reset(auditEvents);
-        changeStatus(org.as("DISPATCHER"), requestId, "CANCELLED", "Клиент отказался");
+        assertThat(changed.get("status").asText()).isEqualTo("CANCELLED");
+        assertThat(dbStatus(requestId)).isEqualTo("CANCELLED");
+        assertThat(statusOf(org, requestId)).isEqualTo("CANCELLED");
         assertThat(historyStatuses(requestId)).containsExactly("DRAFT", "CANCELLED");
+        assertThat(statusAudits(org, "CANCELLED")).isZero();
+        assertAuxiliaryDegraded("audit", failuresBefore + 1);
     }
-
     @Test
-    @DisplayName("INT-212 / UC-1, UC-5, FR-1 — сбой аудита на последнем шаге создания заявки с ручным маршрутом: не остаётся "
-            + "ни маршрута, ни его участков, ни заявки, ни истории; повтор без сбоя создаёт заявку")
-    void requestCreationRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-212 / UC-1, UC-5, UC-7, FR-1, RL-1, RL-4 — создание заявки с ручным маршрутом: сбой записи истории "
+            + "(последний шаг PostgreSQL, заявка и маршрут уже записаны saveAndFlush) не оставляет ни маршрута, ни "
+            + "участков, ни заявки, ни истории; повтор при отказе MongoDB (аудит и снимок риска) создаёт заявку с "
+            + "итогами риска в PostgreSQL, без записи аудита и снимка, health показывает деградацию audit и riskSnapshots")
+    void requestCreationRollsBackOnHistoryFailureAndSurvivesMongoFailure() throws Exception {
         TestOrg org = newOrganization();
         String routeName = unique("Ручной маршрут");
         Map<String, Object> payload = Map.of("origin", "Primm", "destination", "Novac",
@@ -157,7 +171,7 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
                 "segments", List.of(
                         Map.of("fromCode", "PRIMM", "toCode", "NIPTON", "distanceKm", 40.0),
                         Map.of("fromCode", "NIPTON", "toCode", "NOVAC", "distanceKm", 55.0)));
-        doThrow(new InjectedFailure("аудит создания заявки")).when(requestAudit)
+        doThrow(new InjectedFailure("после записи заявки, маршрута и истории")).when(requestAudit)
                 .record(eq("REQUEST_CREATED"), any(), any(), anyMap());
 
         expectInjectedFailure(() -> postJson(org.as("DISPATCHER"), "/api/requests", payload));
@@ -170,10 +184,19 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
         assertThat(count("""
                 select count(*) from request_status_history h join caravan_request r on r.id = h.request_id
                 where r.organization_id = ?""", org.id())).isZero();
+        assertThat(audits(org, "REQUEST_CREATED")).isZero();
 
         reset(requestAudit);
+        long auditFailuresBefore = failures("audit");
+        long snapshotFailuresBefore = failures("riskSnapshots");
+        doThrow(new InjectedFailure("аудит создания заявки")).when(auditEvents)
+                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "REQUEST_CREATED".equals(e.getType()) && org.id().equals(e.getOrganizationId())));
+        doThrow(new InjectedFailure("снимок риска")).when(riskAssessments).save(any(RiskAssessment.class));
+
         JsonNode created = body(postJson(org.as("DISPATCHER"), "/api/requests", payload)
                 .andExpect(status().isCreated()));
+
         UUID requestId = UUID.fromString(created.get("id").asText());
         assertThat(created.get("routeName").asText()).isEqualTo(routeName);
         assertThat(count("select count(*) from route where name = ?", routeName)).isEqualTo(1);
@@ -181,36 +204,53 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
                 routeName)).isEqualTo(2);
         assertThat(count("select count(*) from caravan_request where organization_id = ?", org.id())).isEqualTo(1);
         assertThat(historyStatuses(requestId)).containsExactly("DRAFT");
+        Map<String, Object> risk = jdbc.queryForMap("select risk_score, risk_status from caravan_request where id = ?",
+                requestId);
+        assertThat(risk.get("risk_status")).isEqualTo("OK");
+        assertThat(risk.get("risk_score")).isNotNull();
+        assertThat(audits(org, "REQUEST_CREATED")).isZero();
+        assertThat(riskSnapshots(requestId)).isZero();
+        getJson(org.as("DISPATCHER"), "/api/requests/" + requestId + "/risk").andExpect(status().isBadRequest());
+        assertAuxiliaryDegraded("audit", auditFailuresBefore + 1);
+        assertAuxiliaryDegraded("riskSnapshots", snapshotFailuresBefore + 1);
     }
-
     @Test
-    @DisplayName("INT-213 / UC-32, FR-23, FR-25 — сбой аудита на последнем шаге создания организации с первым диспетчером: "
-            + "не сохранены ни организация, ни диспетчер; повтор с теми же данными проходит (201)")
-    void organizationCreationRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-213 / UC-32, FR-23, FR-25, RL-1, RL-4 — создание организации с первым диспетчером: отказ сразу после "
+            + "записи диспетчера (последний шаг PostgreSQL) не сохраняет ни организацию, ни диспетчера; повтор с теми же "
+            + "данными при отказе аудита MongoDB проходит (201) без записи ORGANIZATION_CREATED, health — деградация аудита")
+    void organizationCreationRollsBackOnUserFailureAndSurvivesAuditFailure() throws Exception {
         MockHttpSession admin = superuser();
         String name = unique("Орг-откат");
         String login = unique("disp");
         Map<String, Object> payload = Map.of("name", name, "subscriptionTier", "STANDARD",
                 "firstDispatcher", Map.of("fullName", "Диспетчер " + name, "login", login,
                         "initialPassword", PASSWORD, "contactChannel", "tg"));
-        doThrow(new InjectedFailure("аудит создания организации")).when(auditEvents)
-                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
-                        && "ORGANIZATION_CREATED".equals(e.getType()) && e.getDetails() != null
-                        && name.equals(e.getDetails().get("organizationName"))));
+        doThrow(new InjectedFailure("после записи организации и первого диспетчера")).when(auditLog)
+                .record(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "ORGANIZATION_CREATED".equals(e.getType())));
 
         expectInjectedFailure(() -> postJson(admin, "/api/organizations", payload));
 
         assertThat(count("select count(*) from organization where name = ?", name)).isZero();
         assertThat(count("select count(*) from app_user where lower(login) = lower(?)", login)).isZero();
+        assertThat(organizationAudits(name)).isZero();
 
-        reset(auditEvents);
+        reset(auditLog);
+        long failuresBefore = failures("audit");
+        doThrow(new InjectedFailure("аудит создания организации")).when(auditEvents)
+                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "ORGANIZATION_CREATED".equals(e.getType()) && e.getDetails() != null
+                        && name.equals(e.getDetails().get("organizationName"))));
+
         JsonNode created = body(postJson(admin, "/api/organizations", payload).andExpect(status().isCreated()));
+
         assertThat(created.get("name").asText()).isEqualTo(name);
         assertThat(count("select count(*) from organization where name = ?", name)).isEqualTo(1);
         assertThat(count("select count(*) from app_user where lower(login) = lower(?) and role = 'DISPATCHER'", login))
                 .isEqualTo(1);
+        assertThat(organizationAudits(name)).isZero();
+        assertAuxiliaryDegraded("audit", failuresBefore + 1);
     }
-
     @Test
     @DisplayName("INT-214 / UC-9, FR-9 — отказ сразу после перезаписи команды (удаление и вставка строк уже выполнены): "
             + "прежний состав команды восстановлен, аудит изменения не записан")
@@ -238,18 +278,22 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("INT-215 / UC-11, FR-12 — сбой аудита на последнем шаге замены груз-манифеста: прежние примечание, "
-            + "позиции и пломба сохранены")
-    void manifestReplacementRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-215 / UC-11, FR-12, RL-1, RL-4 — замена груз-манифеста: отказ сразу после перезаписи позиций "
+            + "(последний шаг PostgreSQL) сохраняет прежние примечание, позиции и пломбу; повтор при отказе аудита MongoDB "
+            + "заменяет манифест (200) без записи CARGO_MANIFEST_SAVED, health — деградация аудита")
+    void manifestReplacementRollsBackOnStoreFailureAndSurvivesAuditFailure() throws Exception {
         TestOrg org = newOrganization();
         UUID requestId = newRequest(org, 1000);
         prepareManifest(org, requestId, DEFAULT_SEAL);
         List<String> itemsBefore = manifestItems(requestId);
+        long manifestAuditsBefore = audits(org, "CARGO_MANIFEST_SAVED");
         Map<String, Object> replacement = Map.of("note", "Новый манифест", "items", List.of(
                 Map.of("name", "Бочки с топливом", "quantity", 3, "unit", "шт", "packaging", "бочка",
                         "sealCode", "SEAL-NEW")));
-        doThrow(new InjectedFailure("аудит манифеста")).when(requestAudit)
-                .record(eq("CARGO_MANIFEST_SAVED"), any(), any(), anyMap());
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            throw new InjectedFailure("после записи манифеста");
+        }).when(preparationStore).saveManifest(eq(requestId), any());
 
         expectInjectedFailure(() -> putJson(org.as("WAREHOUSE_KEEPER"), "/api/requests/" + requestId + "/manifest",
                 replacement));
@@ -260,8 +304,25 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
         assertThat(count("select count(*) from cargo_manifest_item where request_id = ? and seal_code = 'SEAL-NEW'",
                 requestId)).isZero();
         assertThat(preparation(org, requestId).get("manifest").get("items")).hasSize(2);
-    }
+        assertThat(audits(org, "CARGO_MANIFEST_SAVED")).isEqualTo(manifestAuditsBefore);
 
+        reset(preparationStore);
+        long failuresBefore = failures("audit");
+        doThrow(new InjectedFailure("аудит манифеста")).when(auditEvents)
+                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "CARGO_MANIFEST_SAVED".equals(e.getType()) && org.id().equals(e.getOrganizationId())));
+
+        putJson(org.as("WAREHOUSE_KEEPER"), "/api/requests/" + requestId + "/manifest", replacement)
+                .andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("select note from cargo_manifest where request_id = ?", String.class, requestId))
+                .isEqualTo("Новый манифест");
+        assertThat(count("select count(*) from cargo_manifest_item where request_id = ? and seal_code = 'SEAL-NEW'",
+                requestId)).isEqualTo(1);
+        assertThat(manifestItems(requestId)).hasSize(1);
+        assertThat(audits(org, "CARGO_MANIFEST_SAVED")).isEqualTo(manifestAuditsBefore);
+        assertAuxiliaryDegraded("audit", failuresBefore + 1);
+    }
     @Test
     @DisplayName("INT-216 / UC-13, FR-8 — отказ сразу после перезаписи резерва припасов (строки уже удалены и вставлены): "
             + "прежний резерв и складские остатки не изменились")
@@ -287,9 +348,10 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("INT-217 / UC-16, FR-18, FR-2, FR-3 — сбой аудита на последнем шаге события DEPARTED: событие, переход "
-            + "READY → EN_ROUTE и запись истории откатываются; повтор с тем же eventId проходит")
-    void departureRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-217 / UC-16, FR-18, FR-2, FR-3, RL-4 — событие DEPARTED: отказ на последнем шаге (после перехода "
+            + "READY → EN_ROUTE и регистрации его аудита) откатывает событие, переход и историю, и ни аудит смены статуса, "
+            + "ни аудит выхода не пишутся; повтор с тем же eventId при отказе аудита MongoDB проходит без TRIP_DEPARTED")
+    void departureRollsBackWithoutAuditAndSurvivesAuditFailure() throws Exception {
         TestOrg org = newOrganization();
         UUID requestId = readyRequest(org);
         MockHttpSession master = master(org, requestId);
@@ -297,7 +359,7 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
         sendEvent(master, requestId, eventBody(UUID.randomUUID(), "LOADED", at.minusMinutes(2), Map.of()));
         UUID departedId = UUID.randomUUID();
         Map<String, Object> departed = eventBody(departedId, "DEPARTED", at.minusMinutes(1), Map.of());
-        doThrow(new InjectedFailure("аудит выхода")).when(requestAudit)
+        doThrow(new InjectedFailure("последний шаг выхода")).when(requestAudit)
                 .record(eq("TRIP_DEPARTED"), any(), any(), anyMap());
 
         expectInjectedFailure(() -> postJson(master, eventsUrl(requestId), departed));
@@ -306,27 +368,41 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
         assertThat(eventKinds(requestId)).containsExactly("LOADED");
         assertThat(count("select count(*) from trip_field_event where event_id = ?", departedId)).isZero();
         assertThat(historyCount(requestId, "EN_ROUTE")).isZero();
+        // Аудит смены статуса был зарегистрирован до отказа, но откат транзакции его отменил.
+        assertThat(statusAudits(org, "EN_ROUTE")).isZero();
+        assertThat(audits(org, "TRIP_DEPARTED")).isZero();
 
         reset(requestAudit);
+        long failuresBefore = failures("audit");
+        doThrow(new InjectedFailure("аудит выхода")).when(auditEvents)
+                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "TRIP_DEPARTED".equals(e.getType()) && org.id().equals(e.getOrganizationId())));
+
         JsonNode retried = sendEvent(master, requestId, departed);
+
         assertThat(retried.get("eventId").asText()).isEqualTo(departedId.toString());
         assertThat(statusOf(org, requestId)).isEqualTo("EN_ROUTE");
         assertThat(eventKinds(requestId)).containsExactly("LOADED", "DEPARTED");
         assertThat(historyCount(requestId, "EN_ROUTE")).isEqualTo(1);
+        assertThat(statusAudits(org, "EN_ROUTE")).isEqualTo(1);
+        assertThat(audits(org, "TRIP_DEPARTED")).isZero();
+        assertAuxiliaryDegraded("audit", failuresBefore + 1);
     }
-
     @Test
-    @DisplayName("INT-218 / UC-19, FR-19, FR-20 — сбой аудита на последнем шаге регистрации инцидента высокой тяжести: "
-            + "карточка инцидента и автоматический переход EN_ROUTE → DELAYED откатываются; повтор проходит")
-    void incidentRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-218 / UC-19, FR-19, FR-20, RL-1, RL-4 — инцидент высокой тяжести: сбой записи истории перехода "
+            + "EN_ROUTE → DELAYED (последний шаг PostgreSQL) откатывает карточку инцидента и переход; повтор при отказе "
+            + "аудита MongoDB регистрирует инцидент и задержку без записи TRIP_INCIDENT, health — деградация аудита")
+    void incidentRollsBackOnHistoryFailureAndSurvivesAuditFailure() throws Exception {
         TestOrg org = newOrganization();
         UUID requestId = readyRequest(org);
         depart(org, requestId);
         MockHttpSession master = master(org, requestId);
         UUID incidentId = UUID.randomUUID();
         Map<String, Object> incident = incidentBody(incidentId, "HIGH", now());
-        doThrow(new InjectedFailure("аудит инцидента")).when(requestAudit)
-                .record(eq("TRIP_INCIDENT"), any(), any(), anyMap());
+        doThrow(new InjectedFailure("запись истории задержки")).when(statusHistory)
+                .saveAndFlush(ArgumentMatchers.<RequestStatusHistory>argThat(h -> h != null
+                        && h.getToStatus() == RequestStatus.DELAYED && h.getRequest() != null
+                        && requestId.equals(h.getRequest().getId())));
 
         expectInjectedFailure(() -> postJson(master, eventsUrl(requestId), incident));
 
@@ -335,14 +411,23 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
         assertThat(historyCount(requestId, "DELAYED")).isZero();
         assertThat(body(getJson(org.as("DISPATCHER"), "/api/requests/incident-notices").andExpect(status().isOk())))
                 .isEmpty();
+        assertThat(audits(org, "TRIP_INCIDENT")).isZero();
 
-        reset(requestAudit);
+        reset(statusHistory);
+        long failuresBefore = failures("audit");
+        doThrow(new InjectedFailure("аудит инцидента")).when(auditEvents)
+                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "TRIP_INCIDENT".equals(e.getType()) && org.id().equals(e.getOrganizationId())));
+
         sendEvent(master, requestId, incident);
+
         assertThat(statusOf(org, requestId)).isEqualTo("DELAYED");
         assertThat(eventCount(requestId, "INCIDENT")).isEqualTo(1);
         assertThat(historyCount(requestId, "DELAYED")).isEqualTo(1);
+        assertThat(statusAudits(org, "DELAYED")).isEqualTo(1);
+        assertThat(audits(org, "TRIP_INCIDENT")).isZero();
+        assertAuxiliaryDegraded("audit", failuresBefore + 1);
     }
-
     @Test
     @DisplayName("INT-219 / UC-14, FR-15, FR-3 — сбой записи истории при подтверждении доставки: уже вставленное "
             + "подтверждение (JdbcClient) откатывается вместе со статусом в общей транзакции; повтор с тем же eventId проходит")
@@ -372,22 +457,31 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("INT-220 / UC-14, FR-15 — сбой аудита на последнем шаге подтверждения доставки: подтверждение, статус "
-            + "DELIVERED и запись истории откатываются")
-    void deliveryRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-220 / UC-14, FR-15, RL-1, RL-4 — отказ аудита MongoDB при подтверждении доставки не откатывает "
+            + "операцию: 200, подтверждение, статус DELIVERED и запись истории сохранены, записи DELIVERY_CONFIRMED нет, "
+            + "health — деградация аудита (откат при сбое последнего шага PostgreSQL — INT-219)")
+    void deliverySurvivesAuditFailure() throws Exception {
         TestOrg org = newOrganization();
         UUID requestId = readyRequest(org);
         depart(org, requestId);
-        doThrow(new InjectedFailure("аудит доставки")).when(requestAudit)
-                .record(eq("DELIVERY_CONFIRMED"), any(), any(), anyMap());
+        UUID deliveryId = UUID.randomUUID();
+        long failuresBefore = failures("audit");
+        doThrow(new InjectedFailure("аудит доставки")).when(auditEvents)
+                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "DELIVERY_CONFIRMED".equals(e.getType()) && org.id().equals(e.getOrganizationId())));
 
-        expectInjectedFailure(() -> postJson(master(org, requestId), deliveryUrl(requestId),
-                deliveryBody(UUID.randomUUID(), DEFAULT_SEAL, true)));
+        JsonNode delivered = body(postJson(master(org, requestId), deliveryUrl(requestId),
+                deliveryBody(deliveryId, DEFAULT_SEAL, true)).andExpect(status().isOk()));
 
-        assertDeliveryNotRegistered(org, requestId);
+        assertThat(delivered.get("eventId").asText()).isEqualTo(deliveryId.toString());
+        assertThat(dbStatus(requestId)).isEqualTo("DELIVERED");
+        assertThat(statusOf(org, requestId)).isEqualTo("DELIVERED");
+        assertThat(count("select count(*) from delivery_confirmation where request_id = ? and event_id = ?",
+                requestId, deliveryId)).isEqualTo(1);
+        assertThat(historyCount(requestId, "DELIVERED")).isEqualTo(1);
         assertThat(audits(org, "DELIVERY_CONFIRMED")).isZero();
+        assertAuxiliaryDegraded("audit", failuresBefore + 1);
     }
-
     // ================================================================== идемпотентность событий рейса
 
     @Test
@@ -774,10 +868,11 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
     // ================================================================== откат: смена маршрута
 
     @Test
-    @DisplayName("INT-237 / UC-5, UC-6, UC-7, FR-1, FR-5 — сбой аудита на последнем шаге смены маршрута на ручной: "
-            + "новый маршрут и его участки не сохранены, у заявки прежние маршрут, время выхода, ETA и риск; "
-            + "повтор без сбоя проходит")
-    void routeChangeRolledBackWhenAuditFails() throws Exception {
+    @DisplayName("INT-237 / UC-5, UC-6, UC-7, FR-1, FR-5, RL-1, RL-4 — смена маршрута на ручной: отказ сразу после записи "
+            + "заявки (saveAndFlush, последний шаг PostgreSQL) не сохраняет новый маршрут и участки, у заявки прежние "
+            + "маршрут, время выхода, ETA и риск; повтор при отказе MongoDB (аудит и снимок риска) меняет маршрут без "
+            + "записи REQUEST_ROUTE_CHANGED и нового снимка, health — деградация audit и riskSnapshots")
+    void routeChangeRollsBackOnRequestWriteFailureAndSurvivesMongoFailure() throws Exception {
         TestOrg org = newOrganization();
         UUID requestId = newRequest(org, 1000);
         String routeName = unique("Новый маршрут");
@@ -790,7 +885,8 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
                 from caravan_request where id = ?""";
         Map<String, Object> before = jdbc.queryForMap(select, requestId);
         assertThat(before.get("route_id")).isEqualTo(TEMPLATE_PRIMM_NOVAC);
-        doThrow(new InjectedFailure("аудит смены маршрута")).when(requestAudit)
+        long snapshotsBefore = riskSnapshots(requestId);
+        doThrow(new InjectedFailure("после записи заявки и снимка риска")).when(requestAudit)
                 .record(eq("REQUEST_ROUTE_CHANGED"), any(), any(), anyMap());
 
         expectInjectedFailure(() -> putJson(org.as("DISPATCHER"), "/api/requests/" + requestId + "/route", selection));
@@ -800,19 +896,33 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
         assertThat(count("select count(*) from route_segment s join route r on r.id = s.route_id where r.name = ?",
                 routeName)).isZero();
         assertThat(audits(org, "REQUEST_ROUTE_CHANGED")).isZero();
+        assertThat(riskSnapshots(requestId)).isEqualTo(snapshotsBefore);
 
         reset(requestAudit);
+        long auditFailuresBefore = failures("audit");
+        long snapshotFailuresBefore = failures("riskSnapshots");
+        doThrow(new InjectedFailure("аудит смены маршрута")).when(auditEvents)
+                .save(ArgumentMatchers.<AuditEvent>argThat(e -> e != null
+                        && "REQUEST_ROUTE_CHANGED".equals(e.getType()) && org.id().equals(e.getOrganizationId())));
+        doThrow(new InjectedFailure("снимок риска")).when(riskAssessments)
+                .save(ArgumentMatchers.<RiskAssessment>argThat(a -> a != null && requestId.equals(a.getRequestId())));
+
         JsonNode updated = body(putJson(org.as("DISPATCHER"), "/api/requests/" + requestId + "/route", selection)
                 .andExpect(status().isOk()));
+
         assertThat(updated.get("routeName").asText()).isEqualTo(routeName);
         assertThat(updated.get("departureTime").asText()).startsWith("09:30");
         assertThat(jdbc.queryForObject("select r.name from caravan_request c join route r on r.id = c.route_id "
                 + "where c.id = ?", String.class, requestId)).isEqualTo(routeName);
         assertThat(count("select count(*) from route_segment s join route r on r.id = s.route_id where r.name = ?",
                 routeName)).isEqualTo(2);
-        assertThat(audits(org, "REQUEST_ROUTE_CHANGED")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select risk_status from caravan_request where id = ?", String.class, requestId))
+                .isEqualTo("OK");
+        assertThat(audits(org, "REQUEST_ROUTE_CHANGED")).isZero();
+        assertThat(riskSnapshots(requestId)).isEqualTo(snapshotsBefore);
+        assertAuxiliaryDegraded("audit", auditFailuresBefore + 1);
+        assertAuxiliaryDegraded("riskSnapshots", snapshotFailuresBefore + 1);
     }
-
     // ------------------------------------------------------------------ помощники
 
     private static String statusUrl(UUID requestId) {
@@ -922,6 +1032,36 @@ class TransactionIntegrityIntegrationTest extends TripIntegrationTestBase {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    /** Ответ /api/health: доступен без сессии. */
+    private JsonNode health() throws Exception {
+        return body(getJson(null, "/api/health").andExpect(status().isOk()));
+    }
+
+    /** Накопленное число отказов записи в MongoDB по разделу health (audit или riskSnapshots). */
+    private long failures(String section) throws Exception {
+        return health().get(section).get("failures").asLong();
+    }
+
+    /** Отказ записи учтён: раздел и общий статус health — degraded, счётчик равен ожидаемому, время отказа заполнено. */
+    private void assertAuxiliaryDegraded(String section, long expectedFailures) throws Exception {
+        JsonNode health = health();
+        assertThat(health.get("postgres").asText()).isEqualTo("up");
+        assertThat(health.get("status").asText()).isEqualTo("degraded");
+        assertThat(health.get(section).get("status").asText()).isEqualTo("degraded");
+        assertThat(health.get(section).get("failures").asLong()).isEqualTo(expectedFailures);
+        assertThat(health.get(section).get("lastFailureAt").isNull()).isFalse();
+        assertThat(health.get(section).get("lastError").asText()).isEqualTo("InjectedFailure");
+    }
+
+    private long riskSnapshots(UUID requestId) {
+        return mongo.count(Query.query(Criteria.where("requestId").is(requestId)), RiskAssessment.class);
+    }
+
+    private long organizationAudits(String name) {
+        return mongo.count(Query.query(Criteria.where("type").is("ORGANIZATION_CREATED")
+                .and("details.organizationName").is(name)), AuditEvent.class);
     }
 
     private int count(String sql, Object... args) {

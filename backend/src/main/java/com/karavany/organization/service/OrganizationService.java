@@ -1,7 +1,7 @@
 package com.karavany.organization.service;
 
 import com.karavany.audit.AuditEvent;
-import com.karavany.audit.AuditEventRepository;
+import com.karavany.audit.AuditLog;
 import com.karavany.organization.domain.AppUser;
 import com.karavany.organization.domain.Organization;
 import com.karavany.organization.domain.Role;
@@ -25,16 +25,16 @@ public class OrganizationService {
 
     private final OrganizationRepository organizationRepository;
     private final AppUserRepository userRepository;
-    private final AuditEventRepository auditEventRepository;
+    private final AuditLog auditLog;
     private final PasswordHasher passwordHasher;
 
     public OrganizationService(OrganizationRepository organizationRepository,
                                AppUserRepository userRepository,
-                               AuditEventRepository auditEventRepository,
+                               AuditLog auditLog,
                                PasswordHasher passwordHasher) {
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
-        this.auditEventRepository = auditEventRepository;
+        this.auditLog = auditLog;
         this.passwordHasher = passwordHasher;
     }
 
@@ -88,7 +88,7 @@ public class OrganizationService {
             dispatcher = createDispatcher(organization, dispatcherCommand);
         }
 
-        auditEventRepository.save(AuditEvent.organizationCreated(
+        auditLog.record(AuditEvent.organizationCreated(
                 organization.getId(),
                 dispatcher == null ? null : dispatcher.getId(),
                 organization.getName(),
@@ -121,7 +121,7 @@ public class OrganizationService {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("organizationName", organization.getName());
         details.put("login", dispatcher.getLogin());
-        auditEventRepository.save(AuditEvent.userManagement("FIRST_DISPATCHER_ASSIGNED", actor,
+        auditLog.record(AuditEvent.userManagement("FIRST_DISPATCHER_ASSIGNED", actor,
                 organizationId, dispatcher.getId(), details));
 
         return new OrganizationProvisioning(organization, dispatcher,

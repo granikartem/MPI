@@ -1,5 +1,6 @@
 package com.karavany.organization;
 
+import com.karavany.testsupport.TestAudit;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.organization.domain.AppUser;
@@ -50,7 +51,7 @@ class OrganizationServiceTest {
         users = mock(AppUserRepository.class);
         audit = mock(AuditEventRepository.class);
         hasher = new PasswordHasher();
-        service = new OrganizationService(organizations, users, audit, hasher);
+        service = new OrganizationService(organizations, users, TestAudit.log(audit), hasher);
 
         when(organizations.save(any(Organization.class))).thenAnswer(inv -> {
             Organization saved = inv.getArgument(0);

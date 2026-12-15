@@ -11,9 +11,9 @@ import java.util.Map;
 @Component
 public class RequestAudit {
 
-    private final AuditEventRepository events;
+    private final AuditLog events;
 
-    public RequestAudit(AuditEventRepository events) {
+    public RequestAudit(AuditLog events) {
         this.events = events;
     }
 
@@ -21,7 +21,7 @@ public class RequestAudit {
         Map<String, Object> payload = new LinkedHashMap<>(details);
         payload.put("requestId", request.getId());
         payload.put("actorName", actor.fullName());
-        events.save(new AuditEvent(type, actor.role().name(), request.getOrganization().getId(),
+        events.record(new AuditEvent(type, actor.role().name(), request.getOrganization().getId(),
                 actor.userId(), payload, Instant.now()));
     }
 }

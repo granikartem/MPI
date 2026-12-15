@@ -1,7 +1,7 @@
 package com.karavany.request.service;
 
 import com.karavany.audit.AuditEvent;
-import com.karavany.audit.AuditEventRepository;
+import com.karavany.audit.AuditLog;
 import com.karavany.request.domain.ActorRole;
 import com.karavany.request.domain.CaravanRequest;
 import com.karavany.request.domain.RequestStatus;
@@ -25,15 +25,15 @@ public class RequestStatusService {
 
     private final CaravanRequestRepository requestRepository;
     private final RequestStatusHistoryRepository historyRepository;
-    private final AuditEventRepository auditEventRepository;
+    private final AuditLog auditLog;
     private final RequestReadinessGuard readiness;
 
     public RequestStatusService(CaravanRequestRepository requestRepository,
                                 RequestStatusHistoryRepository historyRepository,
-                                AuditEventRepository auditEventRepository, RequestReadinessGuard readiness) {
+                                AuditLog auditLog, RequestReadinessGuard readiness) {
         this.requestRepository = requestRepository;
         this.historyRepository = historyRepository;
-        this.auditEventRepository = auditEventRepository;
+        this.auditLog = auditLog;
         this.readiness = readiness;
     }
 
@@ -109,7 +109,7 @@ public class RequestStatusService {
                 clean(actorName), cleanReason));
 
         if (!deliveryConfirmed) {
-            auditEventRepository.save(AuditEvent.requestStatusChanged(
+            auditLog.record(AuditEvent.requestStatusChanged(
                     saved.getOrganization() == null ? null : saved.getOrganization().getId(),
                     saved.getId(), current.name(), target.name(),
                     actorRole.name(), clean(actorName), cleanReason));

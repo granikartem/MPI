@@ -1,5 +1,6 @@
 package com.karavany.common;
 
+import com.karavany.audit.AuditRetentionIndex;
 import com.karavany.common.health.HealthController;
 import com.karavany.organization.domain.Role;
 import com.karavany.route.domain.Checkpoint;
@@ -19,6 +20,7 @@ import com.karavany.security.SessionUser;
 import com.karavany.security.UnauthenticatedException;
 import com.karavany.security.UserPrincipal;
 import com.karavany.security.WebConfig;
+import com.karavany.testsupport.TestAudit;
 import com.karavany.testsupport.TestData;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
@@ -134,7 +136,7 @@ class InfrastructureWebTest {
     void healthReportsDependencies() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         MongoTemplate mongo = mock(MongoTemplate.class);
-        HealthController controller = new HealthController(jdbc, mongo);
+        HealthController controller = new HealthController(jdbc, mongo, TestAudit.writes(), ensuredIndex());
 
         Map<String, Object> ok = controller.health();
         assertThat(ok).containsEntry("service", "karavany").containsEntry("postgres", "up")
@@ -148,9 +150,17 @@ class InfrastructureWebTest {
         JdbcTemplate healthyJdbc = mock(JdbcTemplate.class);
         MongoTemplate brokenMongo = mock(MongoTemplate.class);
         when(brokenMongo.executeCommand(any(Document.class))).thenThrow(new IllegalStateException("mongo"));
-        Map<String, Object> mongoDown = new HealthController(healthyJdbc, brokenMongo).health();
+        Map<String, Object> mongoDown = new HealthController(healthyJdbc, brokenMongo, TestAudit.writes(),
+                ensuredIndex()).health();
         assertThat(mongoDown).containsEntry("postgres", "up").containsEntry("mongo", "down")
                 .containsEntry("status", "degraded");
+    }
+
+    private static AuditRetentionIndex ensuredIndex() {
+        AuditRetentionIndex index = mock(AuditRetentionIndex.class);
+        when(index.isEnsured()).thenReturn(true);
+        when(index.retentionDays()).thenReturn(180);
+        return index;
     }
 
     @Test

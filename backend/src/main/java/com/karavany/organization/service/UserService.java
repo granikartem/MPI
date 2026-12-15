@@ -1,7 +1,7 @@
 package com.karavany.organization.service;
 
 import com.karavany.audit.AuditEvent;
-import com.karavany.audit.AuditEventRepository;
+import com.karavany.audit.AuditLog;
 import com.karavany.organization.domain.AppUser;
 import com.karavany.organization.domain.Organization;
 import com.karavany.organization.domain.Role;
@@ -38,10 +38,10 @@ public class UserService {
     private final AppUserRepository users;
     private final OrganizationRepository organizations;
     private final PasswordHasher passwordHasher;
-    private final AuditEventRepository audit;
+    private final AuditLog audit;
 
     public UserService(AppUserRepository users, OrganizationRepository organizations,
-                       PasswordHasher passwordHasher, AuditEventRepository audit) {
+                       PasswordHasher passwordHasher, AuditLog audit) {
         this.users = users;
         this.organizations = organizations;
         this.passwordHasher = passwordHasher;
@@ -293,7 +293,7 @@ public class UserService {
 
     private void record(UserPrincipal actor, String type, UUID organizationId, UUID targetId,
                         Map<String, Object> details) {
-        audit.save(AuditEvent.userManagement(type, actor, organizationId, targetId, details));
+        audit.record(AuditEvent.userManagement(type, actor, organizationId, targetId, details));
     }
 
     private String clean(String value) {

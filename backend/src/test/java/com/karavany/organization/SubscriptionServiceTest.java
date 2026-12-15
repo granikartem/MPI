@@ -1,5 +1,6 @@
 package com.karavany.organization;
 
+import com.karavany.testsupport.TestAudit;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.organization.domain.Organization;
@@ -48,7 +49,7 @@ class SubscriptionServiceTest {
     void setUp() {
         organizations = mock(OrganizationRepository.class);
         audit = mock(AuditEventRepository.class);
-        service = new SubscriptionService(organizations, audit);
+        service = new SubscriptionService(organizations, TestAudit.log(audit));
         org = TestData.organization(ORG_ID, "Crimson Caravan");
         superuser = TestData.principal(Role.SUPERUSER, null);
         when(organizations.findById(ORG_ID)).thenReturn(Optional.of(org));

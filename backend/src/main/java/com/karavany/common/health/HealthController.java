@@ -1,5 +1,8 @@
 package com.karavany.common.health;
 
+import com.karavany.audit.AuditRetentionIndex;
+import com.karavany.audit.AuxiliaryStore;
+import com.karavany.audit.AuxiliaryWrites;
 import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -11,17 +14,34 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Готовность каркаса: доступность PostgreSQL и MongoDB. */
+/**
+ * Диагностика зависимостей (TestPlan 5.2.10, RL-1, RL-4, RL-5).
+ *
+ * <p>Ответ различает виды зависимостей: {@code postgres} — обязательная (без неё операции с оперативными данными не
+ * выполняются), {@code mongo} — вспомогательная (журнал аудита и снимки риска; основные операции без неё идут).
+ * Разделы {@code audit} и {@code riskSnapshots} показывают накопленные отказы записи в MongoDB
+ * ({@link AuxiliaryWrites}: status, failures, lastFailureAt, lastError), {@code auditRetention} — срок хранения
+ * журнала и наличие TTL-индекса. В {@code dependencies} перечислено, какая зависимость обязательная.
+ *
+ * <p>Общий {@code status}: {@code ok} — обе зависимости доступны, непогашенных отказов записи нет и TTL-индекс есть;
+ * иначе {@code degraded}. Ответ формируется всегда, в том числе при недоступном PostgreSQL ({@code postgres: down}):
+ * каждая проверка ловит свою ошибку, а сам обработчик к базам вне проверок не обращается.
+ */
 @RestController
 @RequestMapping("/api/health")
 public class HealthController {
 
     private final JdbcTemplate jdbcTemplate;
     private final MongoTemplate mongoTemplate;
+    private final AuxiliaryWrites auxiliaryWrites;
+    private final AuditRetentionIndex retentionIndex;
 
-    public HealthController(JdbcTemplate jdbcTemplate, MongoTemplate mongoTemplate) {
+    public HealthController(JdbcTemplate jdbcTemplate, MongoTemplate mongoTemplate,
+                            AuxiliaryWrites auxiliaryWrites, AuditRetentionIndex retentionIndex) {
         this.jdbcTemplate = jdbcTemplate;
         this.mongoTemplate = mongoTemplate;
+        this.auxiliaryWrites = auxiliaryWrites;
+        this.retentionIndex = retentionIndex;
     }
 
     @GetMapping
@@ -29,10 +49,23 @@ public class HealthController {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("service", "karavany");
         result.put("timestamp", OffsetDateTime.now().toString());
-        result.put("postgres", checkPostgres());
-        result.put("mongo", checkMongo());
-        boolean up = "up".equals(result.get("postgres")) && "up".equals(result.get("mongo"));
-        result.put("status", up ? "ok" : "degraded");
+        String postgres = checkPostgres();
+        String mongo = checkMongo();
+        result.put("postgres", postgres);
+        result.put("mongo", mongo);
+        result.put("dependencies", Map.of("postgres", "required", "mongo", "auxiliary"));
+        result.put(AuxiliaryStore.AUDIT.key(), auxiliaryWrites.report(AuxiliaryStore.AUDIT));
+        result.put(AuxiliaryStore.RISK_SNAPSHOTS.key(), auxiliaryWrites.report(AuxiliaryStore.RISK_SNAPSHOTS));
+        boolean ttlIndex = retentionIndex.isEnsured() || ("up".equals(mongo) && retentionIndex.ensureQuietly());
+        Map<String, Object> retention = new LinkedHashMap<>();
+        retention.put("days", retentionIndex.retentionDays());
+        retention.put("ttlIndex", ttlIndex ? "ok" : "missing");
+        result.put("auditRetention", retention);
+
+        boolean ok = "up".equals(postgres) && "up".equals(mongo) && ttlIndex
+                && !auxiliaryWrites.degraded(AuxiliaryStore.AUDIT)
+                && !auxiliaryWrites.degraded(AuxiliaryStore.RISK_SNAPSHOTS);
+        result.put("status", ok ? "ok" : "degraded");
         return result;
     }
 

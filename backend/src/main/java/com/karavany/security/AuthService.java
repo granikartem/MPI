@@ -1,7 +1,7 @@
 package com.karavany.security;
 
 import com.karavany.audit.AuditEvent;
-import com.karavany.audit.AuditEventRepository;
+import com.karavany.audit.AuditLog;
 import com.karavany.organization.domain.AppUser;
 import com.karavany.organization.repository.AppUserRepository;
 import com.karavany.organization.domain.SubscriptionStatus;
@@ -24,14 +24,14 @@ public class AuthService {
 
     private final AppUserRepository userRepository;
     private final PasswordHasher passwordHasher;
-    private final AuditEventRepository auditEventRepository;
+    private final AuditLog auditLog;
 
     public AuthService(AppUserRepository userRepository,
                        PasswordHasher passwordHasher,
-                       AuditEventRepository auditEventRepository) {
+                       AuditLog auditLog) {
         this.userRepository = userRepository;
         this.passwordHasher = passwordHasher;
-        this.auditEventRepository = auditEventRepository;
+        this.auditLog = auditLog;
     }
 
     /**
@@ -50,24 +50,24 @@ public class AuthService {
 
         AppUser user = userRepository.findByLoginIgnoreCase(normalizedLogin).orElse(null);
         if (user == null) {
-            auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "UNKNOWN_LOGIN"));
+            auditLog.recordRejectedAttempt(AuditEvent.loginFailed(normalizedLogin, "UNKNOWN_LOGIN"));
             throw new UnauthenticatedException(INVALID_CREDENTIALS);
         }
 
         if (!passwordHasher.matches(password, user.getPasswordHash())) {
-            auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "BAD_PASSWORD"));
+            auditLog.recordRejectedAttempt(AuditEvent.loginFailed(normalizedLogin, "BAD_PASSWORD"));
             throw new UnauthenticatedException(INVALID_CREDENTIALS);
         }
 
         if (!user.isActive()) {
-            auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "INACTIVE"));
+            auditLog.recordRejectedAttempt(AuditEvent.loginFailed(normalizedLogin, "INACTIVE"));
             throw new AccessDeniedException("Учётная запись деактивирована");
         }
 
         if (user.getOrganization() != null) {
             SubscriptionStatus subscription = user.getOrganization().subscriptionStatusOn(LocalDate.now());
             if (!subscription.grantsAccess()) {
-                auditEventRepository.save(AuditEvent.loginFailed(normalizedLogin, "SUBSCRIPTION_" + subscription));
+                auditLog.recordRejectedAttempt(AuditEvent.loginFailed(normalizedLogin, "SUBSCRIPTION_" + subscription));
                 throw new AccessDeniedException("Подписка организации: " + subscription.label().toLowerCase()
                         + ". Обратитесь к администратору платформы");
             }
@@ -77,14 +77,14 @@ public class AuthService {
         userRepository.save(user);
 
         UserPrincipal principal = UserPrincipal.of(user);
-        auditEventRepository.save(AuditEvent.loginSucceeded(principal));
+        auditLog.record(AuditEvent.loginSucceeded(principal));
         return principal;
     }
 
     /** Выход: фиксируется в аудите, сессию закрывает веб-слой. */
     public void logout(UserPrincipal principal) {
         if (principal != null) {
-            auditEventRepository.save(AuditEvent.loggedOut(principal));
+            auditLog.record(AuditEvent.loggedOut(principal));
         }
     }
 }

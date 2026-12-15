@@ -1,7 +1,7 @@
 package com.karavany.organization.service;
 
 import com.karavany.audit.AuditEvent;
-import com.karavany.audit.AuditEventRepository;
+import com.karavany.audit.AuditLog;
 import com.karavany.organization.domain.Organization;
 import com.karavany.organization.domain.SubscriptionStatus;
 import com.karavany.organization.domain.SubscriptionTier;
@@ -35,9 +35,9 @@ public class SubscriptionService {
     }
 
     private final OrganizationRepository organizations;
-    private final AuditEventRepository audit;
+    private final AuditLog audit;
 
-    public SubscriptionService(OrganizationRepository organizations, AuditEventRepository audit) {
+    public SubscriptionService(OrganizationRepository organizations, AuditLog audit) {
         this.organizations = organizations;
         this.audit = audit;
     }
@@ -77,7 +77,7 @@ public class SubscriptionService {
         details.put("periodEndFrom", beforeEnd == null ? null : beforeEnd.toString());
         details.put("periodEndTo", organization.getSubscriptionPeriodEnd() == null
                 ? null : organization.getSubscriptionPeriodEnd().toString());
-        audit.save(AuditEvent.subscriptionChanged("SUBSCRIPTION_" + action.name(),
+        audit.record(AuditEvent.subscriptionChanged("SUBSCRIPTION_" + action.name(),
                 actor.role().name(), actor.userId(), organizationId, details));
         return organization;
     }
@@ -143,7 +143,7 @@ public class SubscriptionService {
             Map<String, Object> details = new LinkedHashMap<>();
             details.put("organizationName", organization.getName());
             details.put("periodEnd", end.toString());
-            audit.save(AuditEvent.subscriptionChanged("SUBSCRIPTION_EXPIRED", "SYSTEM", null,
+            audit.record(AuditEvent.subscriptionChanged("SUBSCRIPTION_EXPIRED", "SYSTEM", null,
                     organization.getId(), details));
         }
         return due.size();

@@ -1,5 +1,6 @@
 package com.karavany.security;
 
+import com.karavany.testsupport.TestAudit;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.organization.domain.AppUser;
@@ -150,7 +151,7 @@ class SessionGuardTest {
         org.applySubscription(SubscriptionStatus.BLOCKED, null);
         when(repo.findByLoginIgnoreCase("joe.cobb")).thenReturn(Optional.of(user));
 
-        assertThatThrownBy(() -> new AuthService(repo, hasher, audit).login("joe.cobb", "caravan-42"))
+        assertThatThrownBy(() -> new AuthService(repo, hasher, TestAudit.log(audit)).login("joe.cobb", "caravan-42"))
                 .isInstanceOf(AccessDeniedException.class).hasMessageContaining("заблокирована");
         verify(audit).save(any(AuditEvent.class));
     }

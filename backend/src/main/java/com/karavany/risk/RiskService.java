@@ -1,5 +1,7 @@
 package com.karavany.risk;
 
+import com.karavany.audit.AuxiliaryStore;
+import com.karavany.audit.AuxiliaryWrites;
 import com.karavany.risk.WastelandIntelClient.SegmentThreat;
 import com.karavany.risk.WastelandIntelClient.ThreatReport;
 import com.karavany.route.domain.Route;
@@ -22,10 +24,13 @@ public class RiskService {
 
     private final WastelandIntelClient intelClient;
     private final RiskAssessmentRepository assessmentRepository;
+    private final AuxiliaryWrites auxiliaryWrites;
 
-    public RiskService(WastelandIntelClient intelClient, RiskAssessmentRepository assessmentRepository) {
+    public RiskService(WastelandIntelClient intelClient, RiskAssessmentRepository assessmentRepository,
+                       AuxiliaryWrites auxiliaryWrites) {
         this.intelClient = intelClient;
         this.assessmentRepository = assessmentRepository;
+        this.auxiliaryWrites = auxiliaryWrites;
     }
 
     public RiskResult calculate(Route route, int cargoValueCaps) {
@@ -84,18 +89,28 @@ public class RiskService {
                 threatSum, base, cargoFactor, segments);
     }
 
-    /** Сохраняет снимок оценки риска в MongoDB. */
+    /**
+     * Сохраняет снимок оценки риска в MongoDB после коммита транзакции заявки (SAD, раздел 9: итоги риска хранятся
+     * в самой заявке, снимок — вспомогательные данные). Отказ MongoDB не отменяет расчёт и сохранение итогов в
+     * PostgreSQL, а учитывается в {@link AuxiliaryWrites} (раздел {@code riskSnapshots} в {@code /api/health}).
+     */
     public void saveAssessment(java.util.UUID requestId, RiskResult result) {
-        assessmentRepository.save(new RiskAssessment(requestId, result, Instant.now()));
+        RiskAssessment snapshot = new RiskAssessment(requestId, result, Instant.now());
+        auxiliaryWrites.afterCommit(AuxiliaryStore.RISK_SNAPSHOTS, "снимок риска заявки " + requestId,
+                () -> assessmentRepository.save(snapshot));
     }
 
     public Optional<RiskAssessment> latestAssessment(java.util.UUID requestId) {
         return assessmentRepository.findFirstByRequestIdOrderByComputedAtDesc(requestId);
     }
 
-    /** Удаляет все снимки оценки риска по заявке. */
+    /**
+     * Удаляет все снимки оценки риска по заявке — после коммита транзакции, сбросившей итоги риска в заявке. Отказ
+     * MongoDB учитывается как деградация {@code riskSnapshots} и сброс риска в PostgreSQL не отменяет.
+     */
     public void deleteAssessments(java.util.UUID requestId) {
-        assessmentRepository.deleteByRequestId(requestId);
+        auxiliaryWrites.afterCommit(AuxiliaryStore.RISK_SNAPSHOTS, "удаление снимков риска заявки " + requestId,
+                () -> assessmentRepository.deleteByRequestId(requestId));
     }
 
     private int cargoFactor(int caps) {

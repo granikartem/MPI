@@ -1,5 +1,6 @@
 package com.karavany.organization;
 
+import com.karavany.testsupport.TestAudit;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.organization.domain.AppUser;
@@ -58,7 +59,7 @@ class UserServiceTest {
         organizations = mock(OrganizationRepository.class);
         audit = mock(AuditEventRepository.class);
         hasher = new PasswordHasher();
-        service = new UserService(users, organizations, hasher, audit);
+        service = new UserService(users, organizations, hasher, TestAudit.log(audit));
 
         org = TestData.organization(ORG_ID, "Crimson Caravan");
         dispatcher = TestData.principal(Role.DISPATCHER, ORG_ID);

@@ -1,5 +1,6 @@
 package com.karavany.request.service;
 
+import com.karavany.testsupport.TestAudit;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.audit.RequestAudit;
@@ -205,7 +206,7 @@ class RequestServicesTest {
     private final AuditEventRepository auditEvents = mock(AuditEventRepository.class);
     private final RequestReadinessGuard readiness = mock(RequestReadinessGuard.class);
     private final RequestStatusService statusService =
-            new RequestStatusService(statusRequests, history, auditEvents, readiness);
+            new RequestStatusService(statusRequests, history, TestAudit.log(auditEvents), readiness);
 
     @Test
     @DisplayName("FUNC-54 / UC-2 / FR-3 — допустимый переход сохраняет заявку, историю и аудит")
@@ -400,7 +401,7 @@ class RequestServicesTest {
         var events = mock(AuditEventRepository.class);
         CaravanRequest request = draft();
 
-        new RequestAudit(events).record("TEST", request, dispatcher, java.util.Map.of("k", "v"));
+        new RequestAudit(TestAudit.log(events)).record("TEST", request, dispatcher, java.util.Map.of("k", "v"));
 
         ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
         verify(events).save(captor.capture());
