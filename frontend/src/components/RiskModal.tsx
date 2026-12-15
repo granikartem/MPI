@@ -45,27 +45,27 @@ export default function RiskModal({ request, mayEdit, onClose, onUpdated }: Prop
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay" data-testid="risk-modal-overlay" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Как получен risk_score" data-testid="risk-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>Как получен risk_score</h3>
-          <button className="link" onClick={onClose}>✕</button>
+          <button className="link" aria-label="Закрыть" data-testid="risk-modal-close" onClick={onClose}>✕</button>
         </div>
-        <div className="muted small">
+        <div className="muted small" data-testid="risk-modal-route">
           {request.origin} → {request.destination} · {request.routeName}
         </div>
 
         {loading ? (
-          <div className="muted">Загрузка...</div>
+          <div className="muted" data-testid="risk-modal-loading">Загрузка...</div>
         ) : !risk ? (
-          <div className="muted">Оценка ещё не рассчитана.</div>
+          <div className="muted" data-testid="risk-modal-empty">Оценка ещё не рассчитана.</div>
         ) : (
           <>
-            <div className="muted small modal-asof">
+            <div className="muted small modal-asof" data-testid="risk-modal-as-of">
               Источник: Wasteland Intel, данные на {risk.asOf ?? '—'}
             </div>
 
-            <table className="inner">
+            <table className="inner" data-testid="risk-modal-segments">
               <thead>
                 <tr>
                   <th>Участок</th>
@@ -74,11 +74,11 @@ export default function RiskModal({ request, mayEdit, onClose, onUpdated }: Prop
                 </tr>
               </thead>
               <tbody>
-                {risk.segments.map((s) => (
-                  <tr key={s.segment}>
+                {risk.segments.map((s, i) => (
+                  <tr key={s.segment} data-testid={`risk-modal-segment-${i}`}>
                     <td>{s.segment}</td>
-                    <td>{s.threats.join(', ') || '—'}</td>
-                    <td>{s.threatLevel}</td>
+                    <td data-testid={`risk-modal-segment-${i}-threats`}>{s.threats.join(', ') || '—'}</td>
+                    <td data-testid={`risk-modal-segment-${i}-level`}>{s.threatLevel}</td>
                   </tr>
                 ))}
               </tbody>
@@ -87,27 +87,27 @@ export default function RiskModal({ request, mayEdit, onClose, onUpdated }: Prop
             <div className="derivation">
               <div className="step">
                 <span>Сумма уровней угроз</span>
-                <b>{risk.threatSum}</b>
+                <b data-testid="risk-modal-threat-sum">{risk.threatSum}</b>
               </div>
               <div className="step">
                 <span>База = сумма × 6 (макс. 100)</span>
-                <b>{risk.base}</b>
+                <b data-testid="risk-modal-base">{risk.base}</b>
               </div>
               <div className="step">
                 <span>Ценность груза {request.cargoValueCaps} крышек ({cargoTier(request.cargoValueCaps)})</span>
-                <b>+{risk.cargoFactor}</b>
+                <b data-testid="risk-modal-cargo-factor">+{risk.cargoFactor}</b>
               </div>
               <div className="step total">
                 <span>Итог = min(100, база + коэф. груза)</span>
-                <b>{risk.score ?? '—'}</b>
+                <b data-testid="risk-modal-score">{risk.score ?? '—'}</b>
               </div>
             </div>
 
-            <div className="rec modal-rec">{risk.recommendation}</div>
-            <div className="muted small">{statusNote(risk.status)}</div>
+            <div className="rec modal-rec" data-testid="risk-modal-recommendation">{risk.recommendation}</div>
+            <div className="muted small" data-testid="risk-modal-status-note">{statusNote(risk.status)}</div>
 
             {mayEdit && <div className="modal-actions">
-              <button className="danger" onClick={onDelete} disabled={deleting}>
+              <button className="danger" data-testid="risk-modal-delete" onClick={onDelete} disabled={deleting}>
                 {deleting ? 'Удаление...' : 'Удалить оценку'}
               </button>
               <span className="muted small">

@@ -21,11 +21,11 @@ export default function IncidentNotices({ onOpenTrip }: { onOpenTrip: (id: strin
   }, [])
 
   if (!notices.length) return null
-  return <section className="card">
+  return <section className="card" data-testid="incidents">
     <h3>Последние сообщения об инцидентах</h3>
-    <ul aria-live="polite">{notices.map((notice) => (
-      <li key={notice.eventId}>
-        <button type="button" className="link" onClick={() => onOpenTrip(notice.requestId)}>
+    <ul aria-live="polite" data-testid="incidents-list">{notices.map((notice) => (
+      <li key={notice.eventId} data-testid={`incidents-item-${notice.eventId}`}>
+        <button type="button" className="link" data-testid={`incidents-open-${notice.eventId}`} onClick={() => onOpenTrip(notice.requestId)}>
           {severityLabels[notice.severity]} · {notice.description}
         </button>
         {' · '}{new Date(notice.occurredAt).toLocaleString('ru-RU')}

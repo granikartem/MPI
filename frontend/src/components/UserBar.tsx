@@ -13,14 +13,14 @@ export default function UserBar({ user, onSignedOut }: { user: CurrentUser; onSi
   }
 
   return (
-    <span className="user-bar">
-      <span className="muted small">
+    <span className="user-bar" data-testid="user-bar">
+      <span className="muted small" data-testid="user-bar-name">
         {user.fullName} · {user.roleLabel}
       </span>
-      <button className="link" onClick={() => navigate('/profile')}>
+      <button className="link" data-testid="user-bar-profile" onClick={() => navigate('/profile')}>
         {user.mustChangePassword ? 'профиль — смените пароль' : 'профиль'}
       </button>
-      <button className="link" onClick={signOut}>
+      <button className="link" data-testid="user-bar-logout" onClick={signOut}>
         выход
       </button>
     </span>

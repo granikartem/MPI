@@ -98,39 +98,39 @@ export default function RequestRegistry({ organizationId, role, reloadToken, onO
 
   return (
     <>
-      <div className="card">
+      <div className="card" data-testid="registry">
         <div className="registry-head">
           <h2>Реестр рейсов</h2>
           <div className="registry-meta">
             {registry && (
-              <span className="muted small">
+              <span className="muted small" data-testid="registry-meta">
                 данные на {formatMoment(registry.generatedAt)} · показано {registry.shown} ·
                 {' '}в срезе {registry.summary.scopeTotal}
                 {registry.truncated && ` · выборка усечена до ${registry.limit}`}
               </span>
             )}
-            {loading && <span className="muted small">обновление...</span>}
-            <button className="link" disabled={loading} onClick={load}>
+            {loading && <span className="muted small" data-testid="registry-loading-indicator">обновление...</span>}
+            <button className="link" data-testid="registry-reload" disabled={loading} onClick={load}>
               Обновить
             </button>
           </div>
         </div>
 
         {error !== null ? (
-          <div className="registry-state">
-            <div className="error">{error}</div>
+          <div className="registry-state" data-testid="registry-error-state">
+            <div className="error" role="alert" data-testid="registry-error">{error}</div>
             <div className="muted small">
               Частичные данные не показываются — повторите загрузку реестра.
             </div>
             <div className="registry-state-actions">
-              <button disabled={loading} onClick={load}>Повторить</button>
-              <button disabled={loading} onClick={resetAll}>Сбросить отбор и срез</button>
+              <button data-testid="registry-retry" disabled={loading} onClick={load}>Повторить</button>
+              <button data-testid="registry-reset-all" disabled={loading} onClick={resetAll}>Сбросить отбор и срез</button>
             </div>
           </div>
         ) : registry === null || summary === null ? (
-          <div className="muted">Загрузка реестра рейсов...</div>
+          <div className="muted" data-testid="registry-loading">Загрузка реестра рейсов...</div>
         ) : organizationEmpty ? (
-          <div className="registry-state">
+          <div className="registry-state" data-testid="registry-empty-organization">
             <div className="muted">В организации ещё нет заявок на перевозку.</div>
             <div className="muted small">
               Создайте первый рейс формой «Новая заявка на перевозку» выше — это прецедент UC-1.
@@ -147,14 +147,14 @@ export default function RequestRegistry({ organizationId, role, reloadToken, onO
               onScope={changeScope}
             />
             {registry.scope === 'COMPLETED' && (
-              <form className="trip-actions" onSubmit={(e) => {
+              <form className="trip-actions" data-testid="registry-archive-search" onSubmit={(e) => {
                 e.preventDefault()
                 changeQuery({ query: search.trim() || undefined })
               }}>
-                <label>Поиск по архиву <input type="search" maxLength={200} value={search}
+                <label>Поиск по архиву <input type="search" data-testid="registry-archive-query" maxLength={200} value={search}
                   placeholder="Маршрут, пункт, груз или идентификатор"
                   onChange={(e) => setSearch(e.target.value)} /></label>
-                <button type="submit" disabled={loading}>Найти</button>
+                <button type="submit" data-testid="registry-archive-submit" disabled={loading}>Найти</button>
               </form>
             )}
             <RegistryFilters
@@ -166,15 +166,15 @@ export default function RequestRegistry({ organizationId, role, reloadToken, onO
             />
             {registry.rows.length === 0 && (
               appliedFiltered ? (
-                <div className="registry-state">
+                <div className="registry-state" data-testid="registry-empty-filtered">
                   <div className="muted">
                     Под выбранные фильтры не подошёл ни один рейс среза «{registry.scopeLabel}».
                   </div>
                   <div className="muted small">Сводка по срезу выше сохраняется без изменений.</div>
-                  <button onClick={resetFilters}>Сбросить фильтры</button>
+                  <button data-testid="registry-empty-reset-filters" onClick={resetFilters}>Сбросить фильтры</button>
                 </div>
               ) : (
-                <div className="registry-state">
+                <div className="registry-state" data-testid="registry-empty-scope">
                   <div className="muted">В срезе «{registry.scopeLabel}» пока нет рейсов.</div>
                   <div className="muted small">
                     Рейсы попадают сюда по мере изменения статуса — это прецедент UC-2.

@@ -42,41 +42,41 @@ export default function Profile({ user, onSignedOut, onUpdated }: {
   }
 
   return (
-    <div className="app">
+    <div className="app" data-testid="profile-page">
       <header>
         <div className="header-top">
           <h1>CARAVAN // PROFILE</h1>
           <div className="header-actions">
-            <button className="link" onClick={() => navigate('/requests')}>← к рейсам</button>
+            <button className="link" data-testid="profile-nav-requests" onClick={() => navigate('/requests')}>← к рейсам</button>
             <UserBar user={user} onSignedOut={onSignedOut} />
           </div>
         </div>
       </header>
       <main>
-        <form className="card" onSubmit={submit}>
+        <form className="card" data-testid="profile-form" onSubmit={submit}>
           <h2>Мои учётные данные</h2>
-          <p className="muted small">{user.fullName} · {user.roleLabel} · логин {user.login}</p>
+          <p className="muted small" data-testid="profile-identity">{user.fullName} · {user.roleLabel} · логин {user.login}</p>
           {user.mustChangePassword && (
-            <p role="status">Пароль выдал администратор — задайте собственный.</p>
+            <p role="status" data-testid="profile-must-change">Пароль выдал администратор — задайте собственный.</p>
           )}
           <label>Текущий пароль
-            <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)}
+            <input type="password" data-testid="profile-current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)}
                    required autoComplete="current-password" />
           </label>
           <label>Новый логин (необязательно)
-            <input value={newLogin} onChange={(e) => setNewLogin(e.target.value)} autoComplete="off" />
+            <input data-testid="profile-new-login" value={newLogin} onChange={(e) => setNewLogin(e.target.value)} autoComplete="off" />
           </label>
           <label>Новый пароль (необязательно)
-            <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
+            <input type="password" data-testid="profile-new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
                    autoComplete="new-password" />
           </label>
           <label>Повтор нового пароля
-            <input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)}
+            <input type="password" data-testid="profile-repeat-password" value={repeat} onChange={(e) => setRepeat(e.target.value)}
                    autoComplete="new-password" />
           </label>
-          {error && <p className="error" role="alert">{error}</p>}
-          {done && <p role="status">{done}</p>}
-          <button type="submit" disabled={busy}>{busy ? 'Сохраняем…' : 'Сохранить'}</button>
+          {error && <p className="error" role="alert" data-testid="profile-error">{error}</p>}
+          {done && <p role="status" data-testid="profile-success">{done}</p>}
+          <button type="submit" data-testid="profile-submit" disabled={busy}>{busy ? 'Сохраняем…' : 'Сохранить'}</button>
         </form>
       </main>
     </div>

@@ -44,43 +44,43 @@ export default function FinanceSection({ id }: { id: string }) {
   const currencies = Array.from(new Set([...(finance?.tollCurrencies ?? []),
     ...(feeCurrency.trim().toUpperCase() !== 'CAPS' && feeCurrency.trim() !== '' ? [feeCurrency.trim().toUpperCase()] : [])]))
 
-  return <section className="trip-section">
+  return <section className="trip-section" data-testid="finance">
     <h3>Финансовый отчёт</h3>
     {finance?.report && <>
-      <div className="registry-table"><table className="inner">
+      <div className="registry-table"><table className="inner" data-testid="finance-report-table">
         <thead><tr><th>Статья</th><th>Исходная сумма</th><th>Курс</th><th>В крышках</th></tr></thead>
-        <tbody>{finance.report.entries.map((entry, index) => <tr key={index}>
+        <tbody>{finance.report.entries.map((entry, index) => <tr key={index} data-testid={`finance-entry-${index}`}>
           <td>{entry.label}</td><td>{entry.amount} {entry.currency}</td><td>{entry.rate ?? '—'}</td><td>{entry.caps ?? '—'}</td>
         </tr>)}</tbody>
       </table></div>
-      <p>Итог по рейсу · {finance.report.totalCaps} крышек · сформирован {finance.report.generatedAt}</p>
-      <a href={holotapeUrl(id)} download>Скачать отчёт (.holo)</a>
+      <p data-testid="finance-total">Итог по рейсу · {finance.report.totalCaps} крышек · сформирован {finance.report.generatedAt}</p>
+      <a href={holotapeUrl(id)} data-testid="finance-download" download>Скачать отчёт (.holo)</a>
     </>}
     {finance && finance.missing.length > 0 && <>
-      <p>{finance.report ? 'Для пересчёта' : 'Отчёт ещё не сформирован. Для расчёта'} не хватает данных:</p>
-      <ul>{finance.missing.map((item) => <li key={item}>{item}</li>)}</ul>
+      <p data-testid="finance-missing-title">{finance.report ? 'Для пересчёта' : 'Отчёт ещё не сформирован. Для расчёта'} не хватает данных:</p>
+      <ul data-testid="finance-missing">{finance.missing.map((item, index) => <li key={item} data-testid={`finance-missing-${index}`}>{item}</li>)}</ul>
     </>}
-    {finance && finance.tolls.length > 0 && <ul>{finance.tolls.map((toll) => <li key={toll.code}>{toll.name} · {
+    {finance && finance.tolls.length > 0 && <ul data-testid="finance-tolls">{finance.tolls.map((toll) => <li key={toll.code} data-testid={`finance-toll-${toll.code}`}>{toll.name} · {
       toll.amount == null ? 'ожидает подтверждения' : `${toll.amount} ${toll.currency}`
     }</li>)}</ul>}
-    {finance && <form onSubmit={(e) => build(e, !!finance.report)}>
+    {finance && <form data-testid="finance-form" onSubmit={(e) => build(e, !!finance.report)}>
       <label>Стоимость перевозки
-        <input type="number" min={0} step="0.01" value={feeAmount} onChange={(e) => setFeeAmount(e.target.value)} />
+        <input type="number" data-testid="finance-fee-amount" min={0} step="0.01" value={feeAmount} onChange={(e) => setFeeAmount(e.target.value)} />
       </label>
       <label>Валюта
-        <input value={feeCurrency} maxLength={8} onChange={(e) => setFeeCurrency(e.target.value)} />
+        <input data-testid="finance-fee-currency" value={feeCurrency} maxLength={8} onChange={(e) => setFeeCurrency(e.target.value)} />
       </label>
       {finance.supplyKinds.map((kind) => <label key={kind}>Цена за единицу: {SUPPLY_LABELS[kind] ?? kind}, кр.
-        <input type="number" min={0} step="0.01" value={prices[kind] ?? ''}
+        <input type="number" data-testid={`finance-price-${kind}`} min={0} step="0.01" value={prices[kind] ?? ''}
                onChange={(e) => setPrices({ ...prices, [kind]: e.target.value })} />
       </label>)}
       {currencies.filter((c) => c !== 'CAPS').map((currency) => <label key={currency}>Курс {currency} → крышки
-        <input type="number" min={0} step="0.0001" value={rates[currency] ?? ''}
+        <input type="number" data-testid={`finance-rate-${currency}`} min={0} step="0.0001" value={rates[currency] ?? ''}
                onChange={(e) => setRates({ ...rates, [currency]: e.target.value })} />
       </label>)}
-      <button type="submit" disabled={busy}>{finance.report ? 'Пересчитать и заменить отчёт' : 'Сформировать отчёт'}</button>
+      <button type="submit" data-testid="finance-submit" disabled={busy}>{finance.report ? 'Пересчитать и заменить отчёт' : 'Сформировать отчёт'}</button>
     </form>}
-    <button type="button" disabled={busy} onClick={load}>{finance ? 'Обновить данные' : 'Проверить данные отчёта'}</button>
-    {error && <p className="error" role="alert">{error}</p>}
+    <button type="button" data-testid="finance-load" disabled={busy} onClick={load}>{finance ? 'Обновить данные' : 'Проверить данные отчёта'}</button>
+    {error && <p className="error" role="alert" data-testid="finance-error">{error}</p>}
   </section>
 }

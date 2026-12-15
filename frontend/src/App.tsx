@@ -24,7 +24,7 @@ export default function App() {
   }, [])
 
   if (!checked) {
-    return <div className="app loading">Проверяем сессию…</div>
+    return <div className="app loading" data-testid="app-loading">Проверяем сессию…</div>
   }
 
   if (!user) {

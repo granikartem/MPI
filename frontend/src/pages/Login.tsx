@@ -25,7 +25,7 @@ export default function Login({ onSuccess }: { onSuccess: (user: CurrentUser) =>
   }
 
   return (
-    <div className="app login-page">
+    <div className="app login-page" data-testid="login-page">
       <header>
         <div className="header-top">
           <h1>CARAVAN // DISPATCH TERMINAL</h1>
@@ -34,12 +34,13 @@ export default function Login({ onSuccess }: { onSuccess: (user: CurrentUser) =>
       </header>
 
       <main>
-        <form className="card login-card" onSubmit={submit}>
+        <form className="card login-card" data-testid="login-form" onSubmit={submit}>
           <h2>Вход в систему</h2>
 
           <label>
             Логин
             <input
+              data-testid="login-username"
               value={login}
               onChange={(e) => setLogin(e.target.value)}
               autoFocus
@@ -51,6 +52,7 @@ export default function Login({ onSuccess }: { onSuccess: (user: CurrentUser) =>
           <label>
             Пароль
             <input
+              data-testid="login-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -59,13 +61,13 @@ export default function Login({ onSuccess }: { onSuccess: (user: CurrentUser) =>
             />
           </label>
 
-          {error && <div className="error">{error}</div>}
+          {error && <div className="error" data-testid="login-error" role="alert">{error}</div>}
 
-          <button type="submit" disabled={busy || !login.trim() || !password}>
+          <button type="submit" data-testid="login-submit" disabled={busy || !login.trim() || !password}>
             {busy ? 'Проверяем…' : 'Войти'}
           </button>
 
-          <p className="muted small">
+          <p className="muted small" data-testid="login-hint">
             Учётную запись выдаёт администратор организации. Забыли пароль — обратитесь к нему же.
           </p>
         </form>

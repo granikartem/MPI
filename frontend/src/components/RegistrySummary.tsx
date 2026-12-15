@@ -65,8 +65,10 @@ export default function RegistrySummary({ summary, scope, scopeLabel, disabled, 
 
   return (
     <>
-      <div className="scope-tabs">
+      <div className="scope-tabs" data-testid="registry-scope-tabs">
         <button
+          data-testid="registry-scope-active"
+          aria-pressed={scope === 'ACTIVE'}
           className={scope === 'ACTIVE' ? 'active' : ''}
           disabled={disabled === true}
           onClick={() => onScope('ACTIVE')}
@@ -74,6 +76,8 @@ export default function RegistrySummary({ summary, scope, scopeLabel, disabled, 
           Активные ({summary.active})
         </button>
         {showArchive && <button
+          data-testid="registry-scope-completed"
+          aria-pressed={scope === 'COMPLETED'}
           className={scope === 'COMPLETED' ? 'active' : ''}
           disabled={disabled === true}
           onClick={() => onScope('COMPLETED')}
@@ -82,10 +86,10 @@ export default function RegistrySummary({ summary, scope, scopeLabel, disabled, 
         </button>}
       </div>
 
-      <div className="summary-tiles">
+      <div className="summary-tiles" data-testid="registry-summary">
         <div className="summary-tile">
           <div className="tile-head">Срез «{scopeLabel}»</div>
-          <div className="tile-value">{summary.scopeTotal}</div>
+          <div className="tile-value" data-testid="registry-summary-scope-total">{summary.scopeTotal}</div>
           <div className="muted small">рейсов в срезе</div>
         </div>
 
@@ -95,6 +99,7 @@ export default function RegistrySummary({ summary, scope, scopeLabel, disabled, 
             {statuses.map((s) => (
               <span
                 key={s}
+                data-testid={`registry-summary-status-${s}`}
                 className="summary-mark"
                 style={{ borderColor: statusColor(s), color: statusColor(s) }}
               >
@@ -110,6 +115,7 @@ export default function RegistrySummary({ summary, scope, scopeLabel, disabled, 
             {RISK_LEVEL_ORDER.map((level) => (
               <span
                 key={level}
+                data-testid={`registry-summary-risk-${level}`}
                 className="summary-mark"
                 style={{ borderColor: riskLevelColor(level), color: riskLevelColor(level) }}
               >
@@ -121,10 +127,10 @@ export default function RegistrySummary({ summary, scope, scopeLabel, disabled, 
 
         <div className="summary-tile">
           <div className="tile-head">Требуют внимания</div>
-          <div className="tile-value">{summary.attentionTotal}</div>
+          <div className="tile-value" data-testid="registry-summary-attention-total">{summary.attentionTotal}</div>
           <div className="tile-marks">
             {ATTENTION_ORDER.map((code) => (
-              <span key={code} className="summary-mark attention">
+              <span key={code} className="summary-mark attention" data-testid={`registry-summary-attention-${code}`}>
                 {ATTENTION_LABELS[code] ?? code} · {summary.byAttention[code] ?? 0}
               </span>
             ))}

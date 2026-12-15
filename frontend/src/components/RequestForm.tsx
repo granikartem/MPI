@@ -39,25 +39,25 @@ export default function RequestForm({ organizationId, routes, checkpoints, onCre
   }
 
   return (
-    <form className="card" onSubmit={submit}>
+    <form className="card" data-testid="request-form" onSubmit={submit}>
       <h2>Новая заявка на перевозку</h2>
       <label>
         Дата отправки
-        <input type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} required />
+        <input type="date" data-testid="request-form-departure-date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} required />
       </label>
-      <RouteFields value={route} onChange={setRoute} routes={routes} points={checkpoints} />
-      <p className="muted small">Путь заявки · {origin || '—'} → {destination || '—'}</p>
+      <RouteFields value={route} onChange={setRoute} routes={routes} points={checkpoints} testIdPrefix="request-form-route" />
+      <p className="muted small" data-testid="request-form-path">Путь заявки · {origin || '—'} → {destination || '—'}</p>
       <label>
         Описание груза
-        <input maxLength={2000} value={cargoDescription} onChange={(e) => setCargoDescription(e.target.value)} />
+        <input maxLength={2000} data-testid="request-form-cargo-description" value={cargoDescription} onChange={(e) => setCargoDescription(e.target.value)} />
       </label>
       <label>
         Ценность груза (крышек)
-        <input type="number" min={0} max={2147483647} step={1} required value={cargoValueCaps}
+        <input type="number" data-testid="request-form-cargo-value" min={0} max={2147483647} step={1} required value={cargoValueCaps}
           onChange={(e) => setCargoValueCaps(e.target.value)} />
       </label>
-      {error && <div role="alert" className="error">{error}</div>}
-      <button type="submit" disabled={busy || !origin || !destination}>{busy ? 'Создание…' : 'Создать заявку'}</button>
+      {error && <div role="alert" className="error" data-testid="request-form-error">{error}</div>}
+      <button type="submit" data-testid="request-form-submit" disabled={busy || !origin || !destination}>{busy ? 'Создание…' : 'Создать заявку'}</button>
     </form>
   )
 }

@@ -47,24 +47,24 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
   const org = organizations.find((o) => o.id === orgId) ?? null
 
   return (
-    <div className="app">
+    <div className="app" data-testid="console-page">
       <header>
         <div className="header-top">
           <h1>CARAVAN // DISPATCH TERMINAL</h1>
           <div className="header-actions">
             {superuser && (
-              <button className="link" onClick={() => navigate('/organizations')}>консоль организаций</button>
+              <button className="link" data-testid="console-nav-organizations" onClick={() => navigate('/organizations')}>консоль организаций</button>
             )}
             {(superuser ? !!orgId : user.role === 'DISPATCHER') && (
-              <button className="link" onClick={() => navigate(superuser ? `/users?org=${orgId}` : '/users')}>
+              <button className="link" data-testid="console-nav-users" onClick={() => navigate(superuser ? `/users?org=${orgId}` : '/users')}>
                 пользователи
               </button>
             )}
-            <button className="link" onClick={() => navigate('/')}>← на главную</button>
+            <button className="link" data-testid="console-nav-home" onClick={() => navigate('/')}>← на главную</button>
             <UserBar user={user} onSignedOut={onSignedOut} />
           </div>
         </div>
-        <div className="health">
+        <div className="health" data-testid="console-health">
           {health ? (
             <>
               <span className={`dot ${health.status === 'ok' ? 'ok' : 'bad'}`} />
@@ -84,7 +84,7 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
         ) : superuser ? (
           <OrgPicker organizations={organizations} />
         ) : (
-          <div className="card">
+          <div className="card" data-testid="console-no-organization">
             <h2>Организация не назначена</h2>
             <p className="muted small">
               У учётной записи нет организации — обратитесь к администратору (FR-24).
@@ -98,16 +98,16 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
 
 function OrgPicker({ organizations }: { organizations: Organization[] }) {
   return (
-    <div className="card">
+    <div className="card" data-testid="console-org-picker">
       <h2>Организации</h2>
       <p className="muted small">Выберите организацию, чтобы работать с её рейсами.</p>
       {organizations.length === 0 ? (
-        <div className="muted">
+        <div className="muted" data-testid="console-org-picker-empty">
           Организаций пока нет. Создайте в{' '}
-          <button className="link" onClick={() => navigate('/organizations')}>консоли организаций</button>.
+          <button className="link" data-testid="console-org-picker-create" onClick={() => navigate('/organizations')}>консоли организаций</button>.
         </div>
       ) : (
-        <table>
+        <table data-testid="console-org-picker-table">
           <thead>
             <tr>
               <th>Организация</th>
@@ -119,13 +119,13 @@ function OrgPicker({ organizations }: { organizations: Organization[] }) {
           </thead>
           <tbody>
             {organizations.map((o) => (
-              <tr key={o.id}>
-                <td>{o.name}</td>
-                <td>{o.subscriptionTier}</td>
-                <td>{o.userCount}</td>
-                <td>{o.status}</td>
+              <tr key={o.id} data-testid={`console-org-row-${o.id}`}>
+                <td data-testid={`console-org-name-${o.id}`}>{o.name}</td>
+                <td data-testid={`console-org-tier-${o.id}`}>{o.subscriptionTier}</td>
+                <td data-testid={`console-org-users-${o.id}`}>{o.userCount}</td>
+                <td data-testid={`console-org-status-${o.id}`}>{o.status}</td>
                 <td>
-                  <button onClick={() => navigate(`/requests?org=${o.id}`)}>Рейсы →</button>
+                  <button data-testid={`console-org-open-${o.id}`} onClick={() => navigate(`/requests?org=${o.id}`)}>Рейсы →</button>
                 </td>
               </tr>
             ))}
@@ -165,20 +165,20 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
 
   return (
     <>
-      <div className="card org-banner">
+      <div className="card org-banner" data-testid="console-org-banner">
         {superuser && (
-          <button className="link" onClick={() => navigate('/requests')}>← все организации</button>
+          <button className="link" data-testid="console-nav-all-organizations" onClick={() => navigate('/requests')}>← все организации</button>
         )}
-        <h2>Рейсы · {org?.name ?? 'организация'}</h2>
+        <h2 data-testid="console-org-title">Рейсы · {org?.name ?? 'организация'}</h2>
         {org && <span className="muted small">{org.subscriptionTier} · tenant {org.tenantKey}</span>}
       </div>
-      {dispatcher && <section className="card">
-        <button type="button" className="link" aria-expanded={staffOpen} onClick={() => {
+      {dispatcher && <section className="card" data-testid="console-staff">
+        <button type="button" className="link" data-testid="console-staff-toggle" aria-expanded={staffOpen} onClick={() => {
           if (!staffOpen) loadStaff()
           setStaffOpen(!staffOpen)
         }}>Сотрудники организации</button>
-        {staffOpen && (staffError ? <p className="error" role="alert">{staffError} <button type="button" onClick={loadStaff}>Повторить</button></p>
-          : staff ? <StaffDirectory staff={staff} onReload={loadStaff} /> : <p className="muted small">Загрузка…</p>)}
+        {staffOpen && (staffError ? <p className="error" role="alert" data-testid="console-staff-error">{staffError} <button type="button" data-testid="console-staff-retry" onClick={loadStaff}>Повторить</button></p>
+          : staff ? <StaffDirectory staff={staff} onReload={loadStaff} testIdPrefix="console-staff" /> : <p className="muted small" data-testid="console-staff-loading">Загрузка…</p>)}
       </section>}
       {dispatcher && <IncidentNotices onOpenTrip={setDetailId} />}
       {(dispatcher || superuser) && checkpoints.length > 0 && (
@@ -190,19 +190,19 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
         />
       )}
       {user.role === 'CARAVAN_MASTER' && queue.entries.length > 0 && (
-        <div className="card" role="status">
+        <div className="card" role="status" data-testid="console-delivery-queue">
           Очередь доставки
           {queue.entries.map((entry) => (
-            <button type="button" className="link" key={entry.requestId} onClick={() => setDetailId(entry.requestId)}>
+            <button type="button" className="link" key={entry.requestId} data-testid={`console-delivery-queue-item-${entry.requestId}`} onClick={() => setDetailId(entry.requestId)}>
               {entry.data.sealCode} · {entry.error ? 'требует внимания' : 'ожидает отправки'}
             </button>
           ))}
         </div>
       )}
-      {fieldQueue.entries.length > 0 && <div className="card" role="status">
+      {fieldQueue.entries.length > 0 && <div className="card" role="status" data-testid="console-field-queue">
         Очередь полевых событий
         {fieldQueue.entries.map((entry) => (
-          <button type="button" className="link" key={entry.input.eventId} onClick={() => setDetailId(entry.requestId)}>
+          <button type="button" className="link" key={entry.input.eventId} data-testid={`console-field-queue-item-${entry.input.eventId}`} onClick={() => setDetailId(entry.requestId)}>
             {kindLabels[entry.input.kind]} · {entry.error ? 'требует внимания' : 'ожидает отправки'}
           </button>
         ))}

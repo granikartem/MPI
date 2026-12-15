@@ -75,25 +75,25 @@ export default function StatusModal({ request, role, onClose, onUpdated }: Props
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay" data-testid="status-modal-overlay" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Статус рейса" data-testid="status-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>Статус рейса</h3>
-          <button className="link" onClick={onClose}>✕</button>
+          <button className="link" aria-label="Закрыть" data-testid="status-modal-close" onClick={onClose}>✕</button>
         </div>
-        <div className="muted small">
+        <div className="muted small" data-testid="status-modal-route">
           {request.origin} → {request.destination} · {request.routeName ?? 'маршрут не задан'}
         </div>
 
         <div className="status-current">
           <span className="muted small">Текущий статус:</span>
-          <StatusBadge status={info?.status ?? request.status} label={info?.statusLabel} />
+          <StatusBadge status={info?.status ?? request.status} label={info?.statusLabel} testId="status-modal-current" />
         </div>
 
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error" role="alert" data-testid="status-modal-error">{error}</div>}
 
         {info?.terminal ? (
-          <div className="muted small">
+          <div className="muted small" data-testid="status-modal-terminal">
             Статус финальный — дальнейшие переходы статусной моделью не предусмотрены.
           </div>
         ) : (
@@ -101,28 +101,30 @@ export default function StatusModal({ request, role, onClose, onUpdated }: Props
             <label>
               Причина перехода
               <textarea
+                data-testid="status-modal-reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Обязательна при фиксации задержки"
               />
             </label>
 
-            <div className="transitions">
+            <div className="transitions" data-testid="status-modal-transitions">
               {(info?.transitions ?? []).map((t) => {
                 const blocked = blockerFor(t)
                 return (
-                  <div className="transition" key={t.to}>
+                  <div className="transition" key={t.to} data-testid={`status-modal-transition-${t.to}`}>
                     <div className="transition-head">
                       <button
+                        data-testid={`status-modal-apply-${t.to}`}
                         disabled={blocked !== null || busy !== null}
                         title={blocked ?? ''}
                         onClick={() => apply(t)}
                       >
                         {busy === t.to ? '...' : t.action}
                       </button>
-                      <StatusBadge status={t.to} label={`→ ${t.toLabel}`} />
+                      <StatusBadge status={t.to} label={`→ ${t.toLabel}`} testId={`status-modal-target-${t.to}`} />
                     </div>
-                    {blocked && <div className="muted small">{blocked}</div>}
+                    {blocked && <div className="muted small" data-testid={`status-modal-blocked-${t.to}`}>{blocked}</div>}
                   </div>
                 )
               })}
@@ -132,7 +134,7 @@ export default function StatusModal({ request, role, onClose, onUpdated }: Props
 
         <div className="derivation">
           <div className="muted small">История изменений статуса (FR-3)</div>
-          <table className="inner">
+          <table className="inner" data-testid="status-modal-history">
             <thead>
               <tr>
                 <th>Когда</th>
@@ -143,7 +145,7 @@ export default function StatusModal({ request, role, onClose, onUpdated }: Props
             </thead>
             <tbody>
               {history.map((h) => (
-                <tr key={h.id}>
+                <tr key={h.id} data-testid={`status-modal-history-row-${h.id}`}>
                   <td className="small">{formatMoment(h.occurredAt)}</td>
                   <td className="small">
                     {h.fromLabel ? `${h.fromLabel} → ` : ''}

@@ -2,6 +2,8 @@ interface Props {
   status: string
   label?: string
   onClick?: () => void
+  /** data-testid бейджа; по умолчанию status-badge. */
+  testId?: string
 }
 
 const COLORS: Record<string, string> = {
@@ -32,13 +34,13 @@ export function statusColor(status: string): string {
   return COLORS[status] ?? '#888'
 }
 
-export default function StatusBadge({ status, label, onClick }: Props) {
+export default function StatusBadge({ status, label, onClick, testId = 'status-badge' }: Props) {
   const color = statusColor(status)
   const text = label ?? statusLabel(status)
 
   if (!onClick) {
     return (
-      <span className="status-badge" style={{ borderColor: color, color }}>
+      <span className="status-badge" data-testid={testId} data-status={status} style={{ borderColor: color, color }}>
         {text}
       </span>
     )
@@ -47,6 +49,8 @@ export default function StatusBadge({ status, label, onClick }: Props) {
   return (
     <button
       className="status-badge"
+      data-testid={testId}
+      data-status={status}
       style={{ borderColor: color, color }}
       onClick={onClick}
       title="Открыть управление статусом и историю переходов"

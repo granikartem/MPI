@@ -84,14 +84,14 @@ export default function RequestList({ organizationId, role, rows, onChanged, onO
     <>
       {error && (
         <div className="card">
-          <div className="error">{error}</div>
+          <div className="error" role="alert" data-testid="registry-list-error">{error}</div>
         </div>
       )}
 
       {rows.length > 0 && (
         <div className="card">
           <div className="registry-table">
-            <table>
+            <table data-testid="registry-table">
               <thead>
                 <tr>
                   <th>Маршрут (id · название)</th>
@@ -108,59 +108,62 @@ export default function RequestList({ organizationId, role, rows, onChanged, onO
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className={r.attention.length > 0 ? 'row-attention' : ''}>
-                    <td>
+                  <tr key={r.id} data-testid={`registry-row-${r.id}`} className={r.attention.length > 0 ? 'row-attention' : ''}>
+                    <td data-testid={`registry-route-${r.id}`}>
                       {r.routeCode && <span className="route-code">{r.routeCode}</span>}
                       {r.routeName ?? '—'}
                     </td>
-                    <td>
+                    <td data-testid={`registry-path-${r.id}`}>
                       {r.origin} → {r.destination}
                     </td>
-                    <td>{r.departureDate}</td>
-                    <td>
+                    <td data-testid={`registry-departure-${r.id}`}>{r.departureDate}</td>
+                    <td data-testid={`registry-cargo-${r.id}`}>
                       {r.cargoDescription || '—'}
-                      <div className="muted small">{r.cargoValueCaps} крышек</div>
+                      <div className="muted small" data-testid={`registry-cargo-value-${r.id}`}>{r.cargoValueCaps} крышек</div>
                     </td>
-                    <td>{formatEta(r.etaHours)}</td>
-                    <td>
+                    <td data-testid={`registry-eta-${r.id}`}>{formatEta(r.etaHours)}</td>
+                    <td data-testid={`registry-risk-${r.id}`}>
                       <RiskBadge
                         score={r.riskScore}
                         status={r.riskStatus}
                         onClick={() => setRiskFor(toRequest(r, organizationId))}
+                        testId={`registry-risk-badge-${r.id}`}
                       />
-                      <div className="muted small">{r.riskLevelLabel}</div>
-                      {r.recommendation && <div className="rec">{r.recommendation}</div>}
+                      <div className="muted small" data-testid={`registry-risk-level-${r.id}`}>{r.riskLevelLabel}</div>
+                      {r.recommendation && <div className="rec" data-testid={`registry-recommendation-${r.id}`}>{r.recommendation}</div>}
                     </td>
-                    <td>
+                    <td data-testid={`registry-status-${r.id}`}>
                       <StatusBadge
                         status={r.status}
                         label={r.statusLabel}
                         onClick={() => setStatusFor(toRequest(r, organizationId))}
+                        testId={`registry-status-badge-${r.id}`}
                       />
                     </td>
-                    <td>
+                    <td data-testid={`registry-attention-${r.id}`}>
                       {r.attention.length === 0 ? (
                         <span className="muted small">—</span>
                       ) : (
                         <div className="attention-marks">
                           {r.attention.map((a) => (
-                            <span key={a.code} className="attention-mark">
+                            <span key={a.code} className="attention-mark" data-testid={`registry-attention-${r.id}-${a.code}`}>
                               {a.label}
                             </span>
                           ))}
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-testid={`registry-last-change-${r.id}`}>
                       <div className="small">{formatMoment(r.lastStatusChangeAt)}</div>
-                      <div className="muted small">{actorOf(r)}</div>
-                      {r.lastStatusReason && <div className="muted small">{r.lastStatusReason}</div>}
+                      <div className="muted small" data-testid={`registry-last-actor-${r.id}`}>{actorOf(r)}</div>
+                      {r.lastStatusReason && <div className="muted small" data-testid={`registry-last-reason-${r.id}`}>{r.lastStatusReason}</div>}
                     </td>
                     <td>
-                      <button type="button" className="link" onClick={() => onOpenTrip(r.id)}>Карточка рейса</button>
+                      <button type="button" className="link" data-testid={`registry-open-${r.id}`} onClick={() => onOpenTrip(r.id)}>Карточка рейса</button>
                       {!r.terminal && (role === 'DISPATCHER' || role === 'SUPERUSER') && (
                       <button
                         className="link"
+                        data-testid={`registry-recalc-${r.id}`}
                         disabled={busy === r.id}
                         onClick={() => recalc(r.id)}
                       >

@@ -94,14 +94,14 @@ export default function TripDetail({
 
     return (
       <>
-        <p>{request.origin} → {request.destination} · <StatusBadge status={request.status} label={request.statusLabel} /></p>
-        <section className="trip-section">
+        <p data-testid="trip-path">{request.origin} → {request.destination} · <StatusBadge status={request.status} label={request.statusLabel} testId="trip-status" /></p>
+        <section className="trip-section" data-testid="trip-route-section">
           <h3>Маршрут и ETA</h3>
-          <p>{request.routeCode} {request.routeName ?? 'Маршрут не выбран'}</p>
+          <p data-testid="trip-route-name">{request.routeCode} {request.routeName ?? 'Маршрут не выбран'}</p>
           {detail.segments.length > 0 && (
-            <div className="registry-table"><table className="inner">
+            <div className="registry-table"><table className="inner" data-testid="trip-segments">
               <thead><tr><th>Участок</th><th>Расстояние</th><th>Время</th></tr></thead>
-              <tbody>{detail.segments.map((s, i) => <tr key={i}>
+              <tbody>{detail.segments.map((s, i) => <tr key={i} data-testid={`trip-segment-${i}`}>
                 <td>{s.fromName} → {s.toName}</td>
                 <td>{formatNumber.format(s.distanceKm)} км</td><td>{formatNumber.format(s.distanceKm / 4)} ч</td>
               </tr>)}</tbody>
@@ -109,47 +109,47 @@ export default function TripDetail({
           )}
           {request.etaHours !== null && (
             <>
-              <p>Прибытие · {arrival ?? '—'} · {formatNumber.format(request.etaHours)} ч в пути</p>
-              <p className="muted small">Расчёт при 4 км/ч. Данных о длительности задержек нет.
+              <p data-testid="trip-eta">Прибытие · {arrival ?? '—'} · {formatNumber.format(request.etaHours)} ч в пути</p>
+              <p className="muted small" data-testid="trip-eta-note">Расчёт при 4 км/ч. Данных о длительности задержек нет.
                 {!request.departureTime && ' Для даты без времени принято отправление в 00:00.'}</p>
             </>
           )}
-          {dispatcher && inPreparation && route === null && <button type="button" disabled={!checkpoints.length}
+          {dispatcher && inPreparation && route === null && <button type="button" data-testid="trip-route-edit" disabled={!checkpoints.length}
             onClick={() => setRoute(routeDraft(routes, checkpoints, detail))}>Изменить маршрут</button>}
-          {route && <form onSubmit={(e) => save(e, () => updateRoute(id, selectedRoute(route)), () => setRoute(null))}>
-            <RouteFields value={route} onChange={setRoute} routes={routes} points={checkpoints} />
+          {route && <form data-testid="trip-route-form" onSubmit={(e) => save(e, () => updateRoute(id, selectedRoute(route)), () => setRoute(null))}>
+            <RouteFields value={route} onChange={setRoute} routes={routes} points={checkpoints} testIdPrefix="trip-route" />
             <div className="trip-actions">
-              <button type="submit" disabled={busy}>Сохранить маршрут</button>
-              <button type="button" className="link" disabled={busy}
+              <button type="submit" data-testid="trip-route-save" disabled={busy}>Сохранить маршрут</button>
+              <button type="button" className="link" data-testid="trip-route-cancel" disabled={busy}
                 onClick={() => { setRoute(null); setSaveError(null) }}>Отмена</button>
             </div>
           </form>}
         </section>
 
-        <section className="trip-section">
+        <section className="trip-section" data-testid="trip-cargo-section">
           <h3>Ценность груза и рекомендация</h3>
-          <p>{request.cargoDescription && `${request.cargoDescription} · `}{formatNumber.format(request.cargoValueCaps)} крышек</p>
-          {dispatcher && inPreparation && cargoValue === null && <button type="button"
+          <p data-testid="trip-cargo">{request.cargoDescription && `${request.cargoDescription} · `}{formatNumber.format(request.cargoValueCaps)} крышек</p>
+          {dispatcher && inPreparation && cargoValue === null && <button type="button" data-testid="trip-cargo-edit"
             onClick={() => setCargoValue(String(request.cargoValueCaps))}>Изменить ценность</button>}
-          {cargoValue !== null && <form onSubmit={(e) => save(e,
+          {cargoValue !== null && <form data-testid="trip-cargo-form" onSubmit={(e) => save(e,
             () => updateCargoValue(id, Number(cargoValue)), () => setCargoValue(null))}>
-            <label>Ценность груза (крышек) <input type="number" step={1} min={0} max={2147483647}
+            <label>Ценность груза (крышек) <input type="number" data-testid="trip-cargo-value" step={1} min={0} max={2147483647}
               required value={cargoValue} onChange={(e) => setCargoValue(e.target.value)} /></label>
             <div className="trip-actions">
-              <button type="submit" disabled={busy}>Сохранить и пересчитать риск</button>
-              <button type="button" className="link" disabled={busy}
+              <button type="submit" data-testid="trip-cargo-save" disabled={busy}>Сохранить и пересчитать риск</button>
+              <button type="button" className="link" data-testid="trip-cargo-cancel" disabled={busy}
                 onClick={() => { setCargoValue(null); setSaveError(null) }}>Отмена</button>
             </div>
           </form>}
           {preparation.recommendation ? (
             <>
-              <p className="rec">{preparation.recommendation.message} · risk_score {request.riskScore}</p>
-              <p className="muted small">Назначено охраны · {preparation.team.crew.filter((member) => member.role === 'GUARD' && member.active).length}
+              <p className="rec" data-testid="trip-recommendation">{preparation.recommendation.message} · risk_score {request.riskScore}</p>
+              <p className="muted small" data-testid="trip-guards">Назначено охраны · {preparation.team.crew.filter((member) => member.role === 'GUARD' && member.active).length}
                 {' '}из {preparation.recommendation.minimumGuards} рекомендованных.</p>
-              {preparation.riskStatus === 'STALE' && <p className="muted small">Данные об угрозах устарели.</p>}
+              {preparation.riskStatus === 'STALE' && <p className="muted small" data-testid="trip-risk-stale">Данные об угрозах устарели.</p>}
             </>
-          ) : <p className="muted small">Рекомендация появится после расчёта риска.</p>}
-          {saveError && <p className="error" role="alert">{saveError}</p>}
+          ) : <p className="muted small" data-testid="trip-recommendation-empty">Рекомендация появится после расчёта риска.</p>}
+          {saveError && <p className="error" role="alert" data-testid="trip-save-error">{saveError}</p>}
         </section>
 
         <TeamSection id={id} team={preparation.team} onSaved={onChanged}
@@ -160,7 +160,7 @@ export default function TripDetail({
           mayEdit={warehouse && inPreparation} />
         {operations && <FieldOperations id={id} status={request.status} operations={operations}
           crew={preparation.team.crew} user={user} queue={fieldQueue} onChanged={onChanged} />}
-        {operationsError && <p role="status">{operationsError}</p>}
+        {operationsError && <p role="status" data-testid="trip-operations-error">{operationsError}</p>}
         <DeliverySection id={id} manifest={preparation.manifest} delivery={preparation.delivery} queue={queue}
           mayConfirm={user.role === 'CARAVAN_MASTER' && request.status === 'EN_ROUTE'
             && preparation.team.crew.some((member) => member.role === 'CARAVAN_MASTER' && member.userId === user.userId)} />
@@ -170,30 +170,30 @@ export default function TripDetail({
             master={user.role === 'CARAVAN_MASTER'} onChanged={onChanged} />}
         {dispatcher && ['DELIVERED', 'CLOSED'].includes(request.status) && <FinanceSection id={id} />}
 
-        <section className="trip-section">
+        <section className="trip-section" data-testid="trip-history">
           <h3>История статусов</h3>
           {history.length > 0 ? <ul>{history.map((event) => (
-            <li key={event.id}>
+            <li key={event.id} data-testid={`trip-history-row-${event.id}`}>
               {new Date(event.occurredAt).toLocaleString('ru-RU')} · {event.toLabel}
               {event.actorName && ` · ${event.actorName}`}
               {event.reason && ` · ${event.reason}`}
             </li>
-          ))}</ul> : <p className="muted small">История пуста.</p>}
+          ))}</ul> : <p className="muted small" data-testid="trip-history-empty">История пуста.</p>}
         </section>
       </>
     )
   }
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal trip-dialog" role="dialog" aria-modal="true" aria-labelledby="trip-title"
+    <div className="modal-overlay" data-testid="trip-overlay" onClick={onClose}>
+      <div className="modal trip-dialog" data-testid="trip-detail" data-request-id={id} role="dialog" aria-modal="true" aria-labelledby="trip-title"
         onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3 id="trip-title">Карточка рейса</h3>
-          <button type="button" className="link" aria-label="Закрыть карточку" onClick={onClose}>×</button>
+          <button type="button" className="link" aria-label="Закрыть карточку" data-testid="trip-close" onClick={onClose}>×</button>
         </div>
-        {loadingError && <div role="alert" className="error">{loadingError} <button type="button" onClick={load}>Повторить</button></div>}
-        {documents ? renderDocuments(documents) : !loadingError && <p className="muted">Загрузка…</p>}
+        {loadingError && <div role="alert" className="error" data-testid="trip-load-error">{loadingError} <button type="button" data-testid="trip-load-retry" onClick={load}>Повторить</button></div>}
+        {documents ? renderDocuments(documents) : !loadingError && <p className="muted" data-testid="trip-loading">Загрузка…</p>}
       </div>
     </div>
   )

@@ -36,9 +36,12 @@ interface Props {
   onChange: (draft: RouteDraft) => void
   routes: RouteOption[]
   points: Checkpoint[]
+  /** Префикс data-testid полей: экран, на котором стоит редактор маршрута. */
+  testIdPrefix?: string
 }
 
-export default function RouteFields({ value, onChange, routes, points }: Props) {
+export default function RouteFields({ value, onChange, routes, points, testIdPrefix = 'route' }: Props) {
+  const tid = (name: string) => `${testIdPrefix}-${name}`
   const patch = (change: Partial<RouteDraft>) => onChange({ ...value, ...change })
   const updateSegment = (index: number, change: Partial<SegmentInput>) => {
     patch({ segments: value.segments.map((segment, i) => i === index ? { ...segment, ...change } : segment) })
@@ -50,46 +53,46 @@ export default function RouteFields({ value, onChange, routes, points }: Props) 
     <>
       <label>
         Время отправки
-        <input type="time" value={value.departureTime} onChange={(e) => patch({ departureTime: e.target.value })} />
+        <input type="time" data-testid={tid('departure-time')} value={value.departureTime} onChange={(e) => patch({ departureTime: e.target.value })} />
       </label>
-      <div className="mode-toggle">
-        <button type="button" className={value.mode === 'template' ? 'active' : ''} disabled={!routes.length}
+      <div className="mode-toggle" data-testid={tid('mode')}>
+        <button type="button" data-testid={tid('mode-template')} className={value.mode === 'template' ? 'active' : ''} disabled={!routes.length}
           onClick={() => patch({ mode: 'template' })}>Шаблон маршрута</button>
-        <button type="button" className={value.mode === 'manual' ? 'active' : ''}
+        <button type="button" data-testid={tid('mode-manual')} className={value.mode === 'manual' ? 'active' : ''}
           onClick={() => patch({ mode: 'manual' })}>Ручной маршрут</button>
       </div>
       {value.mode === 'template' ? (
         <>
           <label>
             Маршрут
-            <select required value={value.routeId} onChange={(e) => patch({ routeId: e.target.value })}>
+            <select required data-testid={tid('template')} value={value.routeId} onChange={(e) => patch({ routeId: e.target.value })}>
               {routes.map((r) => <option key={r.id} value={r.id}>{r.code} · {r.name}</option>)}
             </select>
           </label>
-          <ol className="route-preview">
-            {template?.segments.map((s, i) => <li key={i}>{s.fromName} → {s.toName} · {s.distanceKm} км</li>)}
+          <ol className="route-preview" data-testid={tid('preview')}>
+            {template?.segments.map((s, i) => <li key={i} data-testid={tid(`preview-segment-${i}`)}>{s.fromName} → {s.toName} · {s.distanceKm} км</li>)}
           </ol>
         </>
       ) : (
-        <div className="segments">
+        <div className="segments" data-testid={tid('segments')}>
           <label>
             Название маршрута
-            <input maxLength={255} value={value.routeName} onChange={(e) => patch({ routeName: e.target.value })} />
+            <input maxLength={255} data-testid={tid('name-input')} value={value.routeName} onChange={(e) => patch({ routeName: e.target.value })} />
           </label>
           {value.segments.map((s, i) => (
-            <div className="segment-row" key={i}>
-              <select aria-label={`Участок ${i + 1}, откуда`} required value={s.fromCode}
+            <div className="segment-row" key={i} data-testid={tid(`segment-${i}`)}>
+              <select aria-label={`Участок ${i + 1}, откуда`} data-testid={tid(`segment-${i}-from`)} required value={s.fromCode}
                 onChange={(e) => updateSegment(i, { fromCode: e.target.value })}>{options}</select>
               <span>→</span>
-              <select aria-label={`Участок ${i + 1}, куда`} required value={s.toCode}
+              <select aria-label={`Участок ${i + 1}, куда`} data-testid={tid(`segment-${i}-to`)} required value={s.toCode}
                 onChange={(e) => updateSegment(i, { toCode: e.target.value })}>{options}</select>
-              <input aria-label={`Участок ${i + 1}, расстояние в км`} type="number" step="any" min={0.01} required
+              <input aria-label={`Участок ${i + 1}, расстояние в км`} data-testid={tid(`segment-${i}-distance`)} type="number" step="any" min={0.01} required
                 value={s.distanceKm || ''} onChange={(e) => updateSegment(i, { distanceKm: Number(e.target.value) })} />
-              <button type="button" className="link" aria-label="Удалить участок" disabled={value.segments.length === 1}
+              <button type="button" className="link" aria-label="Удалить участок" data-testid={tid(`segment-${i}-remove`)} disabled={value.segments.length === 1}
                 onClick={() => patch({ segments: value.segments.filter((_, n) => n !== i) })}>×</button>
             </div>
           ))}
-          <button type="button" className="link" onClick={() => {
+          <button type="button" className="link" data-testid={tid('segment-add')} onClick={() => {
             const fromCode = value.segments[value.segments.length - 1]?.toCode ?? ''
             const index = points.findIndex((point) => point.code === fromCode)
             const toCode = points[(index + 1) % points.length]?.code ?? ''

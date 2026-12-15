@@ -111,7 +111,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
   }
 
   return (
-    <div className="admin-console">
+    <div className="admin-console" data-testid="organizations-page">
       <header className="admin-header">
         <div>
           <h1>ROBCO PLATFORM // SUPERUSER CONSOLE</h1>
@@ -123,18 +123,18 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
           <br />
           <UserBar user={user} onSignedOut={onSignedOut} />
           <br />
-          {health ? `API ${health.status} · PG ${health.postgres} · Mongo ${health.mongo}` : 'API недоступен'}
+          <span data-testid="organizations-health">{health ? `API ${health.status} · PG ${health.postgres} · Mongo ${health.mongo}` : 'API недоступен'}</span>
         </div>
       </header>
 
       <div className="admin-grid">
         <aside className="admin-nav">
           <div className="nav-title">-- PLATFORM --</div>
-          <button className="nav-item active">[&gt;] ORGANIZATIONS</button>
-          <button className="nav-item">[ ] SUBSCRIPTIONS</button>
-          <button className="nav-item">[ ] AUDIT LOG</button>
-          <button className="nav-item" onClick={() => navigate('/requests')}>[ ] DISPATCH</button>
-          <div className="nav-foot">
+          <button className="nav-item active" data-testid="organizations-nav-organizations">[&gt;] ORGANIZATIONS</button>
+          <button className="nav-item" data-testid="organizations-nav-subscriptions">[ ] SUBSCRIPTIONS</button>
+          <button className="nav-item" data-testid="organizations-nav-audit">[ ] AUDIT LOG</button>
+          <button className="nav-item" data-testid="organizations-nav-dispatch" onClick={() => navigate('/requests')}>[ ] DISPATCH</button>
+          <div className="nav-foot" data-testid="organizations-nav-stats">
             TENANTS: {organizations.length}
             <br />
             ACTIVE USERS: {activeUsers}
@@ -144,7 +144,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
         </aside>
 
         <main className="admin-main">
-          <form className="admin-panel" onSubmit={submit}>
+          <form className="admin-panel" data-testid="organizations-form" onSubmit={submit}>
             <div className="admin-panel-title">
               <span>CREATE ORGANIZATION</span>
               <span>WIZARD · STEP 1 / 2</span>
@@ -161,13 +161,13 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
             </div>
 
             {error && (
-              <div className="admin-error">
+              <div className="admin-error" role="alert" data-testid="organizations-form-error">
                 ✕ {error}
                 {conflict && <span> · выберите другое имя или логин</span>}
               </div>
             )}
             {created && (
-              <div className="admin-success">
+              <div className="admin-success" role="status" data-testid="organizations-form-success">
                 ◆ Организация {created.name} создана · tenant {created.tenantKey}
               </div>
             )}
@@ -177,6 +177,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               <label className="full">
                 NAME · НАЗВАНИЕ ОРГАНИЗАЦИИ
                 <input
+                  data-testid="organizations-form-name"
                   className={conflict ? 'input-error' : ''}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -186,11 +187,13 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
 
               <div className="full">
                 <div className="field-title">SUBSCRIPTION TIER · УРОВЕНЬ ПОДПИСКИ</div>
-                <div className="tier-grid">
+                <div className="tier-grid" data-testid="organizations-form-tiers">
                   {TIERS.map((tier) => (
                     <button
                       type="button"
                       key={tier.id}
+                      data-testid={`organizations-form-tier-${tier.id}`}
+                      aria-pressed={subscriptionTier === tier.id}
                       className={`tier-card ${subscriptionTier === tier.id ? 'selected' : ''}`}
                       onClick={() => setSubscriptionTier(tier.id)}
                     >
@@ -206,19 +209,19 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
 
               <label className="full">
                 LEGAL ADDRESS · ЮРИДИЧЕСКИЙ АДРЕС
-                <textarea value={legalAddress} onChange={(e) => setLegalAddress(e.target.value)} />
+                <textarea data-testid="organizations-form-legal-address" value={legalAddress} onChange={(e) => setLegalAddress(e.target.value)} />
               </label>
               <label>
                 PRIMARY CONTACT · ОСНОВНОЙ КОНТАКТ
-                <input value={primaryContact} onChange={(e) => setPrimaryContact(e.target.value)} />
+                <input data-testid="organizations-form-primary-contact" value={primaryContact} onChange={(e) => setPrimaryContact(e.target.value)} />
               </label>
               <label>
                 HOLOPHONE / EMAIL
-                <input value={contactChannel} onChange={(e) => setContactChannel(e.target.value)} />
+                <input data-testid="organizations-form-contact-channel" value={contactChannel} onChange={(e) => setContactChannel(e.target.value)} />
               </label>
               <label>
                 REGION
-                <input value={region} onChange={(e) => setRegion(e.target.value)} />
+                <input data-testid="organizations-form-region" value={region} onChange={(e) => setRegion(e.target.value)} />
               </label>
             </section>
 
@@ -227,6 +230,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               <label className="check-row full">
                 <input
                   type="checkbox"
+                  data-testid="organizations-form-skip-dispatcher"
                   checked={skipDispatcher}
                   onChange={(e) => setSkipDispatcher(e.target.checked)}
                 />
@@ -235,6 +239,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               <label>
                 FULL NAME · ФИО
                 <input
+                  data-testid="organizations-form-dispatcher-name"
                   value={dispatcherName}
                   onChange={(e) => setDispatcherName(e.target.value)}
                   disabled={skipDispatcher}
@@ -244,6 +249,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               <label>
                 LOGIN · ЛОГИН
                 <input
+                  data-testid="organizations-form-dispatcher-login"
                   value={dispatcherLogin}
                   onChange={(e) => setDispatcherLogin(e.target.value)}
                   disabled={skipDispatcher}
@@ -253,6 +259,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               <label>
                 INITIAL PASSWORD
                 <input
+                  data-testid="organizations-form-dispatcher-password"
                   value={dispatcherPassword}
                   onChange={(e) => setDispatcherPassword(e.target.value)}
                   disabled={skipDispatcher}
@@ -262,6 +269,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               <label>
                 EMAIL / HOLOPHONE
                 <input
+                  data-testid="organizations-form-dispatcher-contact"
                   value={dispatcherContact}
                   onChange={(e) => setDispatcherContact(e.target.value)}
                   disabled={skipDispatcher}
@@ -270,22 +278,22 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
             </section>
 
             <div className="admin-actions">
-              <button type="button" onClick={() => navigate('/')}>BACK</button>
-              <button className="create-button" type="submit" disabled={busy || !canCreate}>
+              <button type="button" data-testid="organizations-form-back" onClick={() => navigate('/')}>BACK</button>
+              <button className="create-button" type="submit" data-testid="organizations-form-submit" disabled={busy || !canCreate}>
                 {busy ? 'PROVISIONING...' : 'CREATE ORGANIZATION'}
               </button>
             </div>
           </form>
 
-          <section className="admin-panel org-list">
+          <section className="admin-panel org-list" data-testid="organizations-registry">
             <div className="admin-panel-title">
               <span>ORGANIZATION REGISTRY</span>
-              <span>{organizations.length} TENANTS</span>
+              <span data-testid="organizations-registry-count">{organizations.length} TENANTS</span>
             </div>
             {organizations.length === 0 ? (
-              <div className="muted">Организаций пока нет.</div>
+              <div className="muted" data-testid="organizations-registry-empty">Организаций пока нет.</div>
             ) : (
-              <table>
+              <table data-testid="organizations-registry-table">
                 <thead>
                   <tr>
                     <th>Tenant</th>
@@ -301,25 +309,25 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
                 <tbody>
                   {organizations.map((org) => (
                     <Fragment key={org.id}>
-                      <tr>
-                        <td>{org.tenantKey}</td>
-                        <td>{org.name}</td>
-                        <td>{org.subscriptionTier}</td>
-                        <td>{org.primaryContact ?? org.contactChannel ?? '—'}</td>
-                        <td>{org.userCount}</td>
-                        <td>{org.status}</td>
-                        <td>
+                      <tr data-testid={`organizations-row-${org.id}`}>
+                        <td data-testid={`organizations-row-${org.id}-tenant`}>{org.tenantKey}</td>
+                        <td data-testid={`organizations-row-${org.id}-name`}>{org.name}</td>
+                        <td data-testid={`organizations-row-${org.id}-tier`}>{org.subscriptionTier}</td>
+                        <td data-testid={`organizations-row-${org.id}-contact`}>{org.primaryContact ?? org.contactChannel ?? '—'}</td>
+                        <td data-testid={`organizations-row-${org.id}-users`}>{org.userCount}</td>
+                        <td data-testid={`organizations-row-${org.id}-status`}>{org.status}</td>
+                        <td data-testid={`organizations-row-${org.id}-subscription`}>
                           {org.subscriptionStatusLabel}
                           {org.subscriptionPeriodEnd ? ` · до ${org.subscriptionPeriodEnd}` : ''}
                         </td>
                         <td>
-                          <button type="button" onClick={() => setManagedId(managedId === org.id ? null : org.id)}>
+                          <button type="button" data-testid={`organizations-row-${org.id}-manage`} aria-expanded={managedId === org.id} onClick={() => setManagedId(managedId === org.id ? null : org.id)}>
                             {managedId === org.id ? 'Скрыть' : 'Управление'}
                           </button>
                         </td>
                       </tr>
                       {managedId === org.id && (
-                        <tr>
+                        <tr data-testid={`organizations-row-${org.id}-admin`}>
                           <td colSpan={8}><OrganizationAdmin org={org} onChanged={reload} /></td>
                         </tr>
                       )}
@@ -331,7 +339,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
           </section>
         </main>
 
-        <aside className="admin-summary">
+        <aside className="admin-summary" data-testid="organizations-summary">
           <h2>SUMMARY</h2>
           <div className="sum-sec">
             <div className="sum-head">-- ORGANIZATION --</div>

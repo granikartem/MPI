@@ -52,16 +52,16 @@ export default function TeamSection({ id, team, mayEdit, onSaved }: {
   }
 
   return (
-    <section className="trip-section">
+    <section className="trip-section" data-testid="team">
       <h3>Команда рейса</h3>
       {team.crew.length > 0 ? (
-        <ul>{team.crew.map((member) => <li key={member.userId}>
+        <ul data-testid="team-crew">{team.crew.map((member) => <li key={member.userId} data-testid={`team-member-${member.userId}`}>
           {member.extraGuard ? 'Охранник' : ROLES[member.role]} · {member.name}{!member.active && ' · недоступен'}
         </li>)}</ul>
-      ) : <p className="muted small">Сотрудники пока не назначены.</p>}
-      {team.missingRoles.length > 0 && <p className="muted small">Обязательные роли: {team.missingRoles.map((role) => ROLES[role]).join(', ')}</p>}
+      ) : <p className="muted small" data-testid="team-empty">Сотрудники пока не назначены.</p>}
+      {team.missingRoles.length > 0 && <p className="muted small" data-testid="team-missing-roles">Обязательные роли: {team.missingRoles.map((role) => ROLES[role]).join(', ')}</p>}
 
-      {mayEdit && draft === null && <button type="button" disabled={!staffLoaded}
+      {mayEdit && draft === null && <button type="button" data-testid="team-edit" disabled={!staffLoaded}
         onClick={() => {
           setDraft(Object.fromEntries(team.crew.filter((member) => !member.extraGuard).map((member) => [member.role, member.userId])))
           setExtraGuards(team.crew.filter((member) => member.extraGuard).map((member) => member.userId))
@@ -70,11 +70,11 @@ export default function TeamSection({ id, team, mayEdit, onSaved }: {
       </button>}
 
       {draft !== null && (
-        <form onSubmit={submit}>
+        <form data-testid="team-form" onSubmit={submit}>
           {ROLE_IDS.map((role) => (
             <label key={role}>
               {ROLES[role]}
-              <select value={draft[role] ?? ''} disabled={busy}
+              <select data-testid={`team-role-${role}`} value={draft[role] ?? ''} disabled={busy}
                 onChange={(e) => {
                   setDraft({ ...draft, [role]: e.target.value })
                   if (role === 'GUARD') setExtraGuards(extraGuards.filter((id) => id !== e.target.value))
@@ -87,12 +87,12 @@ export default function TeamSection({ id, team, mayEdit, onSaved }: {
               </select>
             </label>
           ))}
-          <fieldset>
+          <fieldset data-testid="team-extra-guards">
             <legend>Дополнительная охрана</legend>
             {staff.filter((person) => person.role === 'GUARD' && person.id !== draft.GUARD
               && (extraGuards.includes(person.id) || (person.active && !person.busyRequestId))).map((person) => (
               <label className="check-row" key={person.id}>
-                <input type="checkbox" checked={extraGuards.includes(person.id)} disabled={busy}
+                <input type="checkbox" data-testid={`team-extra-guard-${person.id}`} checked={extraGuards.includes(person.id)} disabled={busy}
                   onChange={(e) => setExtraGuards(e.target.checked ? [...extraGuards, person.id]
                     : extraGuards.filter((id) => id !== person.id))} />
                 {person.name}
@@ -100,20 +100,20 @@ export default function TeamSection({ id, team, mayEdit, onSaved }: {
             ))}
           </fieldset>
           <div className="trip-actions">
-            <button type="submit" disabled={busy}>Сохранить команду</button>
-            <button type="button" className="link" disabled={busy} onClick={() => setDraft(null)}>Отмена</button>
+            <button type="submit" data-testid="team-save" disabled={busy}>Сохранить команду</button>
+            <button type="button" className="link" data-testid="team-cancel" disabled={busy} onClick={() => setDraft(null)}>Отмена</button>
           </div>
         </form>
       )}
       {mayEdit && (
-        <details>
-          <summary>Сотрудники организации</summary>
+        <details data-testid="team-staff">
+          <summary data-testid="team-staff-toggle">Сотрудники организации</summary>
           {staffLoaded ? <StaffDirectory staff={staff} onReload={loadStaff}
-            currentCrew={new Set(team.crew.map((member) => member.userId))} />
-            : <button type="button" className="link" onClick={loadStaff}>Загрузить сотрудников</button>}
+            currentCrew={new Set(team.crew.map((member) => member.userId))} testIdPrefix="team-staff" />
+            : <button type="button" className="link" data-testid="team-staff-load" onClick={loadStaff}>Загрузить сотрудников</button>}
         </details>
       )}
-      {error && <div role="alert" className="error">{error}</div>}
+      {error && <div role="alert" className="error" data-testid="team-error">{error}</div>}
     </section>
   )
 }

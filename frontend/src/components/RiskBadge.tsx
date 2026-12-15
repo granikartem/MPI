@@ -2,6 +2,8 @@ interface Props {
   score: number | null
   status: string
   onClick?: () => void
+  /** data-testid бейджа; по умолчанию risk-badge. */
+  testId?: string
 }
 
 function color(score: number | null, status: string): string {
@@ -18,11 +20,13 @@ function label(score: number | null, status: string): string {
   return `${score}${suffix}`
 }
 
-export default function RiskBadge({ score, status, onClick }: Props) {
+export default function RiskBadge({ score, status, onClick, testId = 'risk-badge' }: Props) {
   const c = color(score, status)
   return (
     <button
       className="risk-badge"
+      data-testid={testId}
+      data-risk-status={status}
       style={{ borderColor: c, color: c }}
       onClick={onClick}
       title="Показать, как получен risk_score"

@@ -30,7 +30,7 @@ export default function RegistryFilters({ scopeStatuses, query, disabled, onChan
   const filtered = statuses.length > 0 || levels.length > 0 || attentionOnly || Boolean(query.query)
 
   return (
-    <div className="filter-bar">
+    <div className="filter-bar" data-testid="registry-filters">
       <div className="filter-group">
         <span className="filter-title">Статус</span>
         <div className="chips">
@@ -39,6 +39,8 @@ export default function RegistryFilters({ scopeStatuses, query, disabled, onChan
             return (
               <button
                 key={s}
+                data-testid={`registry-filter-status-${s}`}
+                aria-pressed={active}
                 className={active ? 'chip active' : 'chip'}
                 style={{ borderColor: statusColor(s), color: statusColor(s) }}
                 disabled={disabled === true}
@@ -60,6 +62,8 @@ export default function RegistryFilters({ scopeStatuses, query, disabled, onChan
             return (
               <button
                 key={level}
+                data-testid={`registry-filter-risk-${level}`}
+                aria-pressed={active}
                 className={active ? 'chip active' : 'chip'}
                 style={{ borderColor: riskLevelColor(level), color: riskLevelColor(level) }}
                 disabled={disabled === true}
@@ -77,6 +81,7 @@ export default function RegistryFilters({ scopeStatuses, query, disabled, onChan
         <label className="check-row">
           <input
             type="checkbox"
+            data-testid="registry-filter-attention"
             checked={attentionOnly}
             disabled={disabled === true}
             onChange={(e) => onChange({ attentionOnly: e.target.checked })}
@@ -89,6 +94,7 @@ export default function RegistryFilters({ scopeStatuses, query, disabled, onChan
         <label className="sort-select">
           Порядок
           <select
+            data-testid="registry-sort"
             value={query.sort ?? 'CREATED_DESC'}
             disabled={disabled === true}
             onChange={(e) => onChange({ sort: e.target.value })}
@@ -103,7 +109,7 @@ export default function RegistryFilters({ scopeStatuses, query, disabled, onChan
       </div>
 
       <div className="filter-group filter-actions">
-        <button onClick={onReset} disabled={!filtered || disabled === true}>
+        <button data-testid="registry-filter-reset" onClick={onReset} disabled={!filtered || disabled === true}>
           Сбросить фильтры
         </button>
       </div>
