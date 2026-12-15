@@ -18,6 +18,13 @@ repositories {
     mavenCentral()
 }
 
+// UI-тесты (TestPlan 5.2.4, 5.2.11): Spring Boot 3.3 закрепляет свою, более старую версию Selenium;
+// поднимаем всё семейство selenium-* согласованно (4.55 несёт DevTools v157…v159 под Chrome 159).
+ext['selenium.version'] = '4.55.0'
+// Selenium 4.55 собран с OpenTelemetry 1.68, а Boot 3.3 понизил бы его до 1.37.
+// В основном коде OpenTelemetry нет, замена затрагивает только тестовый classpath.
+ext['opentelemetry.version'] = '1.68.0'
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -34,6 +41,9 @@ dependencies {
     testImplementation 'org.testcontainers:postgresql'
     testImplementation 'org.testcontainers:mongodb'
     testImplementation 'org.wiremock:wiremock-standalone:3.9.1'
+    // UI-тесты (TestPlan 5.2.4) и конфигурационные (5.2.11): Selenium WebDriver с локальным браузером,
+    // драйверы находит Selenium Manager.
+    testImplementation "org.seleniumhq.selenium:selenium-java:${property('selenium.version')}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -51,6 +61,11 @@ def coverageExclusions = [
 
 tasks.named('test') {
     useJUnitPlatform()
+    // Параметры UI-прогона из командной строки Gradle (-Dui.headless=false, -Dui.browser=firefox,
+    // -Dui.viewport=512x256, -Dui.network=limited, -Dwebdriver.chrome.driver=…) передаются в JVM тестов.
+    systemProperties System.getProperties().findAll { key, value ->
+        key.toString().startsWith('ui.') || key.toString().startsWith('webdriver.')
+    }
     finalizedBy 'jacocoTestReport'
 }
 

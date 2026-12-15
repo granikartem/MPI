@@ -1,8 +1,8 @@
 package com.karavany.integration;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
-import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.karavany.testsupport.SharedContainers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +18,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.LocalDate;
 import java.util.Map;
@@ -37,27 +36,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 public abstract class IntegrationTestBase {
 
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(DockerImageName.parse("postgres:16"))
-            .withDatabaseName("karavany").withUsername("karavany").withPassword("karavany");
-    static final MongoDBContainer MONGO = new MongoDBContainer(DockerImageName.parse("mongo:7"));
+    // Контейнеры и заглушка общие для всех баз тестов прогона (UI, конфигурационных) — см. SharedContainers.
+    static final PostgreSQLContainer<?> POSTGRES = SharedContainers.POSTGRES;
+    static final MongoDBContainer MONGO = SharedContainers.MONGO;
     /** Одна заглушка для обеих внешних систем; сценарии переопределяются в тесте и сбрасываются перед каждым. */
-    protected static final WireMockServer EXTERNAL = new WireMockServer(WireMockConfiguration.options()
-            .dynamicPort().usingFilesUnderDirectory("../mock-integrations").globalTemplating(true));
-
-    static {
-        POSTGRES.start();
-        MONGO.start();
-        EXTERNAL.start();
-    }
+    protected static final WireMockServer EXTERNAL = SharedContainers.EXTERNAL;
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.data.mongodb.uri", () -> MONGO.getReplicaSetUrl("karavany"));
-        registry.add("intel.base-url", EXTERNAL::baseUrl);
-        registry.add("ncr.base-url", EXTERNAL::baseUrl);
+        SharedContainers.register(registry);
     }
 
     @Autowired
