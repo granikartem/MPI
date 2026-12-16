@@ -3,6 +3,7 @@ plugins {
     id 'org.springframework.boot' version '3.3.5'
     id 'io.spring.dependency-management' version '1.1.6'
     id 'jacoco'
+    id 'com.github.spotbugs' version '6.5.15'
 }
 
 group = 'com.karavany'
@@ -24,6 +25,8 @@ ext['selenium.version'] = '4.55.0'
 // Selenium 4.55 собран с OpenTelemetry 1.68, а Boot 3.3 понизил бы его до 1.37.
 // В основном коде OpenTelemetry нет, замена затрагивает только тестовый classpath.
 ext['opentelemetry.version'] = '1.68.0'
+// SpotBugs 4.10 (BCEL) использует SystemProperties.getJdkModulePath из commons-lang3 3.17+, а BOM Spring Boot 3.3 закрепляет 3.14.
+ext['commons-lang3.version'] = '3.18.0'
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -45,6 +48,8 @@ dependencies {
     // драйверы находит Selenium Manager.
     testImplementation "org.seleniumhq.selenium:selenium-java:${property('selenium.version')}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // FindSecBugs: правила безопасности для SpotBugs (TestPlan 5.2.9, п. 6).
+    spotbugsPlugins 'com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0'
 }
 
 // Покрытие модульными тестами (TestPlan 5.2.2): порог 90% строк.
@@ -101,5 +106,54 @@ jacocoTestCoverageVerification {
 }
 
 tasks.named('check') {
-    dependsOn 'jacocoTestCoverageVerification'
+    dependsOn 'jacocoTestCoverageVerification', 'spotbugsMain'
+}
+
+// ---------------------------------------------------------------- статический анализ (TestPlan 5.2.9, п. 6)
+// SpotBugs + FindSecBugs: полный отчёт XML по всем находкам (плагин допускает один формат отчёта за прогон); сборку валит только приоритет High (см. spotbugsHighGate).
+spotbugs {
+    toolVersion = '4.10.5'
+    effort = com.github.spotbugs.snom.Effort.MAX
+    reportLevel = 'LOW'
+    ignoreFailures = true
+    showProgress = false
+}
+
+tasks.named('spotbugsMain') {
+    reports {
+        xml {
+            required = true
+            outputLocation = layout.buildDirectory.file('reports/spotbugs/main.xml')
+        }
+    }
+    finalizedBy 'spotbugsHighGate'
+}
+
+// Тестовый код в анализ не входит: правила FindSecBugs относятся к поставляемому приложению.
+tasks.named('spotbugsTest') {
+    enabled = false
+}
+
+// Отрицательный результат при находке приоритета High (priority="1") в отчёте spotbugsMain.
+tasks.register('spotbugsHighGate') {
+    group = 'verification'
+    description = 'Падает, если SpotBugs/FindSecBugs нашёл ошибку приоритета High'
+    def report = layout.buildDirectory.file('reports/spotbugs/main.xml')
+    inputs.files(report).optional()
+    doLast {
+        def file = report.get().asFile
+        if (!file.exists()) {
+            throw new GradleException("Нет отчёта SpotBugs: ${file}")
+        }
+        def xml = new groovy.xml.XmlSlurper().parse(file)
+        def high = xml.BugInstance.findAll { it.@priority.text() == '1' }
+        if (!high.isEmpty()) {
+            def lines = high.collect { bug ->
+                "  [${bug.@type}] ${bug.Class.@classname} — ${bug.ShortMessage.text() ?: bug.LongMessage.text()}"
+            }
+            throw new GradleException("SpotBugs/FindSecBugs: находок приоритета High — ${high.size()}:\n"
+                    + lines.join('\n') + "\nОтчёт: ${file}")
+        }
+        logger.lifecycle("SpotBugs/FindSecBugs: находок приоритета High нет (отчёт ${file})")
+    }
 }

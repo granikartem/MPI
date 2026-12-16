@@ -3,6 +3,7 @@ package com.karavany.security;
 import com.karavany.organization.domain.AppUser;
 import com.karavany.organization.domain.Role;
 
+import java.io.Serializable;
 import java.util.UUID;
 
 /**
@@ -10,9 +11,13 @@ import java.util.UUID;
  *
  * <p>{@code organizationId} — та самая изоляция организаций из FR-24: все прецеденты берут
  * организацию отсюда, а не из параметра запроса. У суперпользователя её нет.
+ *
+ * <p>Хранится в HTTP-сессии, поэтому сериализуем (SpotBugs/FindSecBugs: J2EE_STORE_OF_NON_SERIALIZABLE_OBJECT_INTO_SESSION).
  */
 public record UserPrincipal(UUID userId, String login, String fullName, Role role,
-                            UUID organizationId, boolean mustChangePassword) {
+                            UUID organizationId, boolean mustChangePassword) implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     public static UserPrincipal of(AppUser user) {
         return new UserPrincipal(
