@@ -27,6 +27,9 @@ ext['selenium.version'] = '4.55.0'
 ext['opentelemetry.version'] = '1.68.0'
 // SpotBugs 4.10 (BCEL) использует SystemProperties.getJdkModulePath из commons-lang3 3.17+, а BOM Spring Boot 3.3 закрепляет 3.14.
 ext['commons-lang3.version'] = '3.18.0'
+// Testcontainers 1.19 (BOM Spring Boot 3.3) не подключается к Docker Engine 29 на раннерах GitHub (docker-java старого API);
+// 1.21.4 остаётся в линейке 1.x, поэтому модули и API тестов не меняются.
+ext['testcontainers.version'] = '1.21.4'
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
