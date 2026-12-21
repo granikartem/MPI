@@ -28,13 +28,26 @@ services:
       timeout: 5s
       retries: 12
 
+  # Лёгкий Node.js-мок Wasteland Intel + NCR с веб-пультом (см. mock-integrations/README.md,
+  # docs/MockServices.md). UI: http://localhost:8089/ · API: /threats, /ncr/tolls/{code}.
   mock-intel:
-    image: wiremock/wiremock:3.9.1
-    command: ["--port", "8080"]
+    build: ./mock-integrations
+    environment:
+      PORT: "8080"
+      HOST: 0.0.0.0
+      MOCK_STATE_FILE: /app/.state/state.json
     volumes:
-      - ./mock-integrations:/home/wiremock
+      # Карта сегментов читается при каждом запросе: правки mappings/threats.json
+      # (новые участки) подхватываются без пересборки и перезапуска контейнера.
+      - ./mock-integrations/mappings:/app/mappings:ro
     ports:
       - "8089:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
 
   backend:
     build: ./backend

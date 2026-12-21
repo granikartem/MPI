@@ -1,5 +1,6 @@
 package com.karavany.route.domain;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -15,6 +16,14 @@ public class Checkpoint {
     private String code;
     private String name;
 
+    /** Координаты условной карты Мохава: 0..100 запад→восток. */
+    @Column(name = "map_x")
+    private Integer mapX;
+
+    /** Координаты условной карты Мохава: 0..100 север→юг. */
+    @Column(name = "map_y")
+    private Integer mapY;
+
     protected Checkpoint() {
     }
 
@@ -28,5 +37,13 @@ public class Checkpoint {
 
     public String getName() {
         return name;
+    }
+
+    public Integer getMapX() {
+        return mapX;
+    }
+
+    public Integer getMapY() {
+        return mapY;
     }
 }

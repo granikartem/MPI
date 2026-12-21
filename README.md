@@ -82,10 +82,61 @@ docker compose up -d --build
 
 ETA рассчитывается при 4 км/ч. Wasteland Intel сообщает уровни угроз, поэтому расчёт времени отображается без поправки на задержки. Для заявок, у которых хранится только дата, расчёт прибытия использует местное время отправления 00:00.
 
+## Быстрый запуск тестов
+
+Все тесты запускаются из корня репозитория через `Makefile` и `scripts/run-tests.sh` (скрипт сам
+переходит в корень репозитория и возвращает ненулевой код при падении):
+
+```bash
+make help                    # список целей, команд и переменных
+make status                  # здоров ли стенд: /api/health, frontend, контейнеры
+make unit                    # быстрые модульные тесты backend: 29 классов, 312 тестов, ~20 с
+make e2e                     # Playwright: 34 UC × desktop/mobile = 92 теста (~85 с)
+make e2e-uc UC="UC-7"        # один UC в обоих профилях; make e2e-desktop / e2e-mobile — по профилям
+make fast                    # unit + e2e — быстрый обязательный минимум
+make load-smoke              # короткий k6-смоук (SHORT=1, SCALE=0.05; ~3–5 мин)
+make report OPEN=1           # открыть HTML-отчёт Playwright (+ пути остальных отчётов)
+```
+
+`make e2e` сам проверяет стенд: если `/api/health` уже отвечает — использует его, иначе поднимает
+`docker compose` (в текущем окружении compose конфликтует по порту 5432 — используется уже
+поднятый стенд). `npm ci` и Chromium ставятся автоматически при отсутствии. Полное описание целей,
+переменных (`E2E_BASE_URL`, `E2E_WORKERS`, `JAVA_HOME`, `GRADLE_USER_HOME`, …), типовых сценариев
+и ограничений — [docs/TestScripts.md](docs/TestScripts.md).
+
+## Playwright UI-сценарии: прогнать и посмотреть, как пользоваться интерфейсом
+
+В `tests/e2e/` — сквозные Playwright-сценарии для всех 34 прецедентов (UC-1…UC-34): каждый
+выполняется на ПК-терминале (1024×768) и на мобильном Pip-Boy (512×256, сенсорный ввод).
+Каждый шаг сохраняет снимок экрана, поэтому прогон — это ещё и наглядная инструкция по UI.
+
+```bash
+docker compose up -d --build          # тестовый контур; дождаться /api/health -> "ok"
+cd tests/e2e
+npm ci
+npx playwright install chromium
+npm test                              # все UC × desktop + mobile
+npm run report                        # HTML-отчёт с пошаговыми снимками
+npm run walkthrough                   # галерея walkthrough/index.html
+```
+
+- Инструкция по запуску и устройству набора — [tests/e2e/README.md](tests/e2e/README.md)
+- Как прогнать каждый сценарий руками (ПК и мобильный UI) — [docs/ManualUiScenarios.md](docs/ManualUiScenarios.md)
+- Матрица покрытия UC → сценарии → статусы — [docs/PlaywrightCoverage.md](docs/PlaywrightCoverage.md)
+- Отчёт о выполнении исходного TestPlan и закрытии пробелов — [docs/TestPlanReview.md](docs/TestPlanReview.md)
+
+## Доработки 22.12.2026: UX, моки, карта маршрутов, скрипты
+
+- **UX/UI** — исправлены UX-дефекты из аудита: вход с `/login` ведёт в интерфейс роли, у карточки рейса есть URL `?trip=<id>` (F5 сохраняет), placeholder-подсказки, числовые поля сохраняют «0»/«0.5», понятные сообщения для ставки/пароля, offline-ошибки вместо «данных нет», вёрстка Pip-Boy 512×256/256×128 и консоли организаций 1024×768. Подробности: [docs/UiUxFixes.md](docs/UiUxFixes.md), [docs/UiLayoutFixes.md](docs/UiLayoutFixes.md), [docs/DefectFixes.md](docs/DefectFixes.md).
+- **Карта маршрутов** — 21 контрольная точка (с координатами для SVG-карты) и 18 шаблонов маршрутов; интерактивная карта в форме заявки и карточке рейса (`RouteMap`). Миграции V12/V13.
+- **Моки Wasteland Intel и NCR** — Node-сервис с веб-пультом на http://localhost:8089/ : ручной ввод уровней угроз/тарифов, случайный режим с настраиваемой скоростью, пресеты, 503/задержки. См. [docs/MockServices.md](docs/MockServices.md), [mock-integrations/README.md](mock-integrations/README.md).
+- **Запуск тестов** — `make help` / `scripts/run-tests.sh` (см. «Быстрый запуск тестов» выше и [docs/TestScripts.md](docs/TestScripts.md)).
+
 ## Документация
 
 Точка входа — [docs/Vision.md](docs/Vision.md) (концепция) и [docs/SRS.md](docs/SRS.md) (требования). Архитектурно значимые прецеденты с диаграммами и макетами — [docs/CoreUseCases.md](docs/CoreUseCases.md).
 Диаграммы к документу описания архитектуры (SAD) — [docs/SAD_Diagrams.md](docs/SAD_Diagrams.md).
+План тестирования — [docs/TestPlan.md](docs/TestPlan.md) (исходный, не изменялся); аудит — [docs/TestPlanAudit.md](docs/TestPlanAudit.md), отчёт о закрытии пробелов — [docs/TestPlanReview.md](docs/TestPlanReview.md).
 
 ## Генерация диаграмм из PUML
 

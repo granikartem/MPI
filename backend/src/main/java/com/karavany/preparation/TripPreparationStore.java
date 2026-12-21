@@ -17,6 +17,7 @@ import java.time.OffsetDateTime;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -170,6 +171,42 @@ public class TripPreparationStore {
                         rs.getString("seal_code"), rs.getBoolean("seal_intact"), rs.getBoolean("seal_matches"),
                         rs.getString("recipient"), rs.getString("note"), rs.getObject("delivered_at", OffsetDateTime.class),
                         rs.getDouble("latitude"), rs.getDouble("longitude"))).optional();
+    }
+
+    /**
+     * Момент выхода рейса на маршрут: время события {@code DEPARTED}, а при ручном переходе
+     * {@code READY → EN_ROUTE} (без полевого события) — время первого перехода в {@code EN_ROUTE}
+     * из истории статусов. Пусто, если ни события, ни перехода ещё не было (унаследованный рейс).
+     */
+    public Optional<OffsetDateTime> departureTime(UUID requestId) {
+        var byEvent = jdbc.sql("""
+                select occurred_at from trip_field_event
+                where request_id = :requestId and kind = 'DEPARTED'
+                order by sequence_no limit 1
+                """).param("requestId", requestId)
+                .query((rs, row) -> rs.getObject("occurred_at", OffsetDateTime.class)).list();
+        if (!byEvent.isEmpty() && byEvent.get(0) != null) {
+            return Optional.of(byEvent.get(0));
+        }
+        return jdbc.sql("""
+                select occurred_at from request_status_history
+                where request_id = :requestId and to_status = 'EN_ROUTE'
+                order by occurred_at, id limit 1
+                """).param("requestId", requestId)
+                .query((rs, row) -> rs.getObject("occurred_at", OffsetDateTime.class)).list()
+                .stream().filter(Objects::nonNull).findFirst();
+    }
+
+    /** Занят ли eventId полевым событием любого рейса (таблица {@code trip_field_event}). */
+    public boolean fieldEventExists(UUID eventId) {
+        return jdbc.sql("select exists(select 1 from trip_field_event where event_id = :eventId)")
+                .param("eventId", eventId).query(Boolean.class).single();
+    }
+
+    /** Занят ли eventId подтверждением доставки любого рейса (таблица {@code delivery_confirmation}). */
+    public boolean deliveryEventExists(UUID eventId) {
+        return jdbc.sql("select exists(select 1 from delivery_confirmation where event_id = :eventId)")
+                .param("eventId", eventId).query(Boolean.class).single();
     }
 
     public boolean insertDelivery(UUID requestId, Delivery delivery) {

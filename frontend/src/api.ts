@@ -21,6 +21,10 @@ export interface RouteOption {
 export interface Checkpoint {
   code: string
   name: string
+  /** Координаты условной карты Мохава: 0..100 запад→восток. */
+  mapX?: number | null
+  /** Координаты условной карты Мохава: 0..100 север→юг. */
+  mapY?: number | null
 }
 
 export interface CaravanRequest {

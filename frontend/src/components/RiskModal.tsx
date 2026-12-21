@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CaravanRequest, deleteRisk, getRisk, RiskAssessment } from '../api'
+import { apiError, CaravanRequest, deleteRisk, getRisk, RiskAssessment } from '../api'
 
 interface Props {
   request: CaravanRequest
@@ -21,17 +21,38 @@ function statusNote(status: string): string {
   return 'Данные актуальны.'
 }
 
+/** Сервер отвечает 400 «Оценка риска не найдена…», когда оценку ещё не считали — это не ошибка загрузки. */
+function isMissingAssessment(error: unknown): boolean {
+  const response = (error as { response?: { status?: number; data?: { message?: string } } })?.response
+  if (!response) return false
+  if (response.status === 404) return true
+  return response.status === 400 && /не найдена/i.test(response.data?.message ?? '')
+}
+
 export default function RiskModal({ request, mayEdit, onClose, onUpdated }: Props) {
   const [risk, setRisk] = useState<RiskAssessment | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [reloadTicket, setReloadTicket] = useState(0)
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
+    let active = true
+    setLoading(true)
+    setLoadError(null)
     getRisk(request.id, request.organizationId)
-      .then(setRisk)
-      .catch(() => setRisk(null))
-      .finally(() => setLoading(false))
-  }, [request.id, request.organizationId])
+      .then((value) => { if (active) setRisk(value) })
+      .catch((e) => {
+        if (!active) return
+        setRisk(null)
+        // UI-33: при отсутствии связи показываем ошибку загрузки, а не «оценка ещё не рассчитана».
+        if (!isMissingAssessment(e)) {
+          setLoadError(`Не удалось загрузить оценку риска — ${apiError(e, 'сервер недоступен')}`)
+        }
+      })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [request.id, request.organizationId, reloadTicket])
 
   async function onDelete() {
     setDeleting(true)
@@ -57,6 +78,11 @@ export default function RiskModal({ request, mayEdit, onClose, onUpdated }: Prop
 
         {loading ? (
           <div className="muted" data-testid="risk-modal-loading">Загрузка...</div>
+        ) : loadError ? (
+          <div role="alert" className="error" data-testid="risk-modal-error">
+            {loadError}{' '}
+            <button type="button" data-testid="risk-modal-retry" onClick={() => setReloadTicket((ticket) => ticket + 1)}>Повторить</button>
+          </div>
         ) : !risk ? (
           <div className="muted" data-testid="risk-modal-empty">Оценка ещё не рассчитана.</div>
         ) : (

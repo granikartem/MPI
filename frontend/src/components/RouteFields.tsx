@@ -1,10 +1,17 @@
-import { Checkpoint, RequestDetail, RouteOption, RouteSelection, SegmentInput } from '../api'
+import { Checkpoint, RequestDetail, RouteOption, RouteSelection } from '../api'
+
+/** Черновик участка: расстояние хранится текстом, чтобы не терять «0» и «0.5» при вводе. */
+export interface SegmentDraft {
+  fromCode: string
+  toCode: string
+  distanceKm: string
+}
 
 export interface RouteDraft {
   mode: 'template' | 'manual'
   routeId: string
   routeName: string
-  segments: SegmentInput[]
+  segments: SegmentDraft[]
   departureTime: string
 }
 
@@ -15,12 +22,12 @@ export function routeDraft(routes: RouteOption[], points: Checkpoint[], detail?:
     routeName: detail?.template ? '' : detail?.request.routeName ?? '',
     departureTime: detail ? detail.request.departureTime?.slice(0, 5) ?? '' : '06:00',
     segments: detail?.segments.length ? detail.segments.map(({ fromCode, toCode, distanceKm }) => ({
-      fromCode, toCode, distanceKm,
-    })) : [{ fromCode: points[0]?.code ?? '', toCode: points[1]?.code ?? '', distanceKm: 40 }],
+      fromCode, toCode, distanceKm: String(distanceKm),
+    })) : [{ fromCode: points[0]?.code ?? '', toCode: points[1]?.code ?? '', distanceKm: '40' }],
   }
 }
 
-export function selectedSegments(draft: RouteDraft, routes: RouteOption[]): SegmentInput[] {
+export function selectedSegments(draft: RouteDraft, routes: RouteOption[]): { fromCode: string; toCode: string }[] {
   return draft.mode === 'template' ? routes.find((r) => r.id === draft.routeId)?.segments ?? [] : draft.segments
 }
 
@@ -28,7 +35,13 @@ export function selectedRoute(draft: RouteDraft): RouteSelection {
   const departureTime = draft.departureTime || undefined
   return draft.mode === 'template'
     ? { routeId: draft.routeId, departureTime }
-    : { routeName: draft.routeName, segments: draft.segments, departureTime }
+    : {
+        routeName: draft.routeName,
+        segments: draft.segments.map(({ fromCode, toCode, distanceKm }) => ({
+          fromCode, toCode, distanceKm: Number(distanceKm),
+        })),
+        departureTime,
+      }
 }
 
 interface Props {
@@ -43,7 +56,7 @@ interface Props {
 export default function RouteFields({ value, onChange, routes, points, testIdPrefix = 'route' }: Props) {
   const tid = (name: string) => `${testIdPrefix}-${name}`
   const patch = (change: Partial<RouteDraft>) => onChange({ ...value, ...change })
-  const updateSegment = (index: number, change: Partial<SegmentInput>) => {
+  const updateSegment = (index: number, change: Partial<SegmentDraft>) => {
     patch({ segments: value.segments.map((segment, i) => i === index ? { ...segment, ...change } : segment) })
   }
   const template = routes.find((route) => route.id === value.routeId)
@@ -87,7 +100,9 @@ export default function RouteFields({ value, onChange, routes, points, testIdPre
               <select aria-label={`Участок ${i + 1}, куда`} data-testid={tid(`segment-${i}-to`)} required value={s.toCode}
                 onChange={(e) => updateSegment(i, { toCode: e.target.value })}>{options}</select>
               <input aria-label={`Участок ${i + 1}, расстояние в км`} data-testid={tid(`segment-${i}-distance`)} type="number" step="any" min={0.01} required
-                value={s.distanceKm || ''} onChange={(e) => updateSegment(i, { distanceKm: Number(e.target.value) })} />
+                placeholder="Например, 40" value={s.distanceKm}
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => updateSegment(i, { distanceKm: e.target.value })} />
               <button type="button" className="link" aria-label="Удалить участок" data-testid={tid(`segment-${i}-remove`)} disabled={value.segments.length === 1}
                 onClick={() => patch({ segments: value.segments.filter((_, n) => n !== i) })}>×</button>
             </div>
@@ -96,7 +111,7 @@ export default function RouteFields({ value, onChange, routes, points, testIdPre
             const fromCode = value.segments[value.segments.length - 1]?.toCode ?? ''
             const index = points.findIndex((point) => point.code === fromCode)
             const toCode = points[(index + 1) % points.length]?.code ?? ''
-            patch({ segments: [...value.segments, { fromCode, toCode, distanceKm: 40 }] })
+            patch({ segments: [...value.segments, { fromCode, toCode, distanceKm: '40' }] })
           }}>+ участок</button>
         </div>
       )}

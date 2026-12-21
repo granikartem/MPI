@@ -1,6 +1,5 @@
 package com.karavany.ui;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -223,10 +222,6 @@ class NavigationUiTest extends UiTestBase {
     // ------------------------------------------------------------------ UI-16: карточка рейса
 
     @Test
-    @Disabled("Дефект: у карточки рейса нет своего адреса — обновление страницы закрывает открытую карточку, прямой ссылки"
-            + " на неё нет (TestPlan 5.2.4 п. 2: обновление — то же состояние; SRS 3.6.1: формы команды, манифеста,"
-            + " маршрута и risk_score открываются в карточке; макет uc-16-stage-log — отдельный экран рейса «← все рейсы»);"
-            + " frontend/src/pages/Console.tsx:145 — карточка задаётся только состоянием detailId, адрес не меняется")
     @DisplayName("UI-16 / US-2, UC-2, UC-3 — карточка рейса: обновление страницы сохраняет открытую карточку")
     void tripCardSurvivesReload() throws Exception {
         TestOrg org = newOrganization();

@@ -22,10 +22,10 @@ public class CheckpointController {
     @Transactional(readOnly = true)
     public List<CheckpointResponse> list() {
         return checkpointRepository.findAll().stream()
-                .map(c -> new CheckpointResponse(c.getCode(), c.getName()))
+                .map(c -> new CheckpointResponse(c.getCode(), c.getName(), c.getMapX(), c.getMapY()))
                 .toList();
     }
 
-    public record CheckpointResponse(String code, String name) {
+    public record CheckpointResponse(String code, String name, Integer mapX, Integer mapY) {
     }
 }

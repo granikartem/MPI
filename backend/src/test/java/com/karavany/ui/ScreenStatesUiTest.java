@@ -2,7 +2,6 @@ package com.karavany.ui;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -322,11 +321,6 @@ class ScreenStatesUiTest extends UiTestBase {
 
     @ParameterizedTest(name = "UI-33 / US-2, {2} — {1} без связи: сообщение об отсутствии связи, а не «данных нет»")
     @MethodSource("offlineMisleadingStates")
-    @Disabled("Дефект: при отсутствии связи экраны сообщают, что данных нет, вместо ошибки загрузки"
-            + " (TestPlan 5.2.4 п. 5 — понятный текст состояния): окно risk_score — «Оценка ещё не рассчитана»"
-            + " (frontend/src/components/RiskModal.tsx:32 — catch → setRisk(null)), консоль организаций и выбор"
-            + " организации — «Организаций пока нет» (frontend/src/pages/Organizations.tsx:59,"
-            + " frontend/src/pages/Console.tsx:40 — catch → пустой список)")
     @DisplayName("UI-33 / US-2, TestPlan 8.1 — отсутствие связи не выдаётся за отсутствие данных")
     void offlineIsNotShownAsEmptyData(String state, String screen, String requirement) throws Exception {
         TestOrg org = newOrganization();

@@ -11,10 +11,237 @@
     "jsonBody": {
       "asOf": "2287-10-21T08:00:00+00:00",
       "segments": [
-        { "segment": "GOODSPRINGS-PRIMM", "threatLevel": 2, "threats": ["RAIDERS"] },
-        { "segment": "PRIMM-NIPTON", "threatLevel": 4, "threats": ["POWDER_GANGERS", "LEGION"] },
-        { "segment": "NIPTON-NOVAC", "threatLevel": 3, "threats": ["RADIATION", "DEATHCLAW"] },
-        { "segment": "NOVAC-NEW_VEGAS", "threatLevel": 1, "threats": ["RAIDERS"] }
+        {
+          "segment": "GOODSPRINGS-PRIMM",
+          "threatLevel": 2,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "PRIMM-NIPTON",
+          "threatLevel": 4,
+          "threats": [
+            "POWDER_GANGERS",
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "NIPTON-NOVAC",
+          "threatLevel": 3,
+          "threats": [
+            "RADIATION",
+            "DEATHCLAW"
+          ]
+        },
+        {
+          "segment": "NOVAC-NEW_VEGAS",
+          "threatLevel": 1,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "MOJAVE_OUTPOST-PRIMM",
+          "threatLevel": 1,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "MOJAVE_OUTPOST-GOODSPRINGS",
+          "threatLevel": 1,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "NEW_VEGAS-NELSON",
+          "threatLevel": 3,
+          "threats": [
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "NELSON-COTTONWOOD_COVE",
+          "threatLevel": 2,
+          "threats": [
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "NEW_VEGAS-BOULDER_CITY",
+          "threatLevel": 2,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "BOULDER_CITY-CAMP_FORLORN_HOPE",
+          "threatLevel": 3,
+          "threats": [
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "PRIMM-RED_ROCK",
+          "threatLevel": 3,
+          "threats": [
+            "POWDER_GANGERS"
+          ]
+        },
+        {
+          "segment": "RED_ROCK-JACOBSTOWN",
+          "threatLevel": 2,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "GOODSPRINGS-RED_ROCK",
+          "threatLevel": 2,
+          "threats": [
+            "RADIATION"
+          ]
+        },
+        {
+          "segment": "RED_ROCK-HIDDEN_VALLEY",
+          "threatLevel": 3,
+          "threats": [
+            "DEATHCLAW"
+          ]
+        },
+        {
+          "segment": "SLOAN-BLACK_MOUNTAIN",
+          "threatLevel": 4,
+          "threats": [
+            "POWDER_GANGERS",
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "BLACK_MOUNTAIN-FREESIDE",
+          "threatLevel": 3,
+          "threats": [
+            "DEATHCLAW"
+          ]
+        },
+        {
+          "segment": "FREESIDE-NEW_VEGAS",
+          "threatLevel": 2,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "NOVAC-BOULDER_CITY",
+          "threatLevel": 2,
+          "threats": [
+            "RADIATION"
+          ]
+        },
+        {
+          "segment": "BOULDER_CITY-FREESIDE",
+          "threatLevel": 2,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "SEARCHLIGHT-COTTONWOOD_COVE",
+          "threatLevel": 4,
+          "threats": [
+            "LEGION",
+            "RADIATION"
+          ]
+        },
+        {
+          "segment": "COTTONWOOD_COVE-THE_FORT",
+          "threatLevel": 3,
+          "threats": [
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "HIDDEN_VALLEY-BLACK_MOUNTAIN",
+          "threatLevel": 3,
+          "threats": [
+            "DEATHCLAW"
+          ]
+        },
+        {
+          "segment": "NOVAC-REPCONN",
+          "threatLevel": 2,
+          "threats": [
+            "RADIATION"
+          ]
+        },
+        {
+          "segment": "REPCONN-CAMP_MCCARRAN",
+          "threatLevel": 1,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "CAMP_MCCARRAN-NEW_VEGAS",
+          "threatLevel": 1,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "NIPTON-SEARCHLIGHT",
+          "threatLevel": 3,
+          "threats": [
+            "RADIATION",
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "COTTONWOOD_COVE-NELSON",
+          "threatLevel": 2,
+          "threats": [
+            "LEGION"
+          ]
+        },
+        {
+          "segment": "NELSON-CAMP_FORLORN_HOPE",
+          "threatLevel": 3,
+          "threats": [
+            "LEGION",
+            "RADIATION"
+          ]
+        },
+        {
+          "segment": "JACOBSTOWN-RED_ROCK",
+          "threatLevel": 2,
+          "threats": [
+            "DEATHCLAW"
+          ]
+        },
+        {
+          "segment": "RED_ROCK-GOODSPRINGS",
+          "threatLevel": 2,
+          "threats": [
+            "RAIDERS"
+          ]
+        },
+        {
+          "segment": "SLOAN-QUARRY_JUNCTION",
+          "threatLevel": 4,
+          "threats": [
+            "DEATHCLAW",
+            "POWDER_GANGERS"
+          ]
+        },
+        {
+          "segment": "QUARRY_JUNCTION-BLACK_MOUNTAIN",
+          "threatLevel": 3,
+          "threats": [
+            "DEATHCLAW"
+          ]
+        }
       ]
     }
   }

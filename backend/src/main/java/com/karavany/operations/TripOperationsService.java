@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -59,11 +61,14 @@ public class TripOperationsService {
             requireMaster(request, actor);
         }
         UUID id = request.getId();
+        if (preparation.deliveryEventExists(input.eventId())) {
+            throw conflict("Идентификатор события уже используется");
+        }
         var events = store.events(id);
         var previous = events.stream().filter(event -> event.eventId().equals(input.eventId())).findFirst();
         if (previous.isPresent()) {
             var event = previous.get();
-            if (event.actorId().equals(actor.userId()) && event.kind() == input.kind()) {
+            if (event.actorId().equals(actor.userId()) && sameContent(event, input)) {
                 return event;
             }
             throw conflict("Идентификатор события уже используется");
@@ -347,6 +352,65 @@ public class TripOperationsService {
             throw new IllegalArgumentException("Текст должен содержать не более 2000 символов");
         }
         return cleaned;
+    }
+
+    /**
+     * Совпадает ли тело повторного события с сохранённым: момент времени (по мгновению, с учётом смещения),
+     * координаты, примечание и содержательные поля своего типа (КТ, КПП, инцидент). Серверные производные
+     * поля (название КПП, tariffAsOf, точка маршрута) не сравниваются — они однозначно следуют из тела запроса.
+     */
+    private static boolean sameContent(Event event, EventInput input) {
+        if (event.kind() != input.kind() || !event.occurredAt().toInstant().equals(input.occurredAt().toInstant())
+                || !sameCoordinate(input.latitude(), event.latitude())
+                || !sameCoordinate(input.longitude(), event.longitude())
+                || !normalized(input.note()).equals(normalized(event.note()))) {
+            return false;
+        }
+        return switch (event.kind()) {
+            case LOADED, DEPARTED -> true;
+            case CHECKPOINT -> event.point() != null && input.position() != null
+                    && event.point().position() == input.position();
+            case GATE -> sameGate(event.gate(), input.gate());
+            case INCIDENT -> sameIncident(event.incident(), input.incident());
+        };
+    }
+
+    private static boolean sameCoordinate(Double input, double stored) {
+        return input != null && (input == stored || Double.compare(input, stored) == 0);
+    }
+
+    private static boolean sameGate(GatePassage stored, GateInput input) {
+        if (stored == null || input == null || !stored.code().equals(input.code())
+                || !normalized(input.receipt()).equals(normalized(stored.receipt()))) {
+            return false;
+        }
+        if (stored.amount() == null || input.amount() == null) {
+            if (stored.amount() != null || input.amount() != null) {
+                return false;
+            }
+            return stored.currency() == null
+                    ? input.currency() == null || input.currency().isBlank()
+                    : stored.currency().equals(input.currency());
+        }
+        return stored.amount().compareTo(input.amount()) == 0 && stored.currency() != null
+                && stored.currency().equals(input.currency());
+    }
+
+    private static boolean sameIncident(Incident stored, Incident input) {
+        if (stored == null || input == null || stored.type() != input.type() || stored.severity() != input.severity()
+                || !normalized(input.description()).equals(normalized(stored.description()))) {
+            return false;
+        }
+        return participants(stored.participants()).equals(participants(input.participants()));
+    }
+
+    private static Set<UUID> participants(List<UUID> participants) {
+        return participants == null ? Set.of()
+                : participants.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    private static String normalized(String value) {
+        return value == null ? "" : value.strip();
     }
 
     private static StatusTransitionException conflict(String message) {

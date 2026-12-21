@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "description": "Матрица клиентских конфигураций (TestPlan 5.2.11, 8.1; DC-4, DC-5). Строка матрицы — единственный источник различий между прогонами одного сценария: браузер, viewport, сетевой профиль и сенсорный ввод. DPR всегда 1.",
+  "sources": [
+    "docs/TestPlan.md — 5.2.11 Configuration Testing, 8.1 Base System Hardware",
+    "docs/SAD.md — DC-1…DC-5, 8.2",
+    "tests/e2e/playwright.config.ts — проекты desktop и mobile",
+    "backend/src/test/java/com/karavany/ui/ClientConfig.java, NetworkProfile.java, Browser.java"
+  ],
+  "defaults": {
+    "deviceScaleFactor": 1,
+    "locale": "ru-RU",
+    "timezone": "Europe/Moscow"
+  },
+  "allowed": {
+    "browsers": ["chrome", "firefox"],
+    "networks": ["online", "limited", "offline"],
+    "profiles": ["desktop", "pipboy"],
+    "viewports": ["1024x768", "512x256", "256x128"]
+  },
+  "rows": [
+    {
+      "key": "chrome-1024x768-online",
+      "browser": "chrome",
+      "width": 1024,
+      "height": 768,
+      "network": "online",
+      "touch": false,
+      "profile": "desktop",
+      "playwrightProject": "desktop",
+      "description": "Стационарный терминал диспетчера: Chrome, окно 1024×768, сеть Online, мышь. Проект Playwright desktop."
+    },
+    {
+      "key": "chrome-512x256-online-touch",
+      "browser": "chrome",
+      "width": 512,
+      "height": 256,
+      "network": "online",
+      "touch": true,
+      "profile": "pipboy",
+      "playwrightProject": "mobile",
+      "description": "Полевой Pip-Boy: Chrome, viewport 512×256, DPR 1, сенсорный ввод, сеть Online. Проект Playwright mobile (isMobile + hasTouch)."
+    },
+    {
+      "key": "chrome-256x128-online-touch",
+      "browser": "chrome",
+      "width": 256,
+      "height": 128,
+      "network": "online",
+      "touch": true,
+      "profile": "pipboy",
+      "playwrightProject": null,
+      "description": "Минимальный экран Pip-Boy (TestPlan 8.1, п. 2): Chrome, viewport 256×128, DPR 1, сенсорный ввод, сеть Online. Отдельного проекта Playwright нет — ручной/выборочный прогон."
+    }
+  ]
+}

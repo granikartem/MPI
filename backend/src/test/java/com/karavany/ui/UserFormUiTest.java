@@ -1,6 +1,5 @@
 package com.karavany.ui;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -377,10 +376,6 @@ class UserFormUiTest extends FormUiTestBase {
                 arguments("reset-short", "временный пароль короче 8 символов (UC-30)"));
     }
 
-    @Disabled("Дефект: поля строки пользователя не сообщают о недопустимом вводе — при пустой ставке и коротком "
-            + "временном пароле кнопка просто неактивна без текста причины (placeholder исчезает при вводе), дробная "
-            + "ставка 1.5 молча сохраняется как 1; TestPlan 5.2.4 п. 3, US-4, UC-30, UC-31; "
-            + "frontend/src/pages/Users.tsx:200-203, :236 (кнопки вне формы, без проверки и сообщения)")
     @ParameterizedTest(name = "UI-79 / US-4 — {1}: видимое сообщение у поля, значение не принято")
     @MethodSource("silentRowControls")
     @DisplayName("UI-79 / US-4, UC-30, UC-31 — недопустимый ввод в строке пользователя сопровождается сообщением")
@@ -420,8 +415,6 @@ class UserFormUiTest extends FormUiTestBase {
                 arguments("users-form-password", "Начальный пароль"));
     }
 
-    @Disabled("Дефект: обязательные поля формы «Новая учётная запись» без placeholder-подсказок — US-4 требует "
-            + "подсказки (placeholder) для обязательных полей ключевых форм (UC-26); frontend/src/pages/Users.tsx:135, :141, :143")
     @ParameterizedTest(name = "UI-80 / US-4, UC-26 — placeholder у обязательного поля «{1}»")
     @MethodSource("userPlaceholders")
     @DisplayName("UI-80 / US-4, UC-26 — обязательные поля формы учётной записи имеют placeholder-подсказку")

@@ -1,0 +1,24 @@
+{
+  "name": "karavany-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright UI-сценарии ИС «Караваны»: ПК-терминал 1024×768 и полевой Pip-Boy 512×256",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=desktop",
+    "test:mobile": "playwright test --project=mobile",
+    "test:uc": "playwright test --grep",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report playwright-report",
+    "walkthrough": "node scripts/build-walkthrough.mjs",
+    "coverage": "node scripts/build-coverage.mjs",
+    "install:browser": "playwright install chromium",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -11,6 +11,7 @@ import FieldOperations from './FieldOperations'
 import FinanceSection from './FinanceSection'
 import ReceptionSection from './ReceptionSection'
 import RouteFields, { RouteDraft, routeDraft, selectedRoute } from './RouteFields'
+import RouteMap from './RouteMap'
 import StatusBadge from './StatusBadge'
 import TeamSection from './TeamSection'
 import { ManifestSection, SuppliesSection } from './WarehouseSections'
@@ -114,6 +115,8 @@ export default function TripDetail({
                 {!request.departureTime && ' Для даты без времени принято отправление в 00:00.'}</p>
             </>
           )}
+          <RouteMap points={checkpoints} routes={routes} compact testIdPrefix="trip-route"
+            segments={detail.segments.map(({ fromCode, toCode, distanceKm }) => ({ fromCode, toCode, distanceKm }))} />
           {dispatcher && inPreparation && route === null && <button type="button" data-testid="trip-route-edit" disabled={!checkpoints.length}
             onClick={() => setRoute(routeDraft(routes, checkpoints, detail))}>Изменить маршрут</button>}
           {route && <form data-testid="trip-route-form" onSubmit={(e) => save(e, () => updateRoute(id, selectedRoute(route)), () => setRoute(null))}>

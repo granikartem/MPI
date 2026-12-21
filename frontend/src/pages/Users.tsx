@@ -20,6 +20,27 @@ function selectedOrgId(): string | null {
   return new URLSearchParams(window.location.search).get('org')
 }
 
+const RATE_MAX = 1_000_000
+
+/** Причина, по которой ставку нельзя сохранить (проверяется до запроса к серверу). */
+function rateProblem(value: string): string {
+  const text = value.trim()
+  if (text === '') return 'Укажите ставку — целое число от 0 до 1 000 000 крышек за сутки'
+  const number = Number(text)
+  if (!Number.isFinite(number)) return 'Ставка должна быть числом'
+  if (!Number.isInteger(number)) return 'Ставка должна быть целым числом крышек за сутки'
+  if (number < 0) return 'Ставка не может быть отрицательной'
+  if (number > RATE_MAX) return 'Ставка не может превышать 1000000 крышек'
+  return ''
+}
+
+/** Причина, по которой временный пароль нельзя принять (проверяется до запроса к серверу). */
+function resetPasswordProblem(value: string): string {
+  if (value === '') return 'Введите временный пароль — не короче 8 символов'
+  if (value.length < 8) return 'Временный пароль: не короче 8 символов'
+  return ''
+}
+
 /** UC-26…UC-31: учётные записи организации. */
 export default function Users({ user, onSignedOut }: { user: CurrentUser; onSignedOut: () => void }) {
   const superuser = user.role === 'SUPERUSER'
@@ -132,15 +153,15 @@ function CreateUserForm({ orgId, onCreated }: { orgId: string | null; onCreated:
   return (
     <form className="card" data-testid="users-form" onSubmit={submit}>
       <h2>Новая учётная запись</h2>
-      <label>ФИО<input data-testid="users-form-full-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required /></label>
+      <label>ФИО<input data-testid="users-form-full-name" placeholder="Например, Иван Петров" value={fullName} onChange={(e) => setFullName(e.target.value)} required /></label>
       <label>Роль
         <select data-testid="users-form-role" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
           {ASSIGNABLE_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
         </select>
       </label>
-      <label>Логин<input data-testid="users-form-login" value={login} onChange={(e) => setLogin(e.target.value)} required autoComplete="off" /></label>
+      <label>Логин<input data-testid="users-form-login" placeholder="Например, i.petrov" value={login} onChange={(e) => setLogin(e.target.value)} required autoComplete="off" /></label>
       <label>Начальный пароль
-        <input type="password" data-testid="users-form-password" value={password} onChange={(e) => setPassword(e.target.value)}
+        <input type="password" data-testid="users-form-password" placeholder="Не короче 8 символов" value={password} onChange={(e) => setPassword(e.target.value)}
                required minLength={8} autoComplete="new-password" />
       </label>
       <label>Канал связи<input data-testid="users-form-contact" value={contact} onChange={(e) => setContact(e.target.value)} /></label>
@@ -159,12 +180,19 @@ function UserRow({ account, self, orgId, onChanged }: {
 }) {
   const [role, setRole] = useState<UserRole>(account.role)
   const [rate, setRate] = useState(account.rateCaps == null ? '' : String(account.rateCaps))
+  const [rateTouched, setRateTouched] = useState(false)
   const [pending, setPending] = useState<Pending>(null)
   const [resetPassword, setResetPassword] = useState('')
   const [resetLogin, setResetLogin] = useState('')
+  const [resetTouched, setResetTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const tid = (name: string) => `users-row-${account.id}-${name}`
+
+  // UI-79: недопустимый ввод в строке объясняется у поля, а не молчаливым disabled.
+  const rateIssue = rateTouched ? rateProblem(rate) : ''
+  const resetIssue = pending === 'reset' && resetTouched ? resetPasswordProblem(resetPassword) : ''
+  const message = error || rateIssue || resetIssue
 
   async function run(action: () => Promise<UserAccount>) {
     setBusy(true)
@@ -177,11 +205,30 @@ function UserRow({ account, self, orgId, onChanged }: {
       setPending(null)
       setResetPassword('')
       setResetLogin('')
+      setRateTouched(false)
+      setResetTouched(false)
     } catch (err) {
       setError(apiError(err, 'Операция не выполнена'))
     } finally {
       setBusy(false)
     }
+  }
+
+  function saveRate() {
+    const issue = rateProblem(rate)
+    setRateTouched(true)
+    if (issue) {
+      setError(issue)
+      return
+    }
+    void run(() => setUserRate(account.id, Number(rate), orgId))
+  }
+
+  function cancelPending() {
+    if (pending === 'role') setRole(account.role)
+    setPending(null)
+    setError('')
+    setResetTouched(false)
   }
 
   return (
@@ -192,15 +239,19 @@ function UserRow({ account, self, orgId, onChanged }: {
           <select data-testid={tid('role')} value={role} aria-label={`Роль ${account.login}`} onChange={(e) => {
             setRole(e.target.value as UserRole)
             setPending(e.target.value === account.role ? null : 'role')
+            setError('')
           }}>
             {ASSIGNABLE_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select>
         </td>
         <td>
-          <input type="number" data-testid={tid('rate')} min={0} step={1} value={rate} style={{ width: '6rem' }}
-                 aria-label={`Ставка ${account.login}`} onChange={(e) => setRate(e.target.value)} />
-          <button type="button" data-testid={tid('rate-save')} disabled={busy || rate === '' || Number(rate) === account.rateCaps}
-                  onClick={() => run(() => setUserRate(account.id, Number(rate), orgId))}>Сохранить</button>
+          <input type="number" data-testid={tid('rate')} min={0} max={RATE_MAX} step={1} value={rate} style={{ width: '6rem' }}
+                 aria-label={`Ставка ${account.login}`}
+                 onFocus={(e) => { e.currentTarget.select(); setRateTouched(true) }}
+                 onChange={(e) => { setRate(e.target.value); setRateTouched(true); setError('') }} />
+          <button type="button" data-testid={tid('rate-save')}
+                  disabled={busy || rate === '' || (rateProblem(rate) === '' && Number(rate) === account.rateCaps)}
+                  onClick={saveRate}>Сохранить</button>
         </td>
         <td data-testid={tid('access')}>
           {account.active ? 'Активна' : 'Деактивирована'}
@@ -208,39 +259,45 @@ function UserRow({ account, self, orgId, onChanged }: {
         </td>
         <td>
           {account.active
-            ? <button type="button" data-testid={tid('deactivate')} disabled={busy} onClick={() => setPending('deactivate')}>Деактивировать</button>
+            ? <button type="button" data-testid={tid('deactivate')} disabled={busy} onClick={() => { setPending('deactivate'); setError('') }}>Деактивировать</button>
             : <button type="button" data-testid={tid('activate')} disabled={busy} onClick={() => run(() => activateUser(account.id, orgId))}>Восстановить</button>}
-          <button type="button" data-testid={tid('reset')} disabled={busy} onClick={() => setPending(pending === 'reset' ? null : 'reset')}>
+          <button type="button" data-testid={tid('reset')} disabled={busy} onClick={() => {
+            setPending(pending === 'reset' ? null : 'reset')
+            setResetTouched(false)
+            setResetPassword('')
+            setResetLogin('')
+            setError('')
+          }}>
             Сбросить пароль
           </button>
         </td>
       </tr>
-      {(pending || error) && (
+      {(pending || message) && (
         <tr data-testid={tid('confirm')}>
           <td colSpan={5}>
             {pending === 'role' && <>
               Сменить роль «{account.roleLabel}» на «{ASSIGNABLE_ROLES.find((r) => r.id === role)?.label}»?{' '}
               <button type="button" data-testid={tid('role-confirm')} disabled={busy} onClick={() => run(() => changeUserRole(account.id, role, orgId))}>Подтвердить</button>
-              <button type="button" data-testid={tid('role-cancel')} onClick={() => { setRole(account.role); setPending(null) }}>Отмена</button>
+              <button type="button" data-testid={tid('role-cancel')} onClick={cancelPending}>Отмена</button>
             </>}
             {pending === 'deactivate' && <>
               Деактивировать {account.login}? Доступ прекратится сразу, история действий сохранится.{' '}
               <button type="button" data-testid={tid('deactivate-confirm')} disabled={busy} onClick={() => run(() => deactivateUser(account.id, orgId))}>Подтвердить</button>
-              <button type="button" data-testid={tid('deactivate-cancel')} onClick={() => setPending(null)}>Отмена</button>
+              <button type="button" data-testid={tid('deactivate-cancel')} onClick={cancelPending}>Отмена</button>
             </>}
             {pending === 'reset' && <>
               <input data-testid={tid('reset-login')} aria-label="Новый логин (необязательно)" placeholder="Новый логин (необязательно)" value={resetLogin}
-                     onChange={(e) => setResetLogin(e.target.value)} autoComplete="off" />
+                     onChange={(e) => { setResetLogin(e.target.value); setError('') }} autoComplete="off" />
               <input type="password" data-testid={tid('reset-password')} aria-label="Временный пароль" placeholder="Временный пароль, от 8 символов" value={resetPassword}
-                     onChange={(e) => setResetPassword(e.target.value)} autoComplete="new-password" />
+                     onChange={(e) => { setResetPassword(e.target.value); setResetTouched(true); setError('') }} autoComplete="new-password" />
               <button type="button" data-testid={tid('reset-confirm')} disabled={busy || resetPassword.length < 8}
                       onClick={() => run(() => resetUserCredentials(account.id,
                         { newLogin: resetLogin || undefined, newPassword: resetPassword }, orgId))}>
                 Сбросить
               </button>
-              <button type="button" data-testid={tid('reset-cancel')} onClick={() => setPending(null)}>Отмена</button>
+              <button type="button" data-testid={tid('reset-cancel')} onClick={cancelPending}>Отмена</button>
             </>}
-            {error && <p className="error" role="alert" data-testid={tid('error')}>{error}</p>}
+            {message && <p className="error" role="alert" data-testid={tid('error')}>{message}</p>}
           </td>
         </tr>
       )}

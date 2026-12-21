@@ -22,25 +22,46 @@ import { useDeliveryQueue } from '../deliveryQueue'
 import { useFieldQueue } from '../fieldQueue'
 import { kindLabels } from '../components/FieldOperations'
 import IncidentNotices from '../components/IncidentNotices'
-import { navigate, subscribeRouter } from '../router'
+import { currentQuery, navigate, replaceQuery, subscribeRouter, withQuery } from '../router'
 
 function selectedOrgId(): string | null {
-  return new URLSearchParams(window.location.search).get('org')
+  return currentQuery().get('org')
+}
+
+/** UI-16: открытая карточка рейса хранится в адресе — обновление страницы её не закрывает. */
+function selectedTripId(): string | null {
+  return currentQuery().get('trip')
 }
 
 export default function Console({ user, onSignedOut }: { user: CurrentUser; onSignedOut: () => void }) {
   const superuser = user.role === 'SUPERUSER'
   const [health, setHealth] = useState<HealthResponse | null>(null)
   const [organizations, setOrganizations] = useState<Organization[]>([])
+  // Если браузер уже знает, что связи нет, ошибку загрузки показываем сразу, не «организаций пока нет».
+  const [organizationsError, setOrganizationsError] = useState<string | null>(() =>
+    superuser && typeof navigator !== 'undefined' && navigator.onLine === false
+      ? 'Нет связи с сервером — не удалось загрузить организации'
+      : null)
+  const [organizationsLoading, setOrganizationsLoading] = useState(superuser)
   const [pickedOrgId, setPickedOrgId] = useState<string | null>(selectedOrgId())
+
+  const loadOrganizations = useCallback(() => {
+    setOrganizationsLoading(true)
+    getOrganizations()
+      .then((list) => { setOrganizations(list); setOrganizationsError(null) })
+      .catch((e) => {
+        // UI-33: отсутствие связи — ошибка загрузки, а не «организаций пока нет».
+        setOrganizations([])
+        setOrganizationsError(apiError(e, 'Не удалось загрузить организации — сервер недоступен'))
+      })
+      .finally(() => setOrganizationsLoading(false))
+  }, [])
 
   useEffect(() => {
     getHealth().then(setHealth).catch(() => setHealth(null))
-    if (superuser) {
-      getOrganizations().then(setOrganizations).catch(() => setOrganizations([]))
-    }
+    if (superuser) loadOrganizations()
     return subscribeRouter(() => setPickedOrgId(selectedOrgId()))
-  }, [superuser])
+  }, [superuser, loadOrganizations])
 
   // FR-24: обычный пользователь работает только в своей организации, выбирать нечего.
   const orgId = superuser ? pickedOrgId : user.organizationId
@@ -82,7 +103,8 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
         {orgId ? (
           <OrgDispatch key={`${user.userId}:${orgId}`} org={org} orgId={orgId} user={user} />
         ) : superuser ? (
-          <OrgPicker organizations={organizations} />
+          <OrgPicker organizations={organizations} error={organizationsError} loading={organizationsLoading}
+            onRetry={loadOrganizations} />
         ) : (
           <div className="card" data-testid="console-no-organization">
             <h2>Организация не назначена</h2>
@@ -96,12 +118,25 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
   )
 }
 
-function OrgPicker({ organizations }: { organizations: Organization[] }) {
+function OrgPicker({ organizations, error, loading, onRetry }: {
+  organizations: Organization[]
+  error: string | null
+  loading: boolean
+  onRetry: () => void
+}) {
   return (
     <div className="card" data-testid="console-org-picker">
       <h2>Организации</h2>
       <p className="muted small">Выберите организацию, чтобы работать с её рейсами.</p>
-      {organizations.length === 0 ? (
+      {error ? (
+        <div className="registry-state" data-testid="console-org-picker-error">
+          <div className="error" role="alert" data-testid="console-org-picker-error-text">{error}</div>
+          <div className="muted small">Список организаций не загружен — повторите попытку.</div>
+          <button type="button" data-testid="console-org-picker-retry" onClick={onRetry}>Повторить</button>
+        </div>
+      ) : loading ? (
+        <div className="muted" data-testid="console-org-picker-loading">Загрузка организаций...</div>
+      ) : organizations.length === 0 ? (
         <div className="muted" data-testid="console-org-picker-empty">
           Организаций пока нет. Создайте в{' '}
           <button className="link" data-testid="console-org-picker-create" onClick={() => navigate('/organizations')}>консоли организаций</button>.
@@ -142,13 +177,24 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
   const [routes, setRoutes] = useState<RouteOption[]>([])
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([])
   const [created, setCreated] = useState(0)
-  const [detailId, setDetailId] = useState<string | null>(null)
+  // UI-16: карточка рейса — часть адреса (?trip=<id>), поэтому переживает F5 и доступна по прямой ссылке.
+  const [detailId, setDetailId] = useState<string | null>(selectedTripId())
   const [staffOpen, setStaffOpen] = useState(false)
   const [staff, setStaff] = useState<StaffMember[] | null>(null)
   const [staffError, setStaffError] = useState<string | null>(null)
   const changed = useCallback(() => setCreated((n) => n + 1), [])
   const fieldQueue = useFieldQueue(user, changed)
   const queue = useDeliveryQueue(user, changed, fieldQueue.hasPending)
+
+  useEffect(() => subscribeRouter(() => setDetailId(selectedTripId())), [])
+
+  function openTrip(id: string) {
+    navigate(withQuery('/requests', (query) => query.set('trip', id)))
+  }
+
+  function closeTrip() {
+    replaceQuery((query) => query.delete('trip'))
+  }
 
   function loadStaff() {
     setStaffError(null)
@@ -180,20 +226,20 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
         {staffOpen && (staffError ? <p className="error" role="alert" data-testid="console-staff-error">{staffError} <button type="button" data-testid="console-staff-retry" onClick={loadStaff}>Повторить</button></p>
           : staff ? <StaffDirectory staff={staff} onReload={loadStaff} testIdPrefix="console-staff" /> : <p className="muted small" data-testid="console-staff-loading">Загрузка…</p>)}
       </section>}
-      {dispatcher && <IncidentNotices onOpenTrip={setDetailId} />}
+      {dispatcher && <IncidentNotices onOpenTrip={openTrip} />}
       {(dispatcher || superuser) && checkpoints.length > 0 && (
         <RequestForm
           organizationId={orgId}
           routes={routes}
           checkpoints={checkpoints}
-          onCreated={(request) => { changed(); setDetailId(request.id) }}
+          onCreated={(request) => { changed(); openTrip(request.id) }}
         />
       )}
       {user.role === 'CARAVAN_MASTER' && queue.entries.length > 0 && (
         <div className="card" role="status" data-testid="console-delivery-queue">
           Очередь доставки
           {queue.entries.map((entry) => (
-            <button type="button" className="link" key={entry.requestId} data-testid={`console-delivery-queue-item-${entry.requestId}`} onClick={() => setDetailId(entry.requestId)}>
+            <button type="button" className="link" key={entry.requestId} data-testid={`console-delivery-queue-item-${entry.requestId}`} onClick={() => openTrip(entry.requestId)}>
               {entry.data.sealCode} · {entry.error ? 'требует внимания' : 'ожидает отправки'}
             </button>
           ))}
@@ -202,15 +248,15 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
       {fieldQueue.entries.length > 0 && <div className="card" role="status" data-testid="console-field-queue">
         Очередь полевых событий
         {fieldQueue.entries.map((entry) => (
-          <button type="button" className="link" key={entry.input.eventId} data-testid={`console-field-queue-item-${entry.input.eventId}`} onClick={() => setDetailId(entry.requestId)}>
+          <button type="button" className="link" key={entry.input.eventId} data-testid={`console-field-queue-item-${entry.input.eventId}`} onClick={() => openTrip(entry.requestId)}>
             {kindLabels[entry.input.kind]} · {entry.error ? 'требует внимания' : 'ожидает отправки'}
           </button>
         ))}
       </div>}
-      <RequestRegistry organizationId={orgId} role={user.role} reloadToken={created} onOpenTrip={setDetailId} />
+      <RequestRegistry organizationId={orgId} role={user.role} reloadToken={created} onOpenTrip={openTrip} />
       {detailId && <TripDetail key={detailId} id={detailId} organizationId={orgId} user={user}
         routes={routes} checkpoints={checkpoints} reloadToken={created} queue={queue} fieldQueue={fieldQueue}
-        onClose={() => setDetailId(null)} onChanged={changed} />}
+        onClose={closeTrip} onChanged={changed} />}
     </>
   )
 }

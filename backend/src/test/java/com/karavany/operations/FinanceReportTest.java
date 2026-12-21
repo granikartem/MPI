@@ -166,6 +166,7 @@ class FinanceReportTest {
         when(store.hasReception(requestId)).thenReturn(true);
         when(store.reception(requestId)).thenReturn(Optional.of(reception(true)));
         when(store.events(requestId)).thenReturn(List.of(departed()));
+        when(preparation.departureTime(requestId)).thenReturn(Optional.of(DEPARTED));
         when(preparation.crew(requestId)).thenReturn(List.of(
                 new CrewMember(Role.CARAVAN_MASTER, masterId, "Джо Кобб", true, false)));
         when(preparation.delivery(requestId)).thenReturn(Optional.of(new Delivery(UUID.randomUUID(), masterId,
@@ -207,6 +208,33 @@ class FinanceReportTest {
 
         assertThat(service.generate(request, input(false), dispatcher).report().totalCaps())
                 .isEqualByComparingTo("880.00");
+    }
+
+    @Test
+    @DisplayName("FUNC-50 / UC-21 / FR-22 — без события DEPARTED (ручной выход READY → EN_ROUTE) сутки считаются "
+            + "по времени перехода в EN_ROUTE из истории статусов")
+    void manualEnRouteUsesStatusHistoryDeparture() {
+        when(store.events(requestId)).thenReturn(List.of());
+
+        var overview = service.generate(request, input(false), dispatcher);
+
+        assertThat(overview.missing()).isEmpty();
+        assertThat(overview.report().totalCaps()).isEqualByComparingTo("680.00");
+        verify(store).saveReport(eq(requestId), any(FinanceReport.class));
+    }
+
+    @Test
+    @DisplayName("FUNC-50 / UC-21 / FR-22 — без выхода рейса (нет ни DEPARTED, ни перехода в EN_ROUTE) сутки неизвестны: "
+            + "отчёт не формируется, в пробелах время выхода и доставки")
+    void unknownDepartureLeavesDurationMissing() {
+        when(store.events(requestId)).thenReturn(List.of());
+        when(preparation.departureTime(requestId)).thenReturn(Optional.empty());
+
+        var overview = service.overview(request, dispatcher);
+
+        assertThat(overview.report()).isNull();
+        assertThat(overview.missing()).contains("Время выхода и доставки рейса (для расчёта оплаты команды)");
+        verify(store, never()).saveReport(any(), any());
     }
 
     @Test
@@ -258,6 +286,7 @@ class FinanceReportTest {
     void overviewWithSavedReportAndUnknownDuration() {
         when(store.report(requestId)).thenReturn(Optional.of(new FinanceReport(DELIVERED, List.of(), d("5"))));
         when(store.events(requestId)).thenReturn(List.of());
+        when(preparation.departureTime(requestId)).thenReturn(Optional.empty());
 
         var overview = service.overview(request, dispatcher);
 

@@ -1,0 +1,172 @@
+/* Схема маршрутов Мохава (UC-5, UC-6). Стили изолированы префиксом .route-map. */
+.route-map {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #0b120b;
+  margin: 10px 0 14px;
+  overflow: hidden;
+}
+
+.route-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 9px 12px 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+.route-map-title {
+  color: var(--fg);
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.route-map-compass {
+  display: inline-block;
+  margin-right: 4px;
+  color: #ffd633;
+}
+
+.route-map-meta {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.route-map-canvas {
+  overflow-x: auto;
+  background: #0b120b;
+  -webkit-overflow-scrolling: touch;
+}
+
+.route-map-canvas svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 540px;
+}
+
+.route-map-edge {
+  stroke: #2b5a3a;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.route-map-edge--active {
+  stroke: #7dff8a;
+  stroke-width: 4;
+  opacity: 1;
+  filter: drop-shadow(0 0 3px rgba(125, 255, 138, 0.55));
+}
+
+.route-map-node circle {
+  fill: #0b120b;
+  stroke: #58b878;
+  stroke-width: 1.8;
+}
+
+.route-map-node text {
+  fill: #a9cfb4;
+  font-family: inherit;
+  font-size: 10px;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #0b120b;
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+}
+
+.route-map-node--active circle {
+  fill: #7dff8a;
+  stroke: #d4ffd9;
+  stroke-width: 2;
+}
+
+.route-map-node--active text {
+  fill: #d4ffd9;
+  font-weight: 700;
+}
+
+.route-map-watermark {
+  fill: #365c40;
+  font-size: 9px;
+  letter-spacing: 1.6px;
+  font-family: inherit;
+}
+
+.route-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 7px 12px 9px;
+  border-top: 1px solid var(--border);
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.route-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.route-map-legend-line {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  background: #7dff8a;
+  border-radius: 2px;
+}
+
+.route-map-legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #58b878;
+  border: 1px solid #a9cfb4;
+}
+
+.route-map-hint {
+  opacity: 0.75;
+}
+
+.route-map-empty {
+  padding: 18px 12px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.route-map--compact .route-map-canvas svg {
+  min-width: 480px;
+}
+
+.route-map--compact .route-map-head {
+  padding: 6px 10px 5px;
+}
+
+.route-map--compact .route-map-legend {
+  padding: 5px 10px 6px;
+}
+
+@media (max-width: 640px) {
+  .route-map-head {
+    padding: 7px 9px 5px;
+  }
+
+  .route-map-title {
+    font-size: 11px;
+  }
+
+  .route-map-legend {
+    font-size: 10px;
+    gap: 3px 10px;
+  }
+
+  .route-map-hint {
+    display: none;
+  }
+}

@@ -162,12 +162,19 @@ public class TripPreparationService {
             }
             throw new StatusTransitionException("Для рейса уже зарегистрирована доставка");
         }
+        if (data.eventId() != null && store.fieldEventExists(data.eventId())) {
+            throw new StatusTransitionException("Идентификатор события уже используется");
+        }
         if (request.getStatus() != RequestStatus.EN_ROUTE) {
             throw new StatusTransitionException("Доставку можно подтвердить только для рейса в пути");
         }
         Manifest manifest = store.manifest(request.getId())
                 .orElseThrow(() -> new StatusTransitionException("Для подтверждения доставки нужен манифест с пломбой"));
         Delivery delivery = verifyDelivery(data, actor.userId(), manifest);
+        var departure = store.departureTime(request.getId());
+        if (departure.isPresent() && delivery.deliveredAt().toInstant().isBefore(departure.get().toInstant())) {
+            throw new IllegalArgumentException("Время доставки не может быть раньше времени выхода рейса");
+        }
         if (!store.insertDelivery(request.getId(), delivery)) {
             throw new StatusTransitionException("Идентификатор события доставки уже использован");
         }

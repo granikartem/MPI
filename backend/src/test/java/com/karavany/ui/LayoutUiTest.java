@@ -1,6 +1,5 @@
 package com.karavany.ui;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -108,7 +107,7 @@ class LayoutUiTest extends UiTestBase {
 
     /**
      * Экраны полевых ролей в профилях Pip-Boy (TestPlan 8.1, п. 2): 512×256 и 256×128, сенсорный ввод.
-     * Строки, на которых найден дефект, вынесены в {@link #fieldScreensWithDefect()}.
+     * Реестр рейсов и этапы рейса на Pip-Boy вынесены в {@link #fieldScreensWithDefect()}.
      */
     static Stream<Arguments> fieldScreens() {
         return Stream.of(
@@ -119,7 +118,7 @@ class LayoutUiTest extends UiTestBase {
                 arguments("profile-guard", "UC-29", "uc-29-profile-edit", "256x128"));
     }
 
-    /** Строки полевого профиля с дефектом вёрстки: тот же сценарий, что у {@link #fieldScreens()}. */
+    /** Строки полевого профиля, добавленные с исправлением вёрстки UI-22: тот же сценарий, что у {@link #fieldScreens()}. */
     static Stream<Arguments> fieldScreensWithDefect() {
         return Stream.of(
                 arguments("console-master", "UC-3", "uc-03-registry", "512x256"),
@@ -127,7 +126,7 @@ class LayoutUiTest extends UiTestBase {
                 arguments("trip-master", "UC-16, UC-17, UC-19", "uc-16-stage-log", "256x128"));
     }
 
-    /** Строка стационарного терминала с дефектом вёрстки: тот же сценарий, что у {@link #stationaryScreens()}. */
+    /** Строка стационарного терминала, добавленная с исправлением вёрстки UI-23: тот же сценарий, что у {@link #stationaryScreens()}. */
     static Stream<Arguments> stationaryScreensWithDefect() {
         return Stream.of(arguments("organizations", "UC-32, UC-34", "uc-32-org-create", "1024x768"));
     }
@@ -150,25 +149,14 @@ class LayoutUiTest extends UiTestBase {
 
     @ParameterizedTest(name = "UI-22 / US-1, US-2, {1} — экран «{0}» (макет {2}) на Pip-Boy {3}: текст не обрезан, прокрутки нет, статус и риск текстом")
     @MethodSource("fieldScreensWithDefect")
-    @Disabled("Дефект: реестр рейсов и таблица контрольных точек не помещаются в экран Pip-Boy — реестр из 10 колонок"
-            + " шириной 716 px прокручивается внутри контейнера шириной 431 px (512×256) и 175 px (256×128), статус,"
-            + " риск и «Карточка рейса» за пределами окна; на 256×128 таблица контрольных точек 223 > 179 px, панель"
-            + " фильтров выходит за окно на 32 px (select «Порядок» min-width 240 px); Vision 9.2 — Pip-Boy от 256×128,"
-            + " TestPlan 5.2.4 п. 6 и 8.1 п. 2; frontend/src/components/RequestList.tsx:93-94, FieldOperations.tsx:225,"
-            + " index.css .sort-select select { min-width: 240px }, .registry-table { overflow-x: auto }")
-    @DisplayName("UI-22 / US-1, TestPlan 8.1 — реестр и этапы рейса на Pip-Boy (дефект вёрстки)")
+    @DisplayName("UI-22 / US-1, TestPlan 8.1 — реестр и этапы рейса на Pip-Boy")
     void fieldScreenFitsPipBoyDefect(String screen, String requirement, String mockup, String viewport) throws Exception {
         checkLayout("UI-22", screen, viewport, true);
     }
 
     @ParameterizedTest(name = "UI-23 / US-2, {1} — экран «{0}» (макет {2}) в окне {3}: текст не обрезан, прокрутки нет, статус и риск текстом")
     @MethodSource("stationaryScreensWithDefect")
-    @Disabled("Дефект: в окне 1024×768 реестр организаций консоли суперпользователя (таблица 770 px) прокручивается"
-            + " внутри средней колонки шириной 495 px — статус, подписка и «Управление» за пределами видимой области"
-            + " (US-2, Vision 9.2 — терминал 1024×768; макет uc-32-org-create рассчитан на 1500 px);"
-            + " frontend/src/index.css .admin-grid { grid-template-columns: 190px minmax(0, 1fr) 290px },"
-            + " одна колонка включается только при max-width: 980px; .org-list { overflow-x: auto }")
-    @DisplayName("UI-23 / US-2, UC-32 — консоль организаций в окне 1024×768 (дефект вёрстки)")
+    @DisplayName("UI-23 / US-2, UC-32 — консоль организаций в окне 1024×768")
     void stationaryScreenFitsTerminalDefect(String screen, String requirement, String mockup, String viewport)
             throws Exception {
         checkLayout("UI-23", screen, viewport, false);

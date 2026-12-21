@@ -18,3 +18,7 @@ docs/diagrams/vp/.build/
 
 # Резервные копии редактора Visual Paradigm
 *.vbak
+
+# Локальные файлы IDE/ОС
+.DS_Store
+backend/.idea/

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  apiError, CargoItem, Manifest, receiveSupplies, reserveSupplies, saveManifest, SupplyBalance, SupplyKind,
+  apiError, Manifest, receiveSupplies, reserveSupplies, saveManifest, SupplyBalance, SupplyKind,
 } from '../api'
 
 const SUPPLIES: Record<SupplyKind, string> = {
@@ -11,7 +11,28 @@ const SUPPLIES: Record<SupplyKind, string> = {
   MEDICAL: 'Медприпасы',
 }
 
-const EMPTY_ITEM: CargoItem = { name: '', quantity: 1, unit: 'шт.', packaging: '', sealCode: '' }
+/** Черновик позиции манифеста: количество — текст, чтобы введённый «0» не исчезал. */
+interface ManifestItemDraft {
+  name: string
+  quantity: string
+  unit: string
+  packaging: string
+  sealCode: string
+}
+
+interface ManifestDraft {
+  items: ManifestItemDraft[]
+  note: string
+}
+
+const EMPTY_ITEM: ManifestItemDraft = { name: '', quantity: '1', unit: 'шт.', packaging: '', sealCode: '' }
+
+function manifestDraft(manifest: Manifest): ManifestDraft {
+  return {
+    note: manifest.note,
+    items: manifest.items.map((item) => ({ ...item, quantity: String(item.quantity) })),
+  }
+}
 
 export function ManifestSection({ id, manifest, mayEdit, onSaved }: {
   id: string
@@ -19,11 +40,11 @@ export function ManifestSection({ id, manifest, mayEdit, onSaved }: {
   mayEdit: boolean
   onSaved: () => void
 }) {
-  const [draft, setDraft] = useState<Manifest | null>(null)
+  const [draft, setDraft] = useState<ManifestDraft | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  function change(index: number, patch: Partial<CargoItem>) {
+  function change(index: number, patch: Partial<ManifestItemDraft>) {
     setDraft((old) => old && ({ ...old, items: old.items.map((item, i) => i === index ? { ...item, ...patch } : item) }))
   }
 
@@ -33,7 +54,13 @@ export function ManifestSection({ id, manifest, mayEdit, onSaved }: {
     setBusy(true)
     setError(null)
     try {
-      await saveManifest(id, draft)
+      await saveManifest(id, {
+        note: draft.note,
+        items: draft.items.map((item) => ({
+          name: item.name, quantity: Number(item.quantity), unit: item.unit,
+          packaging: item.packaging, sealCode: item.sealCode,
+        })),
+      })
       setDraft(null)
       onSaved()
     } catch (e) {
@@ -51,18 +78,19 @@ export function ManifestSection({ id, manifest, mayEdit, onSaved }: {
           {draft.items.map((item, i) => (
             <fieldset key={i} className="trip-grid" data-testid={`manifest-item-${i}`} disabled={busy}>
               <legend>Позиция {i + 1}</legend>
-              <label>Наименование <input data-testid={`manifest-item-${i}-name`} required maxLength={255} value={item.name} onChange={(e) => change(i, { name: e.target.value })} /></label>
-              <label>Количество <input type="number" data-testid={`manifest-item-${i}-quantity`} min={1} max={2147483647} step={1} required value={item.quantity || ''}
-                onChange={(e) => change(i, { quantity: Number(e.target.value) })} /></label>
-              <label>Единица <input data-testid={`manifest-item-${i}-unit`} required maxLength={32} value={item.unit} onChange={(e) => change(i, { unit: e.target.value })} /></label>
-              <label>Упаковка <input data-testid={`manifest-item-${i}-packaging`} required maxLength={255} value={item.packaging} onChange={(e) => change(i, { packaging: e.target.value })} /></label>
-              <label>Номер пломбы <input data-testid={`manifest-item-${i}-seal`} required maxLength={64} value={item.sealCode} onChange={(e) => change(i, { sealCode: e.target.value })} /></label>
+              <label>Наименование <input data-testid={`manifest-item-${i}-name`} required maxLength={255} placeholder="Например, Ящики с консервами" value={item.name} onChange={(e) => change(i, { name: e.target.value })} /></label>
+              <label>Количество <input type="number" data-testid={`manifest-item-${i}-quantity`} min={1} max={2147483647} step={1} required placeholder="Например, 12" value={item.quantity}
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => change(i, { quantity: e.target.value })} /></label>
+              <label>Единица <input data-testid={`manifest-item-${i}-unit`} required maxLength={32} placeholder="шт., л, ящик" value={item.unit} onChange={(e) => change(i, { unit: e.target.value })} /></label>
+              <label>Упаковка <input data-testid={`manifest-item-${i}-packaging`} required maxLength={255} placeholder="Например, ящик" value={item.packaging} onChange={(e) => change(i, { packaging: e.target.value })} /></label>
+              <label>Номер пломбы <input data-testid={`manifest-item-${i}-seal`} required maxLength={64} placeholder="Например, SEAL-001" value={item.sealCode} onChange={(e) => change(i, { sealCode: e.target.value })} /></label>
               <button type="button" className="link" data-testid={`manifest-item-${i}-remove`} disabled={draft.items.length === 1}
                 onClick={() => setDraft({ ...draft, items: draft.items.filter((_, n) => n !== i) })}>Удалить позицию</button>
             </fieldset>
           ))}
           <button type="button" className="link" data-testid="manifest-item-add" disabled={busy}
-            onClick={() => setDraft({ ...draft, items: [...draft.items, EMPTY_ITEM] })}>+ позиция</button>
+            onClick={() => setDraft({ ...draft, items: [...draft.items, { ...EMPTY_ITEM }] })}>+ позиция</button>
           <label>Примечание к приёмке <textarea data-testid="manifest-note" maxLength={2000} value={draft.note}
             onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></label>
           <div className="trip-actions">
@@ -83,7 +111,7 @@ export function ManifestSection({ id, manifest, mayEdit, onSaved }: {
               {manifest.note && <p className="muted small" data-testid="manifest-note-text">{manifest.note}</p>}
             </>
           ) : <p className="muted small" data-testid="manifest-empty">Манифест пока не создан.</p>}
-          {mayEdit && <button type="button" data-testid="manifest-edit" onClick={() => setDraft(manifest ?? { items: [EMPTY_ITEM], note: '' })}>
+          {mayEdit && <button type="button" data-testid="manifest-edit" onClick={() => setDraft(manifest ? manifestDraft(manifest) : { items: [{ ...EMPTY_ITEM }], note: '' })}>
             {manifest ? 'Редактировать манифест' : 'Создать манифест'}
           </button>}
         </>

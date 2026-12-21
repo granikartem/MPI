@@ -1,6 +1,5 @@
 package com.karavany.ui;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -300,9 +299,6 @@ class RequestFormUiTest extends FormUiTestBase {
                 arguments("request-form-cargo-value", "Ценность груза (UC-1, шаг 3)"));
     }
 
-    @Disabled("Дефект: у полей формы заявки нет placeholder-подсказок — US-4 требует подсказки (placeholder) для "
-            + "обязательных полей ключевых форм (UC-1), макет uc-01-create-request.html задаёт placeholder "
-            + "«Медикаменты, патроны...»; frontend/src/components/RequestForm.tsx:52, :56")
     @ParameterizedTest(name = "UI-67 / US-4, UC-1 — placeholder у поля «{1}»")
     @MethodSource("requestPlaceholders")
     @DisplayName("UI-67 / US-4, UC-1, макет — поля ввода формы заявки имеют placeholder-подсказку")
@@ -315,9 +311,6 @@ class RequestFormUiTest extends FormUiTestBase {
 
     // ================================================================== UI-68: ведущий ноль в числовом поле
 
-    @Disabled("Дефект: поле расстояния участка стирает ведущий ноль — «0» превращается в пустое поле, «0.5» в «.5» "
-            + "(введённое не сохраняется, сообщение говорит о пустом поле вместо минимума 0,01 км); TestPlan 5.2.4 п. 3, "
-            + "US-4, UC-5; frontend/src/components/RouteFields.tsx:90 (value={s.distanceKm || ''} при числовом состоянии)")
     @Test
     @DisplayName("UI-68 / US-4, UC-5 — расстояние участка «0,5 км» вводится с клавиатуры, а «0» остаётся в поле с сообщением у поля")
     void distanceWithLeadingZeroIsKept() throws Exception {

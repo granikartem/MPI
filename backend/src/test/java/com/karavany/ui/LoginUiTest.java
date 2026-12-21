@@ -1,6 +1,5 @@
 package com.karavany.ui;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,9 +72,6 @@ class LoginUiTest extends UiTestBase {
     }
 
     @Test
-    @Disabled("Дефект: после входа на /login диспетчер попадает на стартовую страницу с кнопками обеих консолей,"
-            + " а не в интерфейс своей роли (UC-25 осн. поток, шаг 5); App.tsx: путь /login не обрабатывается"
-            + " и рендерится Landing")
     @DisplayName("UI-00 / UC-25, шаг 5: вход на /login открывает доступный роли интерфейс — консоль диспетчера")
     void loginPageOpensRoleInterface() throws Exception {
         TestOrg org = newOrganization();

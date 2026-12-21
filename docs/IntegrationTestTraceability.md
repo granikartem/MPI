@@ -6,6 +6,8 @@
 
 Всего 232 кейсов `INT-NN`, из них 232 уникальных номеров; параметризованные кейсы дают несколько прогонов под одним номером.
 
+> **Дополнение от 21.12.2026.** Часть пробелов из раздела «Известные пробелы покрытия» закрыта тестами, добавленными после аудита: интеграционные кейсы получили номера `INT-238…INT-293` (см. «Новые проверки после аудита» в конце документа и [IntegrationGapsReport.md](IntegrationGapsReport.md)), кейсы других видов — `BC-NN`, `SEC-NN`, `DEG-NN`, `OUT-NN`, `CFG-NN`, `DB-NN` ([BackendTestGaps.md](BackendTestGaps.md)). Список пробелов ниже сохранён как исходная картина на 15.12.2026.
+
 ## Кейсы по областям
 
 ### Окружение и каркас
@@ -389,3 +391,33 @@
 18. Шаг 7, внешние системы. Wasteland Intel при пересчёте POST /risk-score: есть только 500 (INT-181) и восстановление. Нет таймаута, не-JSON или неполного ответа и перехода OK→STALE (данные старше 24 ч). PUT /route и PUT /cargo-value проверены только при 503 (INT-182): нет устаревших данных и неверного тела.
 19. Шаг 7, внешние системы. NCR: нет сетевых сбоев WireMock (Fault.*). POST /events GATE с суммой проверен только при 503 (INT-189): нет таймаута, неверного тела и тарифа старше 24 ч. По коду сумма в этих случаях молча отбрасывается, это нужно зафиксировать тестом. PUT /events/{eventId}/toll при таймауте, неверном теле и устаревшем тарифе NCR тоже не проверен.
 20. Шаг 8, доказательства. Обмен запрос-ответ не сохраняется: нет MockMvc alwaysDo(print/log) и записи MvcResult в build/. Журнал заглушек тоже не выгружается: нет EXTERNAL.getAllServeEvents() в @AfterEach в файл. Контрольные выборки PostgreSQL и MongoDB есть только в assert, артефактов для протокола 7.4.8 нет. Каталога backend/src/test/resources нет.
+
+## Новые проверки после аудита (BC/SEC/DEG/OUT/CFG/DB и INT-238…INT-293)
+
+Добавлены 21.12.2026 после проверки [TestPlanAudit.md](TestPlanAudit.md); полное описание, входные данные, ожидаемые результаты, команды запуска и статусы — в [BackendTestGaps.md](BackendTestGaps.md). Все 34 запуска новых классов прошли (34/34 passed, 0 skipped).
+
+| Кейс | Класс | Что закрывает из пробелов выше |
+| --- | --- | --- |
+| BC-01 | `com.karavany.cycle.CaravanCycleTest` | Полный сквозной рейс через REST с передачей ролей (UC-1…UC-22): CHECKPOINT, GATE 120 CAPS, INCIDENT HIGH → DELAYED, recovery, DELIVERED, приёмка, CLOSED, финансовый отчёт 3532.50 и `.holo`; попутно — блокеры DELIVERED→CLOSED до приёмки и ручного →DELIVERED (п. 1). |
+| BC-02 | `com.karavany.cycle.CaravanCycleTest` | Альтернативная ветвь READY → CANCELLED: возврат резерва на склад, освобождение команды, отказ LOADED в отменённом рейсе. |
+| SEC-01…SEC-06 | `com.karavany.security.RequestStatusAccessTest` | 403 SUPERUSER на смену статуса (п. 1); 403 при чужом `organizationId` для `/status`, `/status-history`, `/risk` и 400 SUPERUSER без организации (п. 3). |
+| SEC-08…SEC-12 | `com.karavany.security.RequestDataAccessTest` | 404 для чужой организации и несуществующей заявки на manifest, supplies, supplies/receipts, delivery (п. 2); данные после отказа не изменены. |
+| SEC-13 | `com.karavany.security.UserActivationAccessTest` | `POST /api/users/{id}/activate` без сессии → 401 (п. 5). |
+| SEC-14 | `com.karavany.security.IncidentNoticesAccessTest` | `GET /api/requests/incident-notices` под суперпользователем → 403 (п. 4). |
+| DEG-01…DEG-03 | `com.karavany.audit.AuditDegradationTest` | Отказ записи аудита и снимка риска в MongoDB не отменяет основную операцию; `/api/health` показывает `degraded` по разделам audit/riskSnapshots (п. 6). |
+| OUT-01…OUT-04 | `com.karavany.common.PostgresOutageTest` | `/api/health` при недоступном PostgreSQL: `postgres=down`, `degraded`; операции чтения/создания/смены статуса не подтверждаются, частичных изменений и аудита нет (п. 6). |
+| CFG-01…CFG-07 | `com.karavany.config.ClientConfigMatrixTest` | Матрица `backend/src/test/resources/config/matrix.json` (5.2.11), её строки и связь с проектами Playwright `desktop`/`mobile`, сетевые профили, версии компонентов. |
+| DB-01 | `com.karavany.db.DatabaseScriptsTest` | Flyway с нуля V1…V11, повторный `migrate` без новых миграций, обновление V10→V11 на контрольных данных (5.2.1). |
+
+### Интеграционные кейсы INT-238…INT-293 (пп. 7–20)
+
+Добавлены 4 новых класса и общая основа `IntegrationGapsTestBase` (не тестовый класс): **56 уникальных номеров `INT-238…INT-293`, 71 запуск — 67 passed, 4 skipped**. Четыре теста по спецификации помечены `@Disabled(«Дефект: …»)` и фиксируют подтверждённые дефекты продукта (один `eventId` для полевого события и доставки — INT-274…276; повтор INCIDENT с изменённым телом — INT-270). Полное описание, таблицы «INT → метод», дефекты и доказательства — в [IntegrationGapsReport.md](IntegrationGapsReport.md).
+
+| Класс | Номера INT | Запусков / passed / skipped | Что закрывает из пробелов выше |
+| --- | --- | --- | --- |
+| `RollbackFinalStepIntegrationTest` | INT-238…INT-262 | 25 / 25 / 0 | Пп. 7–11: откат на последнем шаге для CLOSED, READY→CANCELLED, ручного EN_ROUTE→DELAYED; событий LOADED, CHECKPOINT, GATE (в т. ч. с пошлиной), INCIDENT LOW/MEDIUM; подтверждения пошлины, recovery, приёмки, прихода на склад, ценности груза; финансового отчёта (в т. ч. `replace=true` — прежний документ остаётся); операций первой организации/диспетчера, подписки, пользователей, ролей, деактивации/активации, сброса, профиля и ставки. |
+| `RiskSnapshotIdempotencyIntegrationTest` | INT-263…INT-276 | 14 / 10 / 4 | Пп. 12–16: снимок риска при отказе MongoDB (деградация по RL-1/RL-4, health `degraded`); идемпотентность INCIDENT LOW/MEDIUM, INCIDENT в DELAYED, GATE с пошлиной (NCR не вызывается повторно) и при отказе NCR между попытками; пакет после разрыва с подтверждением доставки; параллельные дубли INCIDENT HIGH и GATE; коллизия `eventId` между `trip_field_event` и `delivery_confirmation` (3 теста `@Disabled` — дефект). `INT-270` `@Disabled`: повтор INCIDENT с изменённым телом возвращает 200 вместо 409. |
+| `ExternalFaultsIntegrationTest` | INT-277…INT-291, INT-293 | 31 / 31 / 0 | Пп. 17–19: Wasteland Intel 4xx (404, 429), `Fault.*` (3 вида), граница таймаута 1,2 с; recalc timeout / неверное тело / OK→STALE; PUT /route и /cargo-value при устаревших данных и неверном теле; NCR `Fault.*`, GATE с суммой при сбое/таймауте/неверном теле/устаревшем тарифе (сумма отбрасывается), PUT /events/{id}/toll в тех же случаях; дополнительно GET /ncr/tolls при `Fault.*`. |
+| `EvidenceCaptureIntegrationTest` | INT-292 | 1 / 1 / 0 | П. 20: обмен запрос-ответ (`MockMvc alwaysDo`), журнал заглушек (`EXTERNAL.getAllServeEvents()`) и контрольные выборки PostgreSQL/MongoDB выгружаются файлами в `backend/build/integration-evidence/…`; `@AfterEach` проверяет непустоту. |
+
+**Что остаётся из списка выше.** Пп. 1–20 закрыты тестами (`INT-238…INT-293` — для 7–20; SEC-*, BC-*, DEG-*, OUT-* — для 1–6), кроме пяти `@Disabled`-кейсов по дефектам продукта (INT-270, INT-274…276). Осознанные ограничения: доказательства 7.4.8 собираются только для нового INT-292 (существующие 232 кейса не менялись); `IntegrationTestTraceability.md` не переписывалась построчно под новые 56 номеров — их таблица «INT → метод» находится в [IntegrationGapsReport.md](IntegrationGapsReport.md).

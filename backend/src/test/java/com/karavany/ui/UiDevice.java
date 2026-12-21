@@ -114,6 +114,10 @@ public final class UiDevice implements AutoCloseable {
                 "--disable-search-engine-choice-screen",
                 "--disable-features=PasswordLeakDetection",
                 "--lang=ru-RU");
+        String extraArgs = System.getProperty("ui.chrome.args");
+        if (extraArgs != null && !extraArgs.isBlank()) {
+            options.addArguments(extraArgs.trim().split("\\s+"));
+        }
         options.setExperimentalOption("prefs", Map.of(
                 "credentials_enable_service", false,
                 "profile.password_manager_enabled", false,
@@ -355,11 +359,25 @@ public final class UiDevice implements AutoCloseable {
         return this;
     }
 
-    /** Ввод с клавиатуры: поле очищается и заполняется текстом. Шагом не считается. */
+    /**
+     * Ввод с клавиатуры: поле очищается и заполняется текстом. Шагом не считается.
+     * <p>На macOS Chrome сочетание CONTROL+A не выделяет содержимое поля, поэтому используется
+     * платформенное сочетание (COMMAND+A), а если значение всё равно не очистилось — запасной
+     * путь через выделение/нативный сеттер (инцидент из аудита UI-68/75/86/99).
+     */
     public UiDevice type(String id, String text) {
         WebElement element = find(id);
         element.click();
-        element.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.BACK_SPACE);
+        // Надёжная очистка: выделяем всё содержимое поля (работает и для type=number, и на macOS,
+        // где CONTROL+A не выделяет текст в Chrome), затем Backspace. Если после этого значение
+        // осталось (нестандартное поведение), очищаем его нативным сеттером.
+        js("arguments[0].focus(); arguments[0].select();", element);
+        element.sendKeys(Keys.BACK_SPACE);
+        String left = String.valueOf(js("return arguments[0].value == null ? '' : String(arguments[0].value);", element));
+        if (!left.isEmpty()) {
+            js(SET_VALUE_SCRIPT, element, "");
+            js("arguments[0].focus();", element);
+        }
         if (!text.isEmpty()) {
             element.sendKeys(text);
         }

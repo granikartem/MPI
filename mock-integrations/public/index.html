@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Пульт мок-сервиса Wasteland Intel и NCR: ручной и случайный режимы выдачи угроз и тарифов">
+  <title>Wasteland Intel // NCR — пульт мок-сервиса</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="crt" aria-hidden="true"></div>
+
+  <main class="shell" id="app" data-testid="mock-ui">
+    <header class="masthead">
+      <div class="masthead-brand">
+        <div class="sigil" aria-hidden="true">☢</div>
+        <div>
+          <h1>WASTELAND INTEL <span class="dim">//</span> NCR TOLLS</h1>
+          <p class="tagline">
+            пульт мок-сервиса внешних источников <span class="sep">·</span> ИС «КАРАВАНЫ»
+            <span class="sep">·</span> v<span id="version">1.0.0</span>
+          </p>
+        </div>
+      </div>
+      <div class="masthead-status">
+        <span class="conn-pill" id="conn-pill" data-testid="conn-pill" role="status">
+          <span class="conn-dot" id="conn-dot" aria-hidden="true"></span>
+          <span id="conn-text">ПОДКЛЮЧЕНИЕ…</span>
+        </span>
+        <span class="mode-chip" id="mode-pill" data-testid="mode-pill">РЕЖИМ: —</span>
+      </div>
+    </header>
+
+    <div class="fault-banner" id="fault-banner" role="alert" data-testid="fault-banner" hidden>
+      <span class="fault-icon" aria-hidden="true">⚠</span>
+      <span id="fault-banner-text"></span>
+    </div>
+
+    <section class="telemetry" aria-label="Телеметрия состояния">
+      <div class="cell">
+        <span class="cell-label">РЕЖИМ</span>
+        <strong class="cell-value" id="stat-mode" data-testid="stat-mode">—</strong>
+      </div>
+      <div class="cell">
+        <span class="cell-label">asOf ДАННЫХ</span>
+        <strong class="cell-value mono-small" id="stat-asof" data-testid="stat-asof">—</strong>
+      </div>
+      <div class="cell">
+        <span class="cell-label">ОБНОВЛЕНО НА СЕРВЕРЕ</span>
+        <strong class="cell-value mono-small" id="stat-updated" data-testid="stat-updated">—</strong>
+      </div>
+      <div class="cell">
+        <span class="cell-label">АВТООБНОВЛЕНИЕ</span>
+        <strong class="cell-value" id="stat-auto" data-testid="stat-auto">—</strong>
+      </div>
+      <div class="cell">
+        <span class="cell-label">СЛЕДУЮЩИЙ ТИК</span>
+        <strong class="cell-value mono-small" id="stat-next" data-testid="stat-next">—</strong>
+      </div>
+    </section>
+
+    <section class="card control-deck" aria-labelledby="mode-heading">
+      <div class="deck-row">
+        <div class="deck-copy">
+          <h2 class="section-title" id="mode-heading">РЕЖИМ ВЫДАЧИ</h2>
+          <p class="hint" id="mode-help">Загрузка состояния…</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Режим выдачи">
+          <button type="button" class="seg-btn" id="mode-manual" data-testid="mode-manual" aria-pressed="false">РУЧНОЙ</button>
+          <button type="button" class="seg-btn" id="mode-random" data-testid="mode-random" aria-pressed="false">СЛУЧАЙНЫЙ</button>
+        </div>
+      </div>
+      <div class="preset-row">
+        <span class="preset-label">ПРЕСЕТЫ</span>
+        <div id="preset-buttons" class="preset-buttons" role="group" aria-label="Пресеты ситуаций"></div>
+        <span class="hint preset-note">применяются сразу · ручной режим · asOf = сейчас</span>
+      </div>
+    </section>
+
+    <section class="card current-card" aria-labelledby="current-heading">
+      <div class="card-head">
+        <div>
+          <h2 class="section-title" id="current-heading">ТЕКУЩЕЕ СОСТОЯНИЕ <span class="count" id="current-count">—</span></h2>
+          <p class="hint">что сейчас отдают <code>GET /threats</code> и <code>GET /ncr/tolls/{code}</code> · опрос раз в 1 с · список прокручивается ↕</p>
+        </div>
+        <label class="filter">
+          <span class="filter-icon" aria-hidden="true">⌕</span>
+          <input id="current-filter" type="search" placeholder="фильтр: участок или угроза…" aria-label="Фильтр текущих участков" data-testid="current-filter" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="current-meta">
+        <span class="meta-item">источник: <b id="current-source" data-testid="current-source">—</b></span>
+        <span class="meta-item">asOf: <b id="current-asof" data-testid="current-asof">—</b></span>
+        <span class="meta-item">сформировано: <b id="current-updated" data-testid="current-updated">—</b></span>
+      </div>
+      <div class="current-tolls" id="current-tolls" data-testid="current-tolls" aria-label="Текущие тарифы NCR"></div>
+
+      <div id="current-segments" class="segment-grid" data-testid="current-segments" aria-live="polite"></div>
+      <p id="current-empty" class="empty" hidden>Нет участков под фильтр.</p>
+
+      <details class="json-peek">
+        <summary>JSON-ответ <code>GET /threats</code> (текущий)</summary>
+        <pre id="current-json">—</pre>
+      </details>
+    </section>
+
+    <div class="workspace">
+      <section class="card manual-card" aria-labelledby="manual-heading">
+        <div class="card-head">
+          <div>
+            <h2 class="section-title" id="manual-heading">РУЧНОЙ РЕЖИМ <span class="count" id="manual-count">—</span></h2>
+            <p class="hint">Задайте asOf, уровни, угрозы и тарифы. «Применить» включает ручной режим и сразу меняет выдачу API. Список участков прокручивается ↕</p>
+          </div>
+          <label class="filter">
+            <span class="filter-icon" aria-hidden="true">⌕</span>
+            <input id="manual-filter" type="search" placeholder="фильтр участков…" aria-label="Фильтр участков в ручной форме" data-testid="manual-filter" autocomplete="off">
+          </label>
+        </div>
+
+        <form id="manual-form" novalidate autocomplete="off">
+          <div class="field-block">
+            <label for="manual-asof" class="field-label">asOf — дата данных (ISO-8601 с offset)</label>
+            <div class="input-row">
+              <input id="manual-asof" name="asOf" type="text" class="mono wide" spellcheck="false" data-testid="manual-asof" placeholder="2287-10-21T08:00:00+00:00" aria-describedby="asof-hint">
+              <button type="button" class="btn btn-ghost" id="asof-now" data-testid="asof-now" title="Подставить текущее время UTC">Сейчас</button>
+              <button type="button" class="btn btn-ghost" id="asof-stale" data-testid="asof-stale" title="asOf = сейчас − 25 часов: риск станет STALE, тарифы NCR — Н/Д">−25 ч → STALE</button>
+              <button type="button" class="btn btn-ghost" id="manual-copy-current" data-testid="manual-copy-current" title="Скопировать текущие значения в форму, не применяя">Взять текущие</button>
+            </div>
+            <p class="hint small" id="asof-hint">
+              По умолчанию — <code>2287-10-21T08:00:00+00:00</code> (будущее → риск OK). Дата старше 24 ч → риск STALE, тарифы NCR отклоняются как Н/Д.
+            </p>
+            <p class="asof-warning" id="asof-warning" hidden></p>
+          </div>
+
+          <div class="manual-table-head" aria-hidden="true">
+            <span>УЧАСТОК</span><span>УРОВЕНЬ 0–5</span><span>УГРОЗЫ (через запятую)</span>
+          </div>
+          <div id="manual-segments" class="manual-segments" data-testid="manual-segments"></div>
+          <p id="manual-empty" class="empty" hidden>Нет участков под фильтр.</p>
+
+          <h3 class="sub-title">ТАРИФЫ NCR, CAPS</h3>
+          <div id="manual-tolls" class="manual-tolls" data-testid="manual-tolls"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="apply-manual" data-testid="apply-manual">ПРИМЕНИТЬ РУЧНЫЕ ЗНАЧЕНИЯ</button>
+            <span class="dirty-hint" id="manual-dirty-hint" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <aside class="side-column">
+        <section class="card random-card" aria-labelledby="random-heading">
+          <h2 class="section-title" id="random-heading">СЛУЧАЙНЫЙ РЕЖИМ</h2>
+          <p class="hint">Каждые N секунд уровни и тарифы генерируются заново, <code>asOf = сейчас</code>. Значения на сервере, переживают перезагрузку страницы.</p>
+
+          <label class="switch-row" for="random-toggle">
+            <span class="switch">
+              <input type="checkbox" id="random-toggle" data-testid="random-toggle">
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
+            <span class="switch-copy">
+              <b>Автообновление</b>
+              <small class="hint small" id="random-toggle-hint">выключено</small>
+            </span>
+          </label>
+
+          <div class="field-block">
+            <label class="field-label" for="random-interval">Скорость, секунд (1–120)</label>
+            <div class="input-row">
+              <input id="random-interval" data-testid="random-interval" type="number" min="1" max="120" step="1" inputmode="numeric" class="mono short">
+              <button class="btn btn-ghost speed-btn" data-speed="2" data-testid="random-speed-2" type="button">2 с</button>
+              <button class="btn btn-ghost speed-btn" data-speed="5" data-testid="random-speed-5" type="button">5 с</button>
+              <button class="btn btn-ghost speed-btn" data-speed="15" data-testid="random-speed-15" type="button">15 с</button>
+              <button class="btn btn-ghost speed-btn" data-speed="30" data-testid="random-speed-30" type="button">30 с</button>
+              <button class="btn btn-ghost speed-btn" data-speed="60" data-testid="random-speed-60" type="button">60 с</button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <span class="field-label">Диапазон уровней</span>
+            <div class="input-row">
+              <label class="inline-label" for="random-level-min">от
+                <select id="random-level-min" data-testid="random-level-min">
+                  <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                </select>
+              </label>
+              <label class="inline-label" for="random-level-max">до
+                <select id="random-level-max" data-testid="random-level-max">
+                  <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <span class="field-label">Диапазон тарифов, CAPS</span>
+            <div class="input-row">
+              <label class="inline-label" for="random-toll-min">от
+                <input id="random-toll-min" data-testid="random-toll-min" type="number" min="0" max="1000000000" step="0.01" class="mono">
+              </label>
+              <label class="inline-label" for="random-toll-max">до
+                <input id="random-toll-max" data-testid="random-toll-max" type="number" min="0" max="1000000000" step="0.01" class="mono">
+              </label>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" id="apply-random" data-testid="apply-random">ПРИМЕНИТЬ НАСТРОЙКИ</button>
+            <button type="button" class="btn" id="regenerate-now" data-testid="regenerate-now">ПЕРЕГЕНЕРИРОВАТЬ СЕЙЧАС</button>
+          </div>
+          <p class="dirty-hint" id="random-dirty-hint" aria-live="polite"></p>
+          <p class="tick-indicator" id="tick-indicator" data-testid="tick-indicator" aria-live="polite">—</p>
+        </section>
+
+        <section class="card faults-card" aria-labelledby="faults-heading">
+          <h2 class="section-title" id="faults-heading">ИНЪЕКЦИЯ СБОЕВ</h2>
+          <p class="hint">Только для внешних API <code>/threats</code> и <code>/ncr/tolls/*</code>. UI и <code>/__mock/*</code> не затрагиваются. По умолчанию выключено.</p>
+          <label class="check-row" for="fault-error503">
+            <input type="checkbox" id="fault-error503" data-testid="fault-error503">
+            <span>Отвечать <b>503 Service Unavailable</b></span>
+          </label>
+          <div class="field-block">
+            <label for="fault-delay" class="field-label">Задержка ответа, мс (0–10000)</label>
+            <input id="fault-delay" data-testid="fault-delay" type="number" min="0" max="10000" step="50" class="mono short">
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="apply-faults" data-testid="apply-faults">ПРИМЕНИТЬ СБОЙ</button>
+            <span class="dirty-hint" id="faults-dirty-hint" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <section class="card utility-card" aria-label="Служебное">
+          <h2 class="section-title">СЛУЖЕБНОЕ</h2>
+          <button type="button" class="btn btn-danger-ghost" id="reset-defaults" data-testid="reset-defaults">СБРОСИТЬ К ДЕФОЛТАМ</button>
+          <p class="hint small">Вернёт ручной режим, значения из <code>mappings/threats.json</code>, тарифы 80/120/240, скорость 5 с и выключит сбои.</p>
+          <details class="api-peek">
+            <summary>API управления (curl)</summary>
+<pre>GET  /__mock/state
+POST /__mock/state        {"mode":"random","intervalSec":5,"enabled":true}
+POST /__mock/manual       {"asOf":"…","segments":[…],"tolls":{…}}
+POST /__mock/random/tick  (перегенерировать сейчас)
+POST /__mock/preset       {"name":"chaos"}
+POST /__mock/reset</pre>
+          </details>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>MOCK-INTEL v<span id="footer-version">1.0.0</span> · Wasteland Intel &amp; NCR Toll Mock · только stdlib Node.js</span>
+      <span>документация: <code>mock-integrations/README.md</code> · <code>docs/MockServices.md</code></span>
+    </footer>
+  </main>
+
+  <div id="toast-stack" class="toast-stack" data-testid="toast-stack" aria-live="assertive" aria-atomic="false"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

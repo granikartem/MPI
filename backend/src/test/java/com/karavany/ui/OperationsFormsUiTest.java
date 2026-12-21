@@ -1,6 +1,5 @@
 package com.karavany.ui;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -179,9 +178,6 @@ class OperationsFormsUiTest extends FormUiTestBase {
         assertThat(isPresent("manifest-error")).isFalse();
     }
 
-    @Disabled("Дефект: поле «Количество» манифеста стирает ведущий ноль — введённый «0» исчезает (сообщение говорит "
-            + "о пустом поле вместо минимума 1), ввод не сохраняется; TestPlan 5.2.4 п. 3, US-4, UC-11 альт. 4а; "
-            + "frontend/src/components/WarehouseSections.tsx:55 (value={item.quantity || ''} при числовом состоянии)")
     @Test
     @DisplayName("UI-85 / US-4, UC-11 — введённый «0» в количестве позиции остаётся в поле, сообщение у поля о минимуме")
     void zeroQuantityIsKeptAndReported() throws Exception {
@@ -222,8 +218,6 @@ class OperationsFormsUiTest extends FormUiTestBase {
         return requiredManifestFields();
     }
 
-    @Disabled("Дефект: обязательные поля груз-манифеста без placeholder-подсказок — US-4 требует подсказки (placeholder) "
-            + "для обязательных полей ключевых форм (UC-11); frontend/src/components/WarehouseSections.tsx:54-59")
     @ParameterizedTest(name = "UI-87 / US-4, UC-11 — placeholder у обязательного поля «{1}»")
     @MethodSource("manifestPlaceholders")
     @DisplayName("UI-87 / US-4, UC-11 — обязательные поля манифеста имеют placeholder-подсказку")
@@ -359,8 +353,6 @@ class OperationsFormsUiTest extends FormUiTestBase {
         evidence("UI-90", "incident-saved");
     }
 
-    @Disabled("Дефект: обязательные поля координат формы инцидента без placeholder-подсказок — US-4 требует подсказки "
-            + "(placeholder) для обязательных полей ключевых форм (UC-19); frontend/src/components/FieldOperations.tsx:146, :148")
     @ParameterizedTest(name = "UI-91 / US-4, UC-19 — placeholder у обязательного поля {0}")
     @MethodSource("incidentPlaceholders")
     @DisplayName("UI-91 / US-4, UC-19 — обязательные поля формы инцидента имеют placeholder-подсказку")
@@ -692,9 +684,6 @@ class OperationsFormsUiTest extends FormUiTestBase {
                 arguments("organizations-form-dispatcher-password", "Пароль диспетчера"));
     }
 
-    @Disabled("Дефект: пустое обязательное поле формы организации не сопровождается сообщением — кнопка "
-            + "«CREATE ORGANIZATION» молча становится неактивной, сообщение у поля не показывается; TestPlan 5.2.4 п. 3, "
-            + "US-4, UC-32; frontend/src/pages/Organizations.tsx:67-73, :282 (disabled={busy || !canCreate})")
     @ParameterizedTest(name = "UI-99 / US-4, UC-32 — пустое «{1}»: сообщение у поля")
     @MethodSource("requiredOrganizationFields")
     @DisplayName("UI-99 / US-4, UC-32 — пустое обязательное поле формы организации сопровождается сообщением у поля")

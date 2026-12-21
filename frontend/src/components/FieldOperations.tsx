@@ -143,9 +143,13 @@ function FieldForm({ id, kind, nextPosition, gates, crew, save, cancel }: {
       </fieldset>
     </>}
     <div className="trip-grid">
-      <label>Широта <input type="number" data-testid="field-form-latitude" step="any" min={-90} max={90} required value={coordinates.latitude}
+      <label>Широта <input type="number" data-testid="field-form-latitude" step="any" min={-90} max={90} required
+        placeholder="Например, 35.7" value={coordinates.latitude}
+        onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => setCoordinates({ ...coordinates, latitude: e.target.value })} /></label>
-      <label>Долгота <input type="number" data-testid="field-form-longitude" step="any" min={-180} max={180} required value={coordinates.longitude}
+      <label>Долгота <input type="number" data-testid="field-form-longitude" step="any" min={-180} max={180} required
+        placeholder="Например, -115.2" value={coordinates.longitude}
+        onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => setCoordinates({ ...coordinates, longitude: e.target.value })} /></label>
     </div>
     <button type="button" className="link" data-testid="field-form-locate" onClick={locate}>Взять координаты устройства</button>

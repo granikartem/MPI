@@ -1,0 +1,7 @@
+node_modules/
+.npm-cache/
+.browsers/
+artifacts/
+playwright-report/
+walkthrough/
+test-results/

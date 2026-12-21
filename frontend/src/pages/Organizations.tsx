@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import {
+  apiError,
   createOrganization,
   CurrentUser,
   getHealth,
@@ -39,6 +40,13 @@ function tierPrice(tier: string) {
 export default function Organizations({ user, onSignedOut }: { user: CurrentUser; onSignedOut: () => void }) {
   const [health, setHealth] = useState<HealthResponse | null>(null)
   const [organizations, setOrganizations] = useState<Organization[]>([])
+  // Если браузер уже знает, что связи нет, ошибку загрузки показываем сразу, не «пустой» реестр.
+  const [organizationsError, setOrganizationsError] = useState<string | null>(() =>
+    typeof navigator !== 'undefined' && navigator.onLine === false
+      ? 'Нет связи с сервером — не удалось загрузить организации'
+      : null)
+  const [organizationsLoading, setOrganizationsLoading] = useState(true)
+  const [navHint, setNavHint] = useState<string | null>(null)
   const [name, setName] = useState('Crimson Caravan Company')
   const [subscriptionTier, setSubscriptionTier] = useState('STANDARD')
   const [legalAddress, setLegalAddress] = useState('Freeside, North Gate, Block 4, Unit 7 / NCR-registered / New Vegas')
@@ -54,23 +62,27 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
   const [error, setError] = useState<string | null>(null)
   const [created, setCreated] = useState<Organization | null>(null)
 
+  function loadOrganizations() {
+    setOrganizationsLoading(true)
+    getOrganizations()
+      .then((list) => { setOrganizations(list); setOrganizationsError(null) })
+      .catch((e) => {
+        // UI-33: без связи показываем ошибку загрузки, а не «организаций пока нет».
+        setOrganizations([])
+        setOrganizationsError(apiError(e, 'Не удалось загрузить организации — сервер недоступен'))
+      })
+      .finally(() => setOrganizationsLoading(false))
+  }
+
   useEffect(() => {
     getHealth().then(setHealth).catch(() => setHealth(null))
-    getOrganizations().then(setOrganizations).catch(() => setOrganizations([]))
+    loadOrganizations()
   }, [])
 
   const activeUsers = useMemo(
     () => organizations.reduce((sum, org) => sum + org.userCount, 0),
     [organizations],
   )
-
-  const canCreate =
-    name.trim().length > 0 &&
-    subscriptionTier.trim().length > 0 &&
-    (skipDispatcher ||
-      (dispatcherName.trim().length > 0 &&
-        dispatcherLogin.trim().length > 0 &&
-        dispatcherPassword.trim().length > 0))
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -107,7 +119,9 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
   const conflict = error?.toLowerCase().includes('существ')
 
   function reload() {
-    getOrganizations().then(setOrganizations).catch(() => undefined)
+    getOrganizations()
+      .then((list) => { setOrganizations(list); setOrganizationsError(null) })
+      .catch(() => undefined)
   }
 
   return (
@@ -131,9 +145,14 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
         <aside className="admin-nav">
           <div className="nav-title">-- PLATFORM --</div>
           <button className="nav-item active" data-testid="organizations-nav-organizations">[&gt;] ORGANIZATIONS</button>
-          <button className="nav-item" data-testid="organizations-nav-subscriptions">[ ] SUBSCRIPTIONS</button>
-          <button className="nav-item" data-testid="organizations-nav-audit">[ ] AUDIT LOG</button>
+          <button className="nav-item" data-testid="organizations-nav-subscriptions" onClick={() => {
+            setNavHint('Подписки организаций — в колонке «Подписка» реестра ниже.')
+            document.querySelector('[data-testid="organizations-registry"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }}>[ ] SUBSCRIPTIONS</button>
+          <button className="nav-item" data-testid="organizations-nav-audit" disabled
+            title="Экран журнала аудита не реализован — события аудита хранятся в БД">[ ] AUDIT LOG</button>
           <button className="nav-item" data-testid="organizations-nav-dispatch" onClick={() => navigate('/requests')}>[ ] DISPATCH</button>
+          {navHint && <div className="muted small" role="status" data-testid="organizations-nav-hint">{navHint}</div>}
           <div className="nav-foot" data-testid="organizations-nav-stats">
             TENANTS: {organizations.length}
             <br />
@@ -180,6 +199,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
                   data-testid="organizations-form-name"
                   className={conflict ? 'input-error' : ''}
                   value={name}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setName(e.target.value)}
                   required
                 />
@@ -241,6 +261,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
                 <input
                   data-testid="organizations-form-dispatcher-name"
                   value={dispatcherName}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setDispatcherName(e.target.value)}
                   disabled={skipDispatcher}
                   required={!skipDispatcher}
@@ -251,6 +272,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
                 <input
                   data-testid="organizations-form-dispatcher-login"
                   value={dispatcherLogin}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setDispatcherLogin(e.target.value)}
                   disabled={skipDispatcher}
                   required={!skipDispatcher}
@@ -261,6 +283,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
                 <input
                   data-testid="organizations-form-dispatcher-password"
                   value={dispatcherPassword}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setDispatcherPassword(e.target.value)}
                   disabled={skipDispatcher}
                   required={!skipDispatcher}
@@ -279,7 +302,7 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
 
             <div className="admin-actions">
               <button type="button" data-testid="organizations-form-back" onClick={() => navigate('/')}>BACK</button>
-              <button className="create-button" type="submit" data-testid="organizations-form-submit" disabled={busy || !canCreate}>
+              <button className="create-button" type="submit" data-testid="organizations-form-submit" disabled={busy}>
                 {busy ? 'PROVISIONING...' : 'CREATE ORGANIZATION'}
               </button>
             </div>
@@ -290,7 +313,15 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               <span>ORGANIZATION REGISTRY</span>
               <span data-testid="organizations-registry-count">{organizations.length} TENANTS</span>
             </div>
-            {organizations.length === 0 ? (
+            {organizationsError ? (
+              <div className="registry-state" data-testid="organizations-registry-error">
+                <div className="error" role="alert" data-testid="organizations-error">{organizationsError}</div>
+                <div className="muted small">Реестр организаций не загружен — повторите попытку.</div>
+                <button type="button" data-testid="organizations-retry" onClick={loadOrganizations}>Повторить</button>
+              </div>
+            ) : organizationsLoading ? (
+              <div className="muted" data-testid="organizations-registry-loading">Загрузка организаций...</div>
+            ) : organizations.length === 0 ? (
               <div className="muted" data-testid="organizations-registry-empty">Организаций пока нет.</div>
             ) : (
               <table data-testid="organizations-registry-table">

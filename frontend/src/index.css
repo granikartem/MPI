@@ -966,3 +966,399 @@ button.status-badge:hover {
   align-items: center;
   gap: 8px;
 }
+
+/* ==========================================================================
+   UI-22 / UI-23. Адаптивные раскладки: Pip-Boy 512×256 и 256×128 (TestPlan
+   8.1, п. 2) и консоль организаций на стационарном терминале 1024×768 (US-2).
+   Десктоп шире 1280 px и все прочие экраны 1024×768 не меняются.
+   ========================================================================== */
+
+/* UI-23, UC-32…UC-34: консоль организаций 1024×768.
+   Третья колонка SUMMARY уходит под реестр, а реестр организаций получает всю
+   ширину main-колонки: таблица 8 колонок перестаёт прокручиваться внутри неё. */
+@media (min-width: 981px) and (max-width: 1280px) {
+  .admin-grid {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .admin-nav,
+  .admin-summary {
+    min-height: auto;
+  }
+  .admin-summary {
+    grid-column: 1 / -1;
+  }
+  .org-list {
+    overflow-x: visible;
+  }
+  .org-list table {
+    font-size: 12px;
+    table-layout: fixed;
+  }
+  .org-list th,
+  .org-list td {
+    padding: 6px 4px;
+    overflow-wrap: anywhere;
+  }
+  /* Доли колонок подобраны так, чтобы заголовки и «Управление» не рвались по слогам. */
+  .org-list th:nth-child(1) { width: 12%; }
+  .org-list th:nth-child(2) { width: 21%; }
+  .org-list th:nth-child(3) { width: 9%; }
+  .org-list th:nth-child(4) { width: 13%; }
+  .org-list th:nth-child(5) { width: 13%; }
+  .org-list th:nth-child(6) { width: 7%; }
+  .org-list th:nth-child(7) { width: 13%; }
+  .org-list th:nth-child(8) { width: 12%; }
+  .org-list td button {
+    padding: 6px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
+/* UI-22: Pip-Boy — базовые размеры и плотность для 512×256 и 256×128. */
+@media (max-width: 600px) {
+  .app {
+    padding: 10px 8px;
+  }
+  header {
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  header h1 {
+    font-size: 17px;
+    line-height: 1.15;
+    letter-spacing: 1px;
+  }
+  .health {
+    font-size: 11px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .header-actions {
+    gap: 4px 10px;
+  }
+  .user-bar {
+    gap: 4px 8px;
+  }
+  .card {
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .card h2 {
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  input,
+  select,
+  textarea {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .error {
+    font-size: 11px;
+  }
+
+  /* --- Реестр рейсов: шапка, сводка, фильтры --- */
+  .registry-head {
+    gap: 4px;
+  }
+  .registry-head h2 {
+    font-size: 14px;
+  }
+  .registry-meta {
+    gap: 2px 10px;
+  }
+  .scope-tabs {
+    gap: 4px;
+    margin: 8px 0;
+  }
+  .scope-tabs button {
+    padding: 6px 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .summary-tiles {
+    gap: 6px;
+  }
+  .summary-tile {
+    padding: 7px 8px;
+    gap: 4px;
+  }
+  .tile-head {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+  .tile-value {
+    font-size: 20px;
+  }
+  .tile-marks {
+    gap: 3px;
+  }
+  .summary-mark {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+  .registry-hint {
+    margin-top: 6px;
+  }
+  .filter-bar {
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .filter-group {
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+  .filter-title {
+    font-size: 10px;
+  }
+  .filter-group .check-row {
+    font-size: 11px;
+  }
+  .filter-actions {
+    margin-left: 0;
+  }
+  .filter-actions button {
+    width: 100%;
+  }
+  .sort-select {
+    width: 100%;
+  }
+  .sort-select select {
+    min-width: 0;
+    width: 100%;
+  }
+  .chips {
+    gap: 4px;
+  }
+  .chip {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+
+  /* --- Реестр рейсов: на Pip-Boy строки таблицы — карточки, а не 10 колонок.
+     Все data-testid-ячейки остаются в DOM и видимы. --- */
+  .registry-table:has(> table[data-testid="registry-table"]) {
+    overflow-x: visible;
+  }
+  table[data-testid="registry-table"] {
+    display: block;
+    width: 100%;
+    font-size: 12px;
+    overflow: visible;
+  }
+  table[data-testid="registry-table"] > thead {
+    display: none;
+  }
+  table[data-testid="registry-table"] > tbody {
+    display: block;
+  }
+  table[data-testid="registry-table"] > tbody > tr {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+  }
+  table[data-testid="registry-table"] > tbody > tr:last-child {
+    margin-bottom: 0;
+  }
+  table[data-testid="registry-table"] > tbody > tr.row-attention {
+    border-color: #ff9800;
+  }
+  table[data-testid="registry-table"] > tbody > tr > td {
+    display: block;
+    min-width: 0;
+    padding: 3px 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+  table[data-testid="registry-table"] > tbody > tr.row-attention > td {
+    background: transparent;
+    border-left: 0;
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:last-child {
+    padding-top: 6px;
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:not(:first-child):not(:last-child)::before {
+    display: block;
+    color: var(--dim);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(2)::before {
+    content: "Откуда → Куда";
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(3)::before {
+    content: "Отправка";
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(4)::before {
+    content: "Груз";
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(5)::before {
+    content: "ETA";
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(6)::before {
+    content: "risk_score";
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(7)::before {
+    content: "Статус";
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(8)::before {
+    content: "Внимание";
+  }
+  table[data-testid="registry-table"] > tbody > tr > td:nth-child(9)::before {
+    content: "Изменение статуса";
+  }
+
+  /* --- Карточка рейса (модалка) и полевой журнал --- */
+  .modal {
+    padding: 12px;
+  }
+  .modal-head h3 {
+    font-size: 15px;
+  }
+  .trip-section {
+    padding: 8px 0;
+  }
+  .trip-section h3 {
+    font-size: 13px;
+  }
+  .trip-actions {
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .trip-actions label {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+  .trip-grid {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  }
+  fieldset.trip-grid {
+    padding: 6px;
+  }
+  .trip-dialog table input {
+    min-width: 0;
+  }
+  .derivation .step {
+    font-size: 12px;
+  }
+}
+
+/* UI-22: 256×128 — вложенные таблицы карточки рейса (участки, манифест, припасы,
+   контрольные точки, приёмка, финансы) тоже укладываются в 256 px: без внутренней
+   горизонтальной прокрутки, строки — карточки с подписями колонок. */
+@media (max-width: 480px) {
+  .trip-dialog .registry-table {
+    overflow-x: visible;
+  }
+  .trip-dialog table.inner {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .trip-dialog table.inner > thead {
+    display: none;
+  }
+  .trip-dialog table.inner > tbody {
+    display: block;
+  }
+  .trip-dialog table.inner > tbody > tr {
+    display: block;
+    border-bottom: 1px dashed var(--border);
+    padding: 4px 0;
+  }
+  .trip-dialog table.inner > tbody > tr:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .trip-dialog table.inner > tbody > tr > td {
+    display: block;
+    border: 0;
+    padding: 1px 0;
+    overflow-wrap: anywhere;
+  }
+  .trip-dialog table.inner > tbody > tr > td::before {
+    display: block;
+    color: var(--dim);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .trip-dialog [data-testid="trip-segments"] td:nth-child(1)::before {
+    content: "Участок";
+  }
+  .trip-dialog [data-testid="trip-segments"] td:nth-child(2)::before {
+    content: "Расстояние";
+  }
+  .trip-dialog [data-testid="trip-segments"] td:nth-child(3)::before {
+    content: "Время";
+  }
+  .trip-dialog [data-testid="manifest-table"] td:nth-child(1)::before,
+  .trip-dialog [data-testid="reception-table"] td:nth-child(1)::before,
+  .trip-dialog [data-testid="reception-form-table"] td:nth-child(1)::before {
+    content: "Позиция";
+  }
+  .trip-dialog [data-testid="manifest-table"] td:nth-child(2)::before,
+  .trip-dialog [data-testid="reception-table"] td:nth-child(2)::before,
+  .trip-dialog [data-testid="reception-form-table"] td:nth-child(2)::before {
+    content: "По манифесту";
+  }
+  .trip-dialog [data-testid="manifest-table"] td:nth-child(3)::before {
+    content: "Упаковка";
+  }
+  .trip-dialog [data-testid="manifest-table"] td:nth-child(4)::before {
+    content: "Пломба";
+  }
+  .trip-dialog [data-testid="reception-table"] td:nth-child(3)::before,
+  .trip-dialog [data-testid="reception-form-table"] td:nth-child(3)::before {
+    content: "Принято";
+  }
+  .trip-dialog [data-testid="reception-table"] td:nth-child(4)::before,
+  .trip-dialog [data-testid="reception-form-table"] td:nth-child(4)::before {
+    content: "Расхождение";
+  }
+  .trip-dialog [data-testid="supplies-table"] td:nth-child(1)::before {
+    content: "Категория";
+  }
+  .trip-dialog [data-testid="supplies-table"] td:nth-child(2)::before {
+    content: "В резерве";
+  }
+  .trip-dialog [data-testid="supplies-table"] td:nth-child(3)::before {
+    content: "На складе свободно";
+  }
+  .trip-dialog [data-testid="supplies-table"] td:nth-child(4)::before {
+    content: "Новый резерв";
+  }
+  .trip-dialog [data-testid="field-points"] td:nth-child(1)::before {
+    content: "Этап";
+  }
+  .trip-dialog [data-testid="field-points"] td:nth-child(2)::before {
+    content: "Контрольная точка";
+  }
+  .trip-dialog [data-testid="field-points"] td:nth-child(3)::before {
+    content: "Отметка";
+  }
+  .trip-dialog [data-testid="finance-report-table"] td:nth-child(1)::before {
+    content: "Статья";
+  }
+  .trip-dialog [data-testid="finance-report-table"] td:nth-child(2)::before {
+    content: "Исходная сумма";
+  }
+  .trip-dialog [data-testid="finance-report-table"] td:nth-child(3)::before {
+    content: "Курс";
+  }
+  .trip-dialog [data-testid="finance-report-table"] td:nth-child(4)::before {
+    content: "В крышках";
+  }
+}

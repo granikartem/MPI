@@ -131,10 +131,14 @@ public class FinanceReportService {
                 tolls(id), store.reception(id).orElse(null), exchange);
     }
 
-    /** Сутки рейса: от отметки «выход» до подтверждения доставки включительно; 0 — данных нет. */
+    /**
+     * Сутки рейса: от выхода на маршрут до подтверждения доставки включительно; 0 — данных нет.
+     * Выход берётся из события {@code DEPARTED}, а если рейс вышел ручным переводом статуса
+     * {@code READY → EN_ROUTE} без полевого события — из времени этого перехода в истории статусов
+     * (см. {@link TripPreparationStore#departureTime(java.util.UUID)}).
+     */
     private int tripDays(UUID requestId) {
-        var departed = store.events(requestId).stream().filter(e -> e.kind() == Kind.DEPARTED)
-                .map(Event::occurredAt).findFirst();
+        var departed = preparation.departureTime(requestId);
         var delivered = preparation.delivery(requestId).map(d -> d.deliveredAt());
         if (departed.isEmpty() || delivered.isEmpty()) {
             return 0;
