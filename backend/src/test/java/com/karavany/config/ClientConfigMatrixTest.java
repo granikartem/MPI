@@ -337,13 +337,21 @@ class ClientConfigMatrixTest {
     // ================================================================== CFG-07: версии серверных компонентов
 
     @Test
-    @DisplayName("CFG-07 / DC-3, DC-4, DC-5, 5.2.11 п. 5, 8.2: версии серверных компонентов в docker-compose.yml и "
-            + "build.gradle согласованы с SAD / 8.2 — PostgreSQL 16, MongoDB 7, WireMock 3.9.1, Spring Boot 3.3.5, Java 21")
+    @DisplayName("CFG-07 / DC-3, DC-4, DC-5, 5.2.11 п. 5, 8.2: версии серверных компонентов в docker-compose.yml, "
+            + "mock-integrations/Dockerfile и build.gradle согласованы с SAD / 8.2 — PostgreSQL 16, MongoDB 7, "
+            + "mock-intel Node 22, Spring Boot 3.3.5, Java 21")
     void serverComponentVersionsMatchSad() throws IOException {
         String compose = Files.readString(REPO_ROOT.resolve("docker-compose.yml"), StandardCharsets.UTF_8);
         assertThat(compose).contains("image: postgres:16");
         assertThat(compose).contains("image: mongo:7");
-        assertThat(compose).contains("wiremock/wiremock:3.9.1");
+
+        // 22.12.2026 Wasteland Intel + NCR — собственный Node-мок с веб-пультом вместо WireMock
+        // (контракт /threats и /ncr/tolls/{code} сохранён; см. docs/MockServices.md).
+        assertThat(compose).contains("mock-intel:").contains("build: ./mock-integrations");
+        String mockDockerfile = Files.readString(REPO_ROOT.resolve("mock-integrations").resolve("Dockerfile"),
+                StandardCharsets.UTF_8);
+        assertThat(mockDockerfile).contains("FROM node:22-alpine");
+        assertThat(Files.exists(REPO_ROOT.resolve("mock-integrations").resolve("server.js"))).isTrue();
 
         String gradle = Files.readString(REPO_ROOT.resolve("backend").resolve("build.gradle"), StandardCharsets.UTF_8);
         assertThat(gradle).contains("id 'org.springframework.boot' version '3.3.5'");

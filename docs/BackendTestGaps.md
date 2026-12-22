@@ -209,7 +209,7 @@ chrome/firefox, networks online/limited/offline, profiles desktop/pipboy, viewpo
 - **CFG-06** — `allowed.networks`/`allowed.browsers` совпадают с `NetworkProfile`/`Browser`; online 10 Мбит/с,
   RTT 100 мс, ×2; limited 256 Кбит/с, RTT 1000 мс, ×8; offline 0; `parse("4g")` и `Browser.parse("opera")`
   отклоняются.
-- **CFG-07** — версии серверных компонентов: `docker-compose.yml` (postgres:16, mongo:7, wiremock:3.9.1),
+- **CFG-07** — версии серверных компонентов: `docker-compose.yml` (postgres:16, mongo:7, mock-intel: build ./mock-integrations), `mock-integrations/Dockerfile` (node:22-alpine),
   `build.gradle` (Spring Boot 3.3.5, Java 21) и SAD (Spring Boot 3.3.5, PostgreSQL 16, MongoDB 7).
 
 **Что осталось из 5.2.11.** Параметризованный Selenium smoke по строкам матрицы не добавлялся: Selenium-набор
