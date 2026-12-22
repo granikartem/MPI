@@ -40,10 +40,10 @@ BACKEND (Gradle; JDK 21; ~/.gradle или /tmp/gradle-home-backend-gaps)
   backend-ui        только Selenium UI-тесты (Chromium + frontend/node_modules)
   backend           полный ./gradlew test = unit + integration + UI, долго (10+ мин)
 
-PLAYWRIGHT E2E (tests/e2e; 34 UC × desktop/mobile = 92 теста, ~50 с)
-  e2e               все 92 теста; при недоступном стенде поднимает docker compose; собирает walkthrough
-  e2e:desktop       только desktop 1024×768 (46 тестов)
-  e2e:mobile        только mobile Pip-Boy 512×256 (46 тестов)
+PLAYWRIGHT E2E (tests/e2e; 34 UC × desktop/mobile = 94 теста, ~50 с)
+  e2e               все 94 теста; при недоступном стенде поднимает docker compose; собирает walkthrough
+  e2e:desktop       только desktop 1024×768 (47 тестов)
+  e2e:mobile        только mobile Pip-Boy 512×256 (47 тестов)
   e2e:uc -- "UC-7"  тесты одного UC по подстроке имени (оба проекта); можно и без "--"
   e2e:install       установить node_modules (npm ci) и Chromium для Playwright
   walkthrough       собрать галерею шагов tests/e2e/walkthrough/index.html (после e2e)

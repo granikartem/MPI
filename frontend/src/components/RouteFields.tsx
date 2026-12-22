@@ -1,4 +1,6 @@
+import { Fragment } from 'react'
 import { Checkpoint, RequestDetail, RouteOption, RouteSelection } from '../api'
+import { buildRouteGraph, findDirectEdge, findNetworkPath, NetworkPath } from '../routeGraph'
 
 /** Черновик участка: расстояние хранится текстом, чтобы не терять «0» и «0.5» при вводе. */
 export interface SegmentDraft {
@@ -61,6 +63,14 @@ export default function RouteFields({ value, onChange, routes, points, testIdPre
   }
   const template = routes.find((route) => route.id === value.routeId)
   const options = points.map((point) => <option key={point.code} value={point.code}>{point.name}</option>)
+  const graph = buildRouteGraph(routes)
+  const nameOf = (code: string) => points.find((point) => point.code === code)?.name ?? code
+  const applyNetworkPath = (index: number, path: NetworkPath) => {
+    const replacement = path.edges.map((edge) => ({
+      fromCode: edge.fromCode, toCode: edge.toCode, distanceKm: String(edge.distanceKm),
+    }))
+    patch({ segments: value.segments.flatMap((segment, n) => (n === index ? replacement : [segment])) })
+  }
 
   return (
     <>
@@ -92,21 +102,40 @@ export default function RouteFields({ value, onChange, routes, points, testIdPre
             Название маршрута
             <input maxLength={255} data-testid={tid('name-input')} value={value.routeName} onChange={(e) => patch({ routeName: e.target.value })} />
           </label>
-          {value.segments.map((s, i) => (
-            <div className="segment-row" key={i} data-testid={tid(`segment-${i}`)}>
-              <select aria-label={`Участок ${i + 1}, откуда`} data-testid={tid(`segment-${i}-from`)} required value={s.fromCode}
-                onChange={(e) => updateSegment(i, { fromCode: e.target.value })}>{options}</select>
-              <span>→</span>
-              <select aria-label={`Участок ${i + 1}, куда`} data-testid={tid(`segment-${i}-to`)} required value={s.toCode}
-                onChange={(e) => updateSegment(i, { toCode: e.target.value })}>{options}</select>
-              <input aria-label={`Участок ${i + 1}, расстояние в км`} data-testid={tid(`segment-${i}-distance`)} type="number" step="any" min={0.01} required
-                placeholder="Например, 40" value={s.distanceKm}
-                onFocus={(e) => e.currentTarget.select()}
-                onChange={(e) => updateSegment(i, { distanceKm: e.target.value })} />
-              <button type="button" className="link" aria-label="Удалить участок" data-testid={tid(`segment-${i}-remove`)} disabled={value.segments.length === 1}
-                onClick={() => patch({ segments: value.segments.filter((_, n) => n !== i) })}>×</button>
-            </div>
-          ))}
+          {value.segments.map((s, i) => {
+            const direct = findDirectEdge(graph, s.fromCode, s.toCode)
+            const path = !direct && s.fromCode !== s.toCode ? findNetworkPath(routes, s.fromCode, s.toCode) : null
+            return (
+              <Fragment key={i}>
+                <div className="segment-row" data-testid={tid(`segment-${i}`)}>
+                  <select aria-label={`Участок ${i + 1}, откуда`} data-testid={tid(`segment-${i}-from`)} required value={s.fromCode}
+                    onChange={(e) => updateSegment(i, { fromCode: e.target.value })}>{options}</select>
+                  <span>→</span>
+                  <select aria-label={`Участок ${i + 1}, куда`} data-testid={tid(`segment-${i}-to`)} required value={s.toCode}
+                    onChange={(e) => updateSegment(i, { toCode: e.target.value })}>{options}</select>
+                  <input aria-label={`Участок ${i + 1}, расстояние в км`} data-testid={tid(`segment-${i}-distance`)} type="number" step="any" min={0.01} required
+                    placeholder="Например, 40" value={s.distanceKm}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => updateSegment(i, { distanceKm: e.target.value })} />
+                  <button type="button" className="link" aria-label="Удалить участок" data-testid={tid(`segment-${i}-remove`)} disabled={value.segments.length === 1}
+                    onClick={() => patch({ segments: value.segments.filter((_, n) => n !== i) })}>×</button>
+                </div>
+                {!direct && s.fromCode !== s.toCode && (
+                  path ? (
+                    <div className="route-network-hint" data-testid={tid(`segment-${i}-network-hint`)}>
+                      <span>Прямого участка нет — по сети: {path.codes.map(nameOf).join(' → ')} · {path.distanceKm} км</span>{' '}
+                      <button type="button" className="link" data-testid={tid(`segment-${i}-network-apply`)}
+                        onClick={() => applyNetworkPath(i, path)}>Разбить по сети</button>
+                    </div>
+                  ) : (
+                    <div className="route-network-hint route-network-hint--offline" data-testid={tid(`segment-${i}-network-hint`)}>
+                      Прямого участка и пути по сети нет — участок останется прямым (вне сети)
+                    </div>
+                  )
+                )}
+              </Fragment>
+            )
+          })}
           <button type="button" className="link" data-testid={tid('segment-add')} onClick={() => {
             const fromCode = value.segments[value.segments.length - 1]?.toCode ?? ''
             const index = points.findIndex((point) => point.code === fromCode)

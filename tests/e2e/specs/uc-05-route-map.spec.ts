@@ -63,3 +63,69 @@ test('UC-5 · Карта маршрутов: 21 локация, 18 шаблон�
   await expect(page.locator('[data-testid^="trip-route-map-edge-"]')).toHaveCount(4)
   await snapAt(ui, 'trip-route-map', 'Карточка рейса: карта с подсвеченным маршрутом и risk_score 64')
 })
+
+/**
+ * UC-5: карта — граф сети шаблонов. Ручной участок, которого нет среди рёбер сети
+ * (Primm → Black Mountain), не рисуется прямой линией, а раскладывается по кратчайшему
+ * пути через промежуточные города: Primm → Red Rock Canyon → Hidden Valley → Black Mountain (115 км).
+ * Кнопка «Разбить по сети» переносит этот путь в форму (3 участка 60 + 30 + 25 км).
+ */
+test('UC-5 · Ручной участок вне сети прокладывается по графу через промежуточные города', async ({ seed, ui }) => {
+  const page = ui.page
+
+  await ui.login(seed.org, 'DISPATCHER', '/requests')
+  await ui.waitRegistryLoaded()
+  await expect(page.getByTestId('request-form')).toBeVisible()
+
+  await page.getByTestId('request-form-route-mode-manual').click()
+  await page.getByTestId('request-form-route-name-input').fill('Через Red Rock и Hidden Valley')
+  await page.getByTestId('request-form-route-segment-0-from').selectOption('PRIMM')
+  await page.getByTestId('request-form-route-segment-0-to').selectOption('BLACK_MOUNTAIN')
+  await page.getByTestId('request-form-route-segment-0-distance').fill('40')
+
+  // В форме — подсказка о пути по сети и кнопка «Разбить по сети».
+  const hint = page.getByTestId('request-form-route-segment-0-network-hint')
+  await expect(hint).toBeVisible()
+  await expect(hint).toContainText('Прямого участка нет — по сети: Primm → Red Rock Canyon → Hidden Valley → Black Mountain · 115 км')
+  await expect(page.getByTestId('request-form-route-segment-0-network-apply')).toBeVisible()
+
+  // Карта ведёт маршрут по рёбрам сети, а не прямой линией Primm → Black Mountain.
+  await expect(page.getByTestId('request-form-route-map-node-RED_ROCK')).toHaveClass(/route-map-node--active/)
+  await expect(page.getByTestId('request-form-route-map-node-HIDDEN_VALLEY')).toHaveClass(/route-map-node--active/)
+  await expect(page.getByTestId('request-form-route-map-via-PRIMM-BLACK_MOUNTAIN')).toContainText(
+    'Primm → Red Rock Canyon → Hidden Valley → Black Mountain · 115 км')
+  await expect(page.getByTestId('request-form-route-map-summary')).toHaveText('Маршрут: 4 точек · 40 км · по сети 115 км')
+  await expect(page.locator('[data-testid^="request-form-route-map-edge-"]')).toHaveCount(3)
+  await snapAt(ui, 'request-form-route-map', 'Ручной участок Primm → Black Mountain: карта ведёт путь по сети через Red Rock и Hidden Valley')
+
+  // «Разбить по сети» заменяет участок цепочкой рёбер с расстояниями из шаблонов.
+  await page.getByTestId('request-form-route-segment-0-network-apply').click()
+  await expect(page.getByTestId('request-form-route-segment-0-from')).toHaveValue('PRIMM')
+  await expect(page.getByTestId('request-form-route-segment-0-to')).toHaveValue('RED_ROCK')
+  await expect(page.getByTestId('request-form-route-segment-0-distance')).toHaveValue('60')
+  await expect(page.getByTestId('request-form-route-segment-1-from')).toHaveValue('RED_ROCK')
+  await expect(page.getByTestId('request-form-route-segment-1-to')).toHaveValue('HIDDEN_VALLEY')
+  await expect(page.getByTestId('request-form-route-segment-1-distance')).toHaveValue('30')
+  await expect(page.getByTestId('request-form-route-segment-2-from')).toHaveValue('HIDDEN_VALLEY')
+  await expect(page.getByTestId('request-form-route-segment-2-to')).toHaveValue('BLACK_MOUNTAIN')
+  await expect(page.getByTestId('request-form-route-segment-2-distance')).toHaveValue('25')
+  await expect(hint).toHaveCount(0)
+  await expect(page.getByTestId('request-form-route-map-summary')).toHaveText('Маршрут: 4 точек · 115 км')
+  await snapAt(ui, 'request-form-route-map', 'После «Разбить по сети»: 3 участка 60 + 30 + 25 км, карта без изменений')
+
+  // Сохранение: 115 км → ETA 28,75 ч; risk_score 64 (уровни 3+3+3 → 54, +10 за груз 1000).
+  await page.getByTestId('request-form-departure-date').fill(isoDatePlus(3))
+  await page.getByTestId('request-form-route-departure-time').fill('08:00')
+  await page.getByTestId('request-form-cargo-description').fill('Ручной маршрут по сети через Red Rock')
+  await page.getByTestId('request-form-cargo-value').fill('1000')
+  await page.getByTestId('request-form-submit').click()
+
+  await expect(page.getByTestId('trip-detail')).toBeVisible()
+  await expect(page.getByTestId('trip-route-name')).toContainText('Через Red Rock и Hidden Valley')
+  await expect(page.getByTestId('trip-segment-0')).toContainText('Primm → Red Rock Canyon')
+  await expect(page.getByTestId('trip-segment-1')).toContainText('Red Rock Canyon → Hidden Valley')
+  await expect(page.getByTestId('trip-segment-2')).toContainText('Hidden Valley → Black Mountain')
+  await expect(page.getByTestId('trip-eta')).toContainText('28,75 ч в пути')
+  await expect(page.getByTestId('trip-recommendation')).toContainText('risk_score 64')
+  await expect(page.getByTestId('trip-route-map-summary')).toHaveText('Маршрут: 4 точек · 115 км')
+})

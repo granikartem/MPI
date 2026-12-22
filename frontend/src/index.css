@@ -224,6 +224,27 @@ th {
   width: 70px;
   margin-top: 0;
 }
+/* Подсказка ручного маршрута: прямого участка нет — путь по сети через промежуточные города. */
+.route-network-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border-left: 2px solid #ffd633;
+  color: #ffd98a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.route-network-hint .link {
+  padding: 0;
+  font-size: 12px;
+}
+.route-network-hint--offline {
+  border-left-color: #ffb454;
+  color: #ffb454;
+}
 
 .detail-row td {
   background: #07120a;

@@ -26,6 +26,17 @@ export default async function globalSetup(): Promise<void> {
     throw new Error(`${hint}\nСостояние зависимостей: ${JSON.stringify(body)}`)
   }
 
+  // Мок внешних сервисов могли изменить вручную через пульт (/__mock): сбрасываем
+  // к дефолтам, иначе risk_score и рекомендации в сценариях будут плавать.
+  // Если мока рядом нет (другой контур) — не падаем, просто предупреждаем.
+  const mockBase = process.env.E2E_MOCK_URL ?? 'http://127.0.0.1:8089'
+  try {
+    const reset = await fetch(`${mockBase}/__mock/reset`, { method: 'POST' })
+    if (!reset.ok) console.warn(`[global-setup] POST ${mockBase}/__mock/reset → HTTP ${reset.status}`)
+  } catch (cause) {
+    console.warn(`[global-setup] Мок ${mockBase} недоступен, состояние не сброшено: ${(cause as Error).message}`)
+  }
+
   let login: Response
   try {
     login = await fetch(`${base}/api/auth/login`, {

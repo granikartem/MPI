@@ -20,7 +20,7 @@
 | [`scripts/lib/backend.sh`](../scripts/lib/backend.sh) | Классификация тестовых классов, `unit` / `integration` / `backend-ui` / `backend` |
 | [`scripts/lib/e2e.sh`](../scripts/lib/e2e.sh) | Playwright: зависимости, Chromium, прогон, walkthrough, отчёты, очистка |
 | [`scripts/lib/load.sh`](../scripts/lib/load.sh) | Короткий k6-смоук: seed → k6 SHORT=1 → reconcile |
-| `tests/e2e/` | Playwright-набор (не изменялся: 34 UC × desktop/mobile = 92 теста) |
+| `tests/e2e/` | Playwright-набор (не изменялся: 34 UC × desktop/mobile = 94 теста) |
 | `tests/load/` | k6-сценарии и данные (не изменялись) |
 
 `tests/e2e/package.json`, `playwright.config.ts`, `specs/` и `support/` не менялись — скрипты
@@ -32,7 +32,7 @@
 make help                # справка: цели, команды, переменные (то же — make без цели)
 make status              # здоров ли стенд
 make fast                # unit (~20 с) + e2e (~1,5–2 мин) — быстрый обязательный минимум
-make e2e                 # только Playwright: 92 теста
+make e2e                 # только Playwright: 94 теста
 make report OPEN=1       # открыть HTML-отчёт Playwright; без OPEN=1 — показать все пути
 ```
 
@@ -52,9 +52,9 @@ Chromium ставится Playwright автоматически при отсу�
 | `integration` | `integration` | Интеграционные тесты (Testcontainers: PostgreSQL 16, MongoDB 7, WireMock). Нужен Docker | минуты |
 | `backend-ui` | `backend-ui` | Только Selenium UI-тесты (`com.karavany.ui.*`); нужны Chromium и `frontend/node_modules` | минуты |
 | `backend` | `backend` | Полный `./gradlew test`: unit + integration + UI | 10+ мин |
-| `e2e` | `e2e` | Playwright: все 92 теста; проверяет/поднимает стенд; после успеха собирает walkthrough и печатает пути отчётов | ~50 с – 1,5 мин |
-| `e2e-desktop` | `e2e:desktop` | Playwright, только проект `desktop` (1024×768): 46 тестов | ~40–60 с |
-| `e2e-mobile` | `e2e:mobile` | Playwright, только проект `mobile` (Pip-Boy 512×256, touch): 46 тестов | ~40–60 с |
+| `e2e` | `e2e` | Playwright: все 94 теста; проверяет/поднимает стенд; после успеха собирает walkthrough и печатает пути отчётов | ~50 с – 1,5 мин |
+| `e2e-desktop` | `e2e:desktop` | Playwright, только проект `desktop` (1024×768): 47 тестов | ~40–60 с |
+| `e2e-mobile` | `e2e:mobile` | Playwright, только проект `mobile` (Pip-Boy 512×256, touch): 47 тестов | ~40–60 с |
 | `e2e-uc` | `e2e:uc -- "UC-7"` | Playwright по подстроке/регулярке имени теста (`--grep`), оба проекта. `make e2e-uc UC="UC-7"` | ~10 с |
 | `e2e-install` | `e2e:install` | `npm ci`, если нет `node_modules`; `npx playwright install chromium`, если нет браузера | зависит от сети |
 | `walkthrough` | `walkthrough` | Собрать галерею шагов `tests/e2e/walkthrough/index.html` из снимков `ui.snap()` (после e2e) | ~1 с |
@@ -128,8 +128,8 @@ Gradle-прогоны одного checkout'а не стоит запускат�
 
 ## 5. Playwright E2E
 
-Набор: 34 UC × 2 проекта = **92 теста** (`desktop` 1024×768 и `mobile` Pip-Boy 512×256),
-по 46 на проект. Один прогон — 432 пошаговых снимка, HTML-отчёт, JSON-результаты, трассы падений
+Набор: 34 UC × 2 проекта = **94 теста** (`desktop` 1024×768 и `mobile` Pip-Boy 512×256),
+по 47 на проект. Один прогон — 440 пошаговых снимков, HTML-отчёт, JSON-результаты, трассы падений
 и walkthrough-галерея.
 
 Что делает `make e2e` (и `e2e:desktop` / `e2e:mobile` / `e2e:uc`):
@@ -381,7 +381,7 @@ HTML-отчёт Playwright (`open` на macOS, `xdg-open` на Linux).
 | Справка | `./scripts/run-tests.sh help`, `make help` | rc 0; вывод идентичен; работает из `/tmp` (cd в корень репо) |
 | Стенд | `./scripts/run-tests.sh status` | rc 0: frontend HTTP 200, `/api/health` → `status=ok postgres=up mongo=up`, контейнеры показаны |
 | Модульные | `./scripts/run-tests.sh unit` | rc 0: **29 классов, 312 тестов, 0 падений/ошибок/пропусков**, `BUILD SUCCESSFUL in 19s`, wall **20 с**; в `test-results` только 29 unit-классов |
-| E2E (полный) | `./scripts/run-tests.sh e2e` | rc 0: **92 passed** (46 desktop + 46 mobile), 0 failed / 0 skipped, `expected 92 / unexpected 0 / flaky 0`, Playwright **85 с**, скрипт **1 мин 26 с**; walkthrough — 2 профиля, **432 снимка** (финальный прогон после добавления `uc-05-route-map.spec.ts`) |
+| E2E (полный) | `./scripts/run-tests.sh e2e` | rc 0: **94 passed** (47 desktop + 47 mobile), 0 failed / 0 skipped, `expected 94 / unexpected 0 / flaky 0`, Playwright **83 с**, скрипт **1 мин 24 с**; walkthrough — 2 профиля, **440 снимков** (финальный прогон после добавления сценария ручной маршрутизации по графу) |
 | Один UC | `./scripts/run-tests.sh e2e:uc "UC-7" --reporter=line --output=/tmp/pw-uc7-out` | rc 0: **2 passed** (desktop + mobile) за **2,4 с**; полный `results.json` после проверки восстановлен из копии |
 | Отчёты | `./scripts/run-tests.sh report` | rc 0; показаны пути Playwright HTML/JSON/traces, walkthrough, JUnit, JaCoCo, k6 smoke (`tests/load/results/smoke-local`) |
 | Dry-run | `DRY_RUN=1 ./scripts/run-tests.sh up`, `down`, `load-smoke` | rc 0, команды показаны, стенд не тронут |
@@ -389,11 +389,15 @@ HTML-отчёт Playwright (`open` на macOS, `xdg-open` на Linux).
 | Очистка | `clean-reports` на изолированной копии каталогов (`/tmp/mpi-clean-test`) | rc 0: удалены ровно 8 перечисленных каталогов; `specs/`, `backend/build/classes`, `tests/load/results/smoke-20261221/` целы |
 | Смоук k6 | `make load-smoke` (`LOAD_REVISION=smoke-local`) | rc 0 (повтор): seed 2 с (63 польз., 25 рейсов); k6 `nominal.js` SHORT=1 — **exit 0**, 3 мин 17 с, все пороги выполнены (0 ошибок, health ok), reconcile: потеряно 0 / дубликатов 0. Первый прогон — 99 из-за рестарта backend, см. ниже |
 
-**Итоговый e2e-прогон** (01:42–01:44 MSK, после добавления `uc-05-route-map.spec.ts`): `./scripts/run-tests.sh e2e` → **92 passed**
-(46 desktop + 46 mobile), 0 failed / 0 skipped, `expected 92 / unexpected 0 / flaky 0`,
-Playwright **85 с** (1.4m), скрипт **1 мин 26 с**; exit 0. После успеха собрана галерея
-`walkthrough/index.html` (2 профиля, 432 снимка; устаревший каталог старого названия теста UC-25 удалён) и напечатаны пути отчётов; `results.json`
-содержит 92 expected. Состав `tests/e2e/specs`: 35 `uc-*.spec.ts` + 3 helper-файла.
+**Итоговый e2e-прогон** (23:44–23:46 MSK 22.12.2026, после добавления сценария ручной маршрутизации по графу): `./scripts/run-tests.sh e2e` → **94 passed**
+(47 desktop + 47 mobile), 0 failed / 0 skipped, `expected 94 / unexpected 0 / flaky 0`,
+Playwright **83 с** (1.4m), скрипт **1 мин 24 с**; exit 0. После успеха собрана галерея
+`walkthrough/index.html` (2 профиля, 440 снимков) и напечатаны пути отчётов; `results.json`
+содержит 94 expected. Состав `tests/e2e/specs`: 35 `uc-*.spec.ts` + 3 helper-файла.
+
+Перед прогоном `support/global-setup.ts` сбрасывает мок внешних сервисов `POST /__mock/reset`
+(адрес — `E2E_MOCK_URL`, по умолчанию `http://127.0.0.1:8089`), чтобы ручные правки в пульте
+не меняли ожидаемые `risk_score`; если мок недоступен — только предупреждение.
 
 Первый прогон в 00:16–00:17 дал 83 passed / 7 failed: параллельно шёл чужой `playwright test`
 (`zz-tmp-uiux.spec.ts`), который очистил общий `artifacts/test-results` — падения были `ENOENT`

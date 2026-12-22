@@ -1,4 +1,5 @@
 import { Checkpoint, RouteOption } from '../api'
+import { buildRouteGraph, pairKey, resolveRouteSegments } from '../routeGraph'
 import './RouteMap.css'
 
 export interface RouteMapSegment {
@@ -61,6 +62,10 @@ function percentY(p: Checkpoint): number {
 /**
  * Схема маршрутов Мохава (UC-5, UC-6): все контрольные точки и сеть шаблонных маршрутов,
  * выбранный или редактируемый маршрут подсвечивается. Координаты приходят из /api/checkpoints.
+ *
+ * Карта — граф сети шаблонов. Если ручной участок «откуда → куда» не совпадает с ребром сети,
+ * он раскладывается по кратчайшему пути через промежуточные города (см. routeGraph.ts);
+ * если пути по сети нет — рисуется пунктиром как участок «вне сети».
  */
 export default function RouteMap({ points, routes = [], segments = [], testIdPrefix = 'route', compact = false }: Props) {
   const tid = (name: string) => (name ? `${testIdPrefix}-map-${name}` : `${testIdPrefix}-map`)
@@ -72,34 +77,23 @@ export default function RouteMap({ points, routes = [], segments = [], testIdPre
       y: Y0 + (percentY(p) / 100) * (Y1 - Y0),
     }))
   const byCode = new Map(placed.map((n) => [n.point.code, n]))
+  const nameByCode = new Map(points.map((p) => [p.code, p.name]))
+  const pointName = (code: string) => nameByCode.get(code) ?? code
 
-  type Edge = { key: string; from: string; to: string }
-  const allEdges = new Map<string, Edge>()
-  for (const route of routes) {
-    for (const s of route.segments) {
-      const key = `${s.fromCode}>${s.toCode}`
-      if (!allEdges.has(key)) allEdges.set(key, { key, from: s.fromCode, to: s.toCode })
-    }
-  }
-  const activeEdges: Edge[] = []
-  const activeCodes = new Set<string>()
-  for (const s of segments) {
-    const key = `${s.fromCode}>${s.toCode}`
-    activeEdges.push({ key, from: s.fromCode, to: s.toCode })
-    activeCodes.add(s.fromCode)
-    activeCodes.add(s.toCode)
-  }
+  // Рёбра сети шаблонов: фоном все уникальные связи.
+  const graph = buildRouteGraph(routes)
+  const backgroundEdges = [...graph.values()].filter((e) => byCode.has(e.a) && byCode.has(e.b))
 
-  const distance = segments.reduce((sum, s) => sum + (s.distanceKm ?? 0), 0)
+  // Участки маршрута; ручные вне сети раскладываются по графу через промежуточные города.
+  const routing = resolveRouteSegments(segments, routes)
+  const activeKeys = new Set(routing.segments.map((s) => pairKey(s.fromCode, s.toCode)))
   const stops = new Set<string>()
-  for (const s of segments) {
+  for (const s of routing.segments) {
     stops.add(s.fromCode)
     stops.add(s.toCode)
   }
   const hasActive = segments.length > 0
-
-  // Рёбра сети: фоном все уникальные связи, поверх — выбранные участки.
-  const backgroundEdges = [...allEdges.values()].filter((e) => byCode.has(e.from) && byCode.has(e.to))
+  const offNetwork = routing.offNetwork.filter((s) => s.fromCode !== s.toCode && byCode.has(s.fromCode) && byCode.has(s.toCode))
 
   if (placed.length === 0) {
     return (
@@ -117,8 +111,9 @@ export default function RouteMap({ points, routes = [], segments = [], testIdPre
         </div>
         <div className="route-map-meta" data-testid={tid('summary')}>
           {hasActive
-            ? <>Маршрут: {[...stops].length} точек · {Math.round(distance)} км</>
-            : <>{placed.length} локаций · {routes.length} шаблонов</>}
+            ? `Маршрут: ${stops.size} точек · ${Math.round(routing.enteredDistanceKm)} км`
+              + (routing.expanded ? ` · по сети ${Math.round(routing.networkDistanceKm)} км` : '')
+            : `${placed.length} локаций · ${routes.length} шаблонов`}
         </div>
       </div>
       <div className="route-map-canvas">
@@ -139,36 +134,34 @@ export default function RouteMap({ points, routes = [], segments = [], testIdPre
           <text x={VIEW_W - 14} y="20" textAnchor="end" className="route-map-watermark" aria-hidden="true">N ↑</text>
 
           {backgroundEdges.map((e) => {
-            const a = byCode.get(e.from)!
-            const b = byCode.get(e.to)!
-            const active = activeEdges.some((s) => s.from === e.from && s.to === e.to)
+            const a = byCode.get(e.a)!
+            const b = byCode.get(e.b)!
+            const active = activeKeys.has(e.key)
             return (
               <line
                 key={e.key}
-                data-testid={active ? tid(`edge-${e.from}-${e.to}`) : undefined}
+                data-testid={active ? tid(`edge-${e.a}-${e.b}`) : undefined}
                 className={`route-map-edge ${active ? 'route-map-edge--active' : ''}`}
                 x1={a.x} y1={a.y} x2={b.x} y2={b.y}
               />
             )
           })}
-          {/* Ручные участки, которых нет среди шаблонов. */}
-          {activeEdges
-            .filter((e) => !allEdges.has(e.key) && byCode.has(e.from) && byCode.has(e.to))
-            .map((e) => {
-              const a = byCode.get(e.from)!
-              const b = byCode.get(e.to)!
-              return (
-                <line
-                  key={`manual-${e.key}`}
-                  data-testid={tid(`edge-${e.from}-${e.to}`)}
-                  className="route-map-edge route-map-edge--active"
-                  x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                />
-              )
-            })}
+          {/* Ручные участки, для которых пути по сети не нашлось: прямой пунктир «вне сети». */}
+          {offNetwork.map((e) => {
+            const a = byCode.get(e.fromCode)!
+            const b = byCode.get(e.toCode)!
+            return (
+              <line
+                key={`offline-${e.fromCode}-${e.toCode}`}
+                data-testid={tid(`edge-offline-${e.fromCode}-${e.toCode}`)}
+                className="route-map-edge route-map-edge--offline"
+                x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+              />
+            )
+          })}
 
           {placed.map(({ point, x, y }) => {
-            const active = activeCodes.has(point.code)
+            const active = stops.has(point.code)
             const pctX = percentX(point)
             const pctY = percentY(point)
             const anchor = pctX > 80 ? 'end' : pctX < 20 ? 'start' : 'middle'
@@ -189,9 +182,22 @@ export default function RouteMap({ points, routes = [], segments = [], testIdPre
           })}
         </svg>
       </div>
+      {routing.via.map((v) => (
+        <div className="route-map-via" key={`via-${v.fromCode}-${v.toCode}`} data-testid={tid(`via-${v.fromCode}-${v.toCode}`)}>
+          <span aria-hidden="true">↪</span> Прямого участка {pointName(v.fromCode)} → {pointName(v.toCode)} в сети нет —
+          маршрут проложен по сети: {v.codes.map(pointName).join(' → ')} · {Math.round(v.distanceKm)} км.
+        </div>
+      ))}
+      {offNetwork.length > 0 && (
+        <div className="route-map-via route-map-via--offline" data-testid={tid('offline-note')}>
+          <span aria-hidden="true">↪</span> Участок вне сети: {offNetwork.map((s) => `${pointName(s.fromCode)} → ${pointName(s.toCode)}`).join(', ')} —
+          показан прямой пунктирной линией.
+        </div>
+      )}
       <div className="route-map-legend">
         <span><i className="route-map-legend-line" /> выбранный маршрут</span>
         <span><i className="route-map-legend-dot" /> контрольная точка</span>
+        {offNetwork.length > 0 && <span><i className="route-map-legend-line route-map-legend-line--offline" /> вне сети</span>}
         <span className="route-map-hint">Нажмите на шаблон в списке — маршрут подсветится на карте</span>
       </div>
     </section>

@@ -2,8 +2,8 @@
 
 Сформировано автоматически из `tests/e2e/artifacts/results.json` (`npm run coverage`).
 
-- Прогон: **22.12.2026, 01:43:54**; проекты: `desktop` (1024×768) и `mobile` (Pip-Boy 512×256, touch).
-- Всего тестов (запусков с учётом проектов): **92** passed, **0** failed, **0** flaky, **0** skipped.
+- Прогон: **22.12.2026, 23:45:28**; проекты: `desktop` (1024×768) и `mobile` (Pip-Boy 512×256, touch).
+- Всего тестов (запусков с учётом проектов): **94** passed, **0** failed, **0** flaky, **0** skipped.
 - Покрыто прецедентов: **34/34** (UC-1…UC-34).
 - Каждый сценарий выполняется в обоих проектах; шаги и снимки — в `tests/e2e/playwright-report/index.html` и `tests/e2e/walkthrough/index.html`.
 
@@ -16,6 +16,7 @@
 | UC-4 | [uc-04-archive.spec.ts](../tests/e2e/specs/uc-04-archive.spec.ts) | UC-4 · Архив: поиск и фильтрация завершённых рейсов | ✅ passed | ✅ passed |
 | UC-5 | [uc-05-route-map.spec.ts](../tests/e2e/specs/uc-05-route-map.spec.ts) | UC-5 · Карта маршрутов: 21 локация, 18 шаблонов и новый маршрут Mojave Outpost → New Vegas | ✅ passed | ✅ passed |
 | UC-5 | [uc-05-route.spec.ts](../tests/e2e/specs/uc-05-route.spec.ts) | UC-5 · Ручной маршрут в заявке и его изменение в карточке | ✅ passed | ✅ passed |
+| UC-5 | [uc-05-route-map.spec.ts](../tests/e2e/specs/uc-05-route-map.spec.ts) | UC-5 · Ручной участок вне сети прокладывается по графу через промежуточные города | ✅ passed | ✅ passed |
 | UC-6 | [uc-06-eta.spec.ts](../tests/e2e/specs/uc-06-eta.spec.ts) | UC-6 · Расчёт ETA и пересчёт после изменения маршрута | ✅ passed | ✅ passed |
 | UC-7 | [uc-07-risk.spec.ts](../tests/e2e/specs/uc-07-risk.spec.ts) | UC-7 · Разбор risk_score: удаление и пересчёт оценки | ✅ passed | ✅ passed |
 | UC-8 | [uc-08-recommendation.spec.ts](../tests/e2e/specs/uc-08-recommendation.spec.ts) | UC-8 · Рекомендация по охране для среднего и критического риска | ✅ passed | ✅ passed |
@@ -64,7 +65,7 @@
 | UC-2 | 2 | 2/2 passed | 2/2 passed |
 | UC-3 | 1 | 1/1 passed | 1/1 passed |
 | UC-4 | 1 | 1/1 passed | 1/1 passed |
-| UC-5 | 2 | 2/2 passed | 2/2 passed |
+| UC-5 | 3 | 3/3 passed | 3/3 passed |
 | UC-6 | 1 | 1/1 passed | 1/1 passed |
 | UC-7 | 1 | 1/1 passed | 1/1 passed |
 | UC-8 | 1 | 1/1 passed | 1/1 passed |

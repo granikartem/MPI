@@ -62,6 +62,26 @@
   filter: drop-shadow(0 0 3px rgba(125, 255, 138, 0.55));
 }
 
+.route-map-edge--offline {
+  stroke: #ffb454;
+  stroke-width: 2.4;
+  stroke-dasharray: 7 6;
+  opacity: 1;
+}
+
+/* Пояснение, если ручной участок разложен по сети через промежуточные города. */
+.route-map-via {
+  padding: 6px 12px;
+  border-top: 1px dashed var(--border);
+  color: #ffd98a;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.route-map-via--offline {
+  color: #ffb454;
+}
+
 .route-map-node circle {
   fill: #0b120b;
   stroke: #58b878;
@@ -119,6 +139,10 @@
   height: 3px;
   background: #7dff8a;
   border-radius: 2px;
+}
+
+.route-map-legend-line--offline {
+  background: repeating-linear-gradient(90deg, #ffb454 0 5px, transparent 5px 8px);
 }
 
 .route-map-legend-dot {

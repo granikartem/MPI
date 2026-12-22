@@ -91,7 +91,7 @@ ETA рассчитывается при 4 км/ч. Wasteland Intel сообща�
 make help                    # список целей, команд и переменных
 make status                  # здоров ли стенд: /api/health, frontend, контейнеры
 make unit                    # быстрые модульные тесты backend: 29 классов, 312 тестов, ~20 с
-make e2e                     # Playwright: 34 UC × desktop/mobile = 92 теста (~85 с)
+make e2e                     # Playwright: 34 UC × desktop/mobile = 94 теста (~83 с)
 make e2e-uc UC="UC-7"        # один UC в обоих профилях; make e2e-desktop / e2e-mobile — по профилям
 make fast                    # unit + e2e — быстрый обязательный минимум
 make load-smoke              # короткий k6-смоук (SHORT=1, SCALE=0.05; ~3–5 мин)
@@ -128,7 +128,7 @@ npm run walkthrough                   # галерея walkthrough/index.html
 ## Доработки 22.12.2026: UX, моки, карта маршрутов, скрипты
 
 - **UX/UI** — исправлены UX-дефекты из аудита: вход с `/login` ведёт в интерфейс роли, у карточки рейса есть URL `?trip=<id>` (F5 сохраняет), placeholder-подсказки, числовые поля сохраняют «0»/«0.5», понятные сообщения для ставки/пароля, offline-ошибки вместо «данных нет», вёрстка Pip-Boy 512×256/256×128 и консоли организаций 1024×768. Подробности: [docs/UiUxFixes.md](docs/UiUxFixes.md), [docs/UiLayoutFixes.md](docs/UiLayoutFixes.md), [docs/DefectFixes.md](docs/DefectFixes.md).
-- **Карта маршрутов** — 21 контрольная точка (с координатами для SVG-карты) и 18 шаблонов маршрутов; интерактивная карта в форме заявки и карточке рейса (`RouteMap`). Миграции V12/V13.
+- **Карта маршрутов** — 21 контрольная точка (с координатами для SVG-карты) и 18 шаблонов маршрутов; интерактивная карта в форме заявки и карточке рейса (`RouteMap`). Ручной участок, отсутствующий в сети шаблонов, карта прокладывает по графу через промежуточные города (например, `Primm → Black Mountain` — через Red Rock Canyon и Hidden Valley, 115 км) и предлагает «Разбить по сети». Миграции V12/V13.
 - **Моки Wasteland Intel и NCR** — Node-сервис с веб-пультом на http://localhost:8089/ : ручной ввод уровней угроз/тарифов, случайный режим с настраиваемой скоростью, пресеты, 503/задержки. См. [docs/MockServices.md](docs/MockServices.md), [mock-integrations/README.md](mock-integrations/README.md).
 - **Запуск тестов** — `make help` / `scripts/run-tests.sh` (см. «Быстрый запуск тестов» выше и [docs/TestScripts.md](docs/TestScripts.md)).
 
