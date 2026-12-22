@@ -2,8 +2,8 @@
 
 Сформировано автоматически из `tests/e2e/artifacts/results.json` (`npm run coverage`).
 
-- Прогон: **23.12.2026, 00:01:58**; проекты: `desktop` (1024×768) и `mobile` (Pip-Boy 512×256, touch).
-- Всего тестов (запусков с учётом проектов): **96** passed, **0** failed, **0** flaky, **0** skipped.
+- Прогон: **23.12.2026, 00:25:59**; проекты: `desktop` (1024×768) и `mobile` (Pip-Boy 512×256, touch).
+- Всего тестов (запусков с учётом проектов): **98** passed, **0** failed, **0** flaky, **0** skipped.
 - Покрыто прецедентов: **34/34** (UC-1…UC-34).
 - Каждый сценарий выполняется в обоих проектах; шаги и снимки — в `tests/e2e/playwright-report/index.html` и `tests/e2e/walkthrough/index.html`.
 
@@ -28,6 +28,7 @@
 | UC-13 | [uc-13-supplies.spec.ts](../tests/e2e/specs/uc-13-supplies.spec.ts) | UC-13 · приход воды и резерв припасов кладовщиком | ✅ passed | ✅ passed |
 | UC-14 | [uc-14-delivery.spec.ts](../tests/e2e/specs/uc-14-delivery.spec.ts) | UC-14 · доставка с несовпадающим номером пломбы фиксирует расхождение | ✅ passed | ✅ passed |
 | UC-14 | [uc-14-delivery.spec.ts](../tests/e2e/specs/uc-14-delivery.spec.ts) | UC-14 · подтверждение доставки с целой пломбой из манифеста | ✅ passed | ✅ passed |
+| UC-15 | [uc-15-reception.spec.ts](../tests/e2e/specs/uc-15-reception.spec.ts) | UC-15 · приёмка караван-мастером, когда на принимающей стороне нет кладовщика | ✅ passed | ✅ passed |
 | UC-15 | [uc-15-reception.spec.ts](../tests/e2e/specs/uc-15-reception.spec.ts) | UC-15 · приёмка: количества совпадают с манифестом | ✅ passed | ✅ passed |
 | UC-15 | [uc-15-reception.spec.ts](../tests/e2e/specs/uc-15-reception.spec.ts) | UC-15 · приёмка: расхождение по количеству требует причины | ✅ passed | ✅ passed |
 | UC-16 | [uc-16-stages.spec.ts](../tests/e2e/specs/uc-16-stages.spec.ts) | UC-16 · караван-мастер фиксирует загрузку и выход на маршрут | ✅ passed | ✅ passed |
@@ -76,7 +77,7 @@
 | UC-12 | 1 | 1/1 passed | 1/1 passed |
 | UC-13 | 1 | 1/1 passed | 1/1 passed |
 | UC-14 | 2 | 2/2 passed | 2/2 passed |
-| UC-15 | 2 | 2/2 passed | 2/2 passed |
+| UC-15 | 3 | 3/3 passed | 3/3 passed |
 | UC-16 | 1 | 1/1 passed | 1/1 passed |
 | UC-17 | 1 | 1/1 passed | 1/1 passed |
 | UC-18 | 2 | 2/2 passed | 2/2 passed |

@@ -69,9 +69,15 @@ export default function ReceptionSection({ id, manifest, delivery, reception, ma
       </select></label>
       <label>{discrepancy ? 'Причина расхождения' : 'Примечание'} <textarea data-testid="reception-note" maxLength={2000}
         required={discrepancy} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      {master && <label className="check-row"><input type="checkbox" data-testid="reception-no-keeper-check" required name="noReceivingWarehouseKeeper" />
-        На принимающей стороне нет кладовщика
-      </label>}
+      {master && <>
+        <label className="check-row"><input type="checkbox" data-testid="reception-no-keeper-check" required name="noReceivingWarehouseKeeper" />
+          На принимающей стороне нет кладовщика
+        </label>
+        <p className="muted small" data-testid="reception-no-keeper-hint">
+          Отметьте, только если кладовщика на приёмке нет: тогда приёмку выполняет назначенный караван-мастер.
+          Если кладовщик есть — приёмку проводит он со своей учётной записи (флажок ему не показывается).
+        </p>
+      </>}
       <div className="trip-actions">
         <button data-testid="reception-submit" disabled={busy}>Завершить приёмку</button>
         <button type="button" className="link" data-testid="reception-cancel" disabled={busy} onClick={() => { setQuantities(null); setError('') }}>Отмена</button>

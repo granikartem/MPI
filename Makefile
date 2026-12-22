@@ -33,13 +33,13 @@ backend-ui: ## Только Selenium UI-тесты (Chromium + frontend/node_mod
 backend: ## Полный ./gradlew test: unit + integration + UI (долго, 10+ мин)
 	@./scripts/run-tests.sh backend $(ARGS)
 
-e2e: ## Playwright: все 96 тестов (34 UC × desktop/mobile) + walkthrough
+e2e: ## Playwright: все 98 тестов (34 UC × desktop/mobile) + walkthrough
 	@./scripts/run-tests.sh e2e $(ARGS)
 
-e2e-desktop: ## Playwright: только desktop 1024×768 (48 тестов)
+e2e-desktop: ## Playwright: только desktop 1024×768 (49 тестов)
 	@./scripts/run-tests.sh e2e:desktop $(ARGS)
 
-e2e-mobile: ## Playwright: только mobile Pip-Boy 512×256 (48 тестов)
+e2e-mobile: ## Playwright: только mobile Pip-Boy 512×256 (49 тестов)
 	@./scripts/run-tests.sh e2e:mobile $(ARGS)
 
 e2e-uc: ## Один UC: make e2e-uc UC="UC-7"

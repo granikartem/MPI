@@ -11,14 +11,14 @@
 | Что | Результат |
 | --- | --- |
 | Исходный [TestPlan.md](TestPlan.md) | не изменялся (восстановлен исходный текст); аудит [TestPlanAudit.md](TestPlanAudit.md) — как был |
-| Дополнительный Playwright UI-обход (сверх плана) | 34 UC × 2 профиля: 48 сценариев / 96 запусков — **96/96 passed**, 446 снимков, 83 с |
+| Дополнительный Playwright UI-обход (сверх плана) | 34 UC × 2 профиля: 49 сценариев / 98 запусков — **98/98 passed**, 452 снимка, 83 с |
 | Backend-тесты по пробелам аудита | 9 классов, 34 запуска — **34/34 passed** |
 | Интеграционные пробелы 5.2.8 (пп. 7–20) | 4 класса + основа, 56 номеров `INT-238…INT-293`, 71 запуск — **71/71 passed** (4 ранее `@Disabled` включены после исправления дефектов) |
 | k6, короткий режим 5.2.5–5.2.7 | 3/3 сценария — exit 0, пороги short-режима выполнены; **полный профиль не подтверждён** |
 | Статический анализ | `spotbugsMain` — BUILD SUCCESSFUL, 0 находок High (174 находки Low/Medium); `npm audit --audit-level=high` — 0 уязвимостей |
 | Критерии выхода 6.2 | **не выполнены** (см. §8) |
 
-Финальный совместный прогон всех добавленных backend-классов и смежного регресса (21.12.2026, cleanTest): **163 запуска — 159 passed, 4 skipped (`@Disabled`), 0 failed** (34 запуска 9 классов + 71 запуск 4 новых INT-классов + 58 запусков `AuthAccessIntegrationTest`/`TripFlowSmokeIntegrationTest`/`FoundationSmokeIntegrationTest`), `BUILD SUCCESSFUL in 2m 2s`. Playwright-прогон: 96/96 passed.
+Финальный совместный прогон всех добавленных backend-классов и смежного регресса (21.12.2026, cleanTest): **163 запуска — 159 passed, 4 skipped (`@Disabled`), 0 failed** (34 запуска 9 классов + 71 запуск 4 новых INT-классов + 58 запусков `AuthAccessIntegrationTest`/`TripFlowSmokeIntegrationTest`/`FoundationSmokeIntegrationTest`), `BUILD SUCCESSFUL in 2m 2s`. Playwright-прогон: 98/98 passed.
 
 ## 2. Состояние по разделам исходного плана
 
@@ -27,7 +27,7 @@
 | 5.2.1 БД | DB-01…DB-59; миграции, ограничения, транзакции | `DatabaseScriptsTest` — DB-01: Flyway с нуля V1…V11, повтор, V10→V11 (3/3 passed). DB-02…DB-59 по аудиту прошли в `tests/db/*.sql` | **частично** (DB-01 автоматизирован) | DB-02…DB-59 остаются psql-скриптами, через JDBC не запускались. |
 | 5.2.2 Функциональное | 301 модульный тест, матрица FUNC | В [UnitTestTraceability.md](UnitTestTraceability.md) внесены FUNC-62 и FUNC-63 (9/9 и 11/11) — матрица покрывает все 56 номеров из кода. Новых модульных тестов нет | **частично** | Протокол 7.4.2 хранит исторические 276 тестов; сводка матрицы не пересчитана под 301. |
 | 5.2.3 Бизнес-цикл | `com.karavany.cycle.*CycleTest`, роли, ветви, `BC-NN` | `CaravanCycleTest` — BC-01 (цикл UC-1…UC-22 с передачей ролей, сумма 3532.50 и `.holo`) и BC-02 (READY→CANCELLED, возврат резерва), 2/2 passed | **частично** | Цикл через REST/MockMvc, не через браузер; покрыты не все альтернативные ветви. |
-| 5.2.4 Интерфейс | Чек-лист `UI-NN`, Selenium, состояния, вёрстка, US-3 | 22.12.2026 UX-дефекты исправлены: 34 ранее `@Disabled` Selenium-проверки включены и прошли (**34/34 passed**). Playwright: 34 UC + карта — 48 сценариев / 96 запусков, **96/96 passed**; [ManualUiScenarios.md](ManualUiScenarios.md) актуализирован; [UiUxFixes.md](UiUxFixes.md), [UiLayoutFixes.md](UiLayoutFixes.md) | **частично** | Ручной UAT и обучение US-3; полный Selenium-набор (201 запуск) не перепрогонялся; остаются отдельные замечания аудита. |
+| 5.2.4 Интерфейс | Чек-лист `UI-NN`, Selenium, состояния, вёрстка, US-3 | 22.12.2026 UX-дефекты исправлены: 34 ранее `@Disabled` Selenium-проверки включены и прошли (**34/34 passed**). Playwright: 34 UC + карта — 49 сценариев / 98 запусков, **98/98 passed**; [ManualUiScenarios.md](ManualUiScenarios.md) актуализирован; [UiUxFixes.md](UiUxFixes.md), [UiLayoutFixes.md](UiLayoutFixes.md) | **частично** | Ручной UAT и обучение US-3; полный Selenium-набор (201 запуск) не перепрогонялся; остаются отдельные замечания аудита. |
 | 5.2.5 Производительность | Ступени 50/100/150/200, прогрев ≥ 5 мин, измерение ≥ 10 мин, PF-1…PF-4 | Короткий режим k6 (`SHORT=1, SCALE=0.05`): ступени 3/5/8/10 ВП (10 = масштаб 200), exit 0, пороги short выполнены; [LoadTestSmokeReport.md](LoadTestSmokeReport.md) | **частично (смоук)** | Полный профиль 1 ч 06 мин, ступени 50–200, реальные 5/10-минутные окна; ответы ≤ 1 с на полном объёме. |
 | 5.2.6 Нагрузочное | 200 пользователей, 60-мин плато, 500 рейсов, ≥ 10 000 событий, 90 дней истории | Короткий режим: 10 ВП, плато 120 с, 25 активных рейсов, 28 событий на плато (порог short 17), 100/100 операций, ошибок 0; exit 0; «Ресурсы» — не завершён | **частично (смоук)** | Полный 1 ч 20 мин прогон, 500 рейсов, ≥ 10 000 уникальных событий, 90-дневная история, внешний замер ресурсов/JVM и 10-мин наблюдение. |
 | 5.2.7 Стресс | Ступени 300/400, досылка очередей, возврат и восстановление ≤ 10 мин, аварийная остановка | Короткий режим: S015 (15 ВП) и S020 (20 ВП); STRESS-02 — 160 событий burst (sent=accepted=stored, lost 0, dup 0); STRESS-03 — recovery 0 с, `recovered=true`; exit 0 | **частично (смоук)** | Полный 41-мин прогон, ступени 300/400, 150 клиентов × 20 событий, реальное 10-мин восстановление. |
@@ -78,8 +78,8 @@
 
 Запрос: «прогнать тест и посмотреть, как пользоваться UI», «потыкать руками весь UI и не пропустить ни одного use case». Слой лежит в `tests/e2e`; **в TestPlan не входит и план не меняет**.
 
-- 35 файлов `specs/uc-NN-*.spec.ts` (34 UC + `uc-05-route-map.spec.ts`), 48 сценариев; каждый выполнялся дважды: `desktop` (Chromium 1024×768) и `mobile` (Pip-Boy: 512×256, `isMobile`, `hasTouch`, DPR 1) → **96/96 passed** за 83 с.
-- Каждый шаг вызывает `ui.snap(...)` → **446 снимков** в `tests/e2e/walkthrough/` (галерея [walkthrough/index.html](../tests/e2e/walkthrough/index.html)), HTML-отчёт `tests/e2e/playwright-report/index.html`, пошаговые трассы при падении.
+- 35 файлов `specs/uc-NN-*.spec.ts` (34 UC + `uc-05-route-map.spec.ts`), 49 сценариев; каждый выполнялся дважды: `desktop` (Chromium 1024×768) и `mobile` (Pip-Boy: 512×256, `isMobile`, `hasTouch`, DPR 1) → **98/98 passed** за 83 с.
+- Каждый шаг вызывает `ui.snap(...)` → **452 снимка** в `tests/e2e/walkthrough/` (галерея [walkthrough/index.html](../tests/e2e/walkthrough/index.html)), HTML-отчёт `tests/e2e/playwright-report/index.html`, пошаговые трассы при падении.
 - Данные готовит фикстура `org`/`seed` через REST (своя организация на тест), проверяемое действие — через UI по `data-testid`.
 - Матрица покрытия: [PlaywrightCoverage.md](PlaywrightCoverage.md) (34/34 UC, все passed).
 - Ручной аналог на все 34 UC (ПК и Pip-Boy, с предусловиями, шагами и ожидаемым результатом): [ManualUiScenarios.md](ManualUiScenarios.md).
@@ -136,7 +136,7 @@ Playwright не заменяет Selenium-слой исходного плана
 
 ```bash
 # Дополнительный UI-обход (Playwright): стенд должен отвечать на /api/health
-cd tests/e2e && npm ci && npx playwright install chromium && npm test   # 96/96, ~83 с
+cd tests/e2e && npm ci && npx playwright install chromium && npm test   # 98/98, ~83 с
 npm run report && npm run walkthrough && npm run coverage
 
 # Новые backend-тесты (Docker запущен, Testcontainers)
@@ -173,6 +173,6 @@ cd backend
 - **Вёрстка** — Pip-Boy 512×256/256×128: реестр и вложенные таблицы карточками, без горизонтальной прокрутки; консоль организаций на 1024×768 помещается (UI-22/UI-23 включены и проходят).
 - **Карта маршрутов** — миграции V12/V13: 21 контрольная точка с координатами `mapX/mapY`, 18 шаблонов (RT-1…RT-18 на чистой БД; RT-91…RT-106 на стенде с ручными маршрутами), 44 участка. SVG-карта `RouteMap` в форме заявки и карточке рейса: узлы `…-map-node-<CODE>`, подсветка выбранного маршрута, «N точек · X км». Ручной участок вне сети карта ведёт по графу шаблонов через промежуточные города (кратчайший путь; для `Primm → Black Mountain` — 115 км через Red Rock Canyon и Hidden Valley), в форме — подсказка и кнопка «Разбить по сети». Тесты: `MapRoutesIntegrationTest` (INT-294…INT-296, 3/3 passed) и `uc-05-route-map.spec.ts` (4/4: 2 сценария × desktop+mobile).
 - **Моки Wasteland Intel и NCR** — WireMock заменён Node-сервисом `mock-integrations/` с веб-пультом (http://localhost:8089/): ручной ввод уровней/угроз/тарифов и `asOf`, случайный режим с настраиваемой скоростью, пресеты, инъекция 503/задержки. Дефолты совпадают с прежними; API-контракт сохранён; неизвестный сегмент получает детерминированный дефолт. Тестово: 13/13 node:test. Документация — [MockServices.md](MockServices.md), `mock-integrations/README.md`.
-- **Скрипты запуска тестов** — `Makefile` + `scripts/run-tests.sh` (help, status, up/down, unit, integration, backend-ui, backend, e2e, e2e-desktop/mobile, e2e-uc, walkthrough, load-smoke, fast, full, report, clean-reports). Фактически: `unit` — 29 классов/312 тестов за ~20 с; `e2e` — 96/96 за ~83 с; `load-smoke` — exit 0. Документация — [TestScripts.md](TestScripts.md).
-- **Итог прогонов 22.12.2026:** backend-регресс 660/660 passed (27 классов) + `MapRoutesIntegrationTest` 3/3 + `DatabaseScriptsTest` 3/3; Selenium включённые 34/34; Playwright 96/96; `spotbugsMain` — 0 High; `npm audit` — 0 уязвимостей; k6 smoke — exit 0.
+- **Скрипты запуска тестов** — `Makefile` + `scripts/run-tests.sh` (help, status, up/down, unit, integration, backend-ui, backend, e2e, e2e-desktop/mobile, e2e-uc, walkthrough, load-smoke, fast, full, report, clean-reports). Фактически: `unit` — 29 классов/312 тестов за ~20 с; `e2e` — 98/98 за ~83 с; `load-smoke` — exit 0. Документация — [TestScripts.md](TestScripts.md).
+- **Итог прогонов 22.12.2026:** backend-регресс 660/660 passed (27 классов) + `MapRoutesIntegrationTest` 3/3 + `DatabaseScriptsTest` 3/3; Selenium включённые 34/34; Playwright 98/98; `spotbugsMain` — 0 High; `npm audit` — 0 уязвимостей; k6 smoke — exit 0.
 - **Что по-прежнему открыто:** полные нагрузочные прогоны (200 ВП / 60 мин), «Гелиос» (вынесен за рамки этой задачи), Firefox/Opera/256×128/физический Pip-Boy, ручной UAT/US-3, ZAP и живой CI, полный прогон Selenium (201 запуск). Критерии выхода 6.2 не подтверждены.

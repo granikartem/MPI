@@ -128,18 +128,18 @@ run_e2e_suite() {
 }
 
 cmd_e2e() {
-  run_e2e_suite "все 96 тестов (34 UC × desktop/mobile)" "" "" "$@" || return $?
+  run_e2e_suite "все 98 тестов (34 UC × desktop/mobile)" "" "" "$@" || return $?
   if build_walkthrough; then :; else warn "Галерея walkthrough не собрана — выполните make walkthrough вручную."; fi
   cmd_report
   return 0
 }
 
 cmd_e2e_desktop() {
-  run_e2e_suite "desktop 1024×768 (48 тестов)" "desktop" "" "$@"
+  run_e2e_suite "desktop 1024×768 (49 тестов)" "desktop" "" "$@"
 }
 
 cmd_e2e_mobile() {
-  run_e2e_suite "mobile Pip-Boy 512×256 (48 тестов)" "mobile" "" "$@"
+  run_e2e_suite "mobile Pip-Boy 512×256 (49 тестов)" "mobile" "" "$@"
 }
 
 cmd_e2e_uc() {
