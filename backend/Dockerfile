@@ -1,5 +1,5 @@
 # --- Сборка ---
-FROM gradle:8.10-jdk21 AS build
+FROM gradle:9.6.0-jdk21 AS build
 WORKDIR /app
 COPY settings.gradle build.gradle ./
 COPY src ./src
