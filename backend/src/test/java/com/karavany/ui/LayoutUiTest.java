@@ -206,8 +206,8 @@ class LayoutUiTest extends UiTestBase {
                 return new Screen(List.of("login-form", "login-username", "login-password", "login-submit", "login-hint"), Map.of());
             }
             case "landing" -> {
-                TestOrg org = newOrganization();
-                loginAs(org, "DISPATCHER", "/");
+                // Стартовая с выбором консолей — только для суперпользователя.
+                loginAsSuperuser("/");
                 waitVisible("landing-page");
                 return new Screen(List.of("landing-page", "landing-open-requests", "landing-open-organizations"), Map.of());
             }

@@ -15,6 +15,12 @@ export function navigate(path: string) {
   notify()
 }
 
+/** Редирект по роли: заменяет запись истории, чтобы «Назад» не возвращал на промежуточный экран. */
+export function redirect(path: string) {
+  window.history.replaceState({}, '', path)
+  notify()
+}
+
 /** Query-параметры текущего адреса: например, {@code ?org=…&trip=…}. */
 export function currentQuery(): URLSearchParams {
   return new URLSearchParams(window.location.search)

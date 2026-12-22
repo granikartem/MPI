@@ -6,12 +6,20 @@ import Login from './pages/Login'
 import Organizations from './pages/Organizations'
 import Profile from './pages/Profile'
 import Users from './pages/Users'
-import { currentPath, navigate, subscribeRouter } from './router'
+import { currentPath, redirect, subscribeRouter } from './router'
 
 /** UC-25, шаг 5: стартовый интерфейс роли после входа с общего адреса /login. */
 function roleInterface(user: CurrentUser): string {
   return user.role === 'SUPERUSER' ? '/organizations' : '/requests'
 }
+
+/**
+ * Куда роль может попасть напрямую. Стартовая страница с выбором «терминал диспетчера /
+ * консоль организаций» — только для суперпользователя: остальным выбор не нужен, они
+ * работают в своём терминале рейсов. `/organizations` для остальных — по-прежнему их консоль
+ * рейсов (доступа к консоли организаций нет, FR-25); `/users` сам показывает «Недоступно».
+ */
+const NON_SUPERUSER_PATHS = new Set(['/requests', '/profile', '/users', '/organizations'])
 
 export default function App() {
   const [path, setPath] = useState(currentPath())
@@ -29,8 +37,14 @@ export default function App() {
   }, [])
 
   // /login — общий адрес входа: с активной сессией он ведёт в интерфейс роли, а не на стартовую страницу.
+  // Стартовая `/` с выбором консолей — только суперпользователю: остальные роли сразу попадают в /requests.
   useEffect(() => {
-    if (user && path === '/login') navigate(roleInterface(user))
+    if (!user) return
+    if (path === '/login') {
+      redirect(roleInterface(user))
+    } else if (user.role !== 'SUPERUSER' && !NON_SUPERUSER_PATHS.has(path)) {
+      redirect('/requests')
+    }
   }, [user, path])
 
   if (!checked) {
@@ -43,7 +57,7 @@ export default function App() {
         onSuccess={(me) => {
           setUser(me)
           // Вход с /login открывает доступный роли интерфейс; вход с конкретного экрана оставляет на нём.
-          if (path === '/login') navigate(roleInterface(me))
+          if (path === '/login') redirect(roleInterface(me))
         }}
       />
     )
@@ -74,5 +88,9 @@ export default function App() {
     return <Console user={user} onSignedOut={() => setUser(null)} />
   }
 
-  return <Landing />
+  // Сюда доходят только суперпользователь (стартовая с выбором и неизвестные адреса) и
+  // короткий кадр редиректа остальных ролей на /requests.
+  return user.role === 'SUPERUSER'
+    ? <Landing />
+    : <div className="app loading" data-testid="role-redirect">Открываем терминал рейсов…</div>
 }

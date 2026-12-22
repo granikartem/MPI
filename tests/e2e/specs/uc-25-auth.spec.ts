@@ -1,5 +1,5 @@
 import { test, expect } from '../support/fixtures'
-import { ADMIN_LOGIN, ADMIN_PASSWORD, PASSWORD } from '../support/api'
+import { ADMIN_LOGIN, ADMIN_PASSWORD, FIELD_ROLES, PASSWORD } from '../support/api'
 import { snapAt } from './_uc25-34-helpers'
 
 /**
@@ -82,4 +82,44 @@ test('UC-25 · вход со страницы /login открывает инте
   await expect(page.getByTestId('landing-page')).toHaveCount(0)
   await expect(page).toHaveURL(/\/organizations$/)
   await snapAt(ui, 'organizations-health', 'После входа суперпользователя с /login — консоль организаций')
+})
+
+/**
+ * Стартовая страница с выбором «терминал диспетчера / консоль организаций» — только для
+ * суперпользователя. Обычные роли (диспетчер, караван-мастер, кладовщик, охранник, медик)
+ * после входа с `/` сразу попадают в свой терминал рейсов, Landing им не показывается.
+ */
+test('UC-25 · стартовая с выбором — только у суперпользователя, остальные роли сразу в терминале', async ({ org, ui }) => {
+  const page = ui.page
+
+  for (const role of FIELD_ROLES) {
+    await ui.goto('/')
+    await expect(page.getByTestId('login-page')).toBeVisible()
+    await page.getByTestId('login-username').fill(org.logins[role])
+    await page.getByTestId('login-password').fill(PASSWORD)
+    await page.getByTestId('login-submit').click()
+
+    // Никакого выбора: роль сразу открывает /requests, Landing в DOM отсутствует.
+    await expect(page.getByTestId('console-page')).toBeVisible()
+    await expect(page.getByTestId('landing-page')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/requests$/)
+    await expect(page.getByTestId('console-nav-home')).toHaveCount(0)
+    await ui.logout()
+  }
+
+  // Суперпользователю выбор доступен: Landing → консоль организаций / терминал диспетчера.
+  await ui.loginSuperuser('/')
+  await expect(page.getByTestId('landing-page')).toBeVisible()
+  await expect(page.getByTestId('landing-open-organizations')).toBeVisible()
+  await expect(page.getByTestId('landing-open-requests')).toBeVisible()
+  await snapAt(ui, 'landing-page', 'Стартовая с выбором — только у суперпользователя')
+  await page.getByTestId('landing-open-organizations').click()
+  await expect(page.getByTestId('organizations-page')).toBeVisible()
+  await expect(page).toHaveURL(/\/organizations$/)
+  await page.goto('/')
+  await expect(page.getByTestId('landing-page')).toBeVisible()
+  await page.getByTestId('landing-open-requests').click()
+  await expect(page.getByTestId('console-page')).toBeVisible()
+  await expect(page).toHaveURL(/\/requests$/)
+  await expect(page.getByTestId('console-nav-home')).toBeVisible()
 })

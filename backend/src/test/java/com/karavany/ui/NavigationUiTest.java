@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -17,7 +18,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * UI-10…UI-16 — навигация по карте переходов (TestPlan 5.2.4, п. 2; протокол 7.4.4).
  * <p>
  * Карта переходов по SRS 3.6.1 и {@code frontend/src/App.tsx}: без сессии на любом пути — форма входа (UC-25);
- * после входа {@code /} — стартовая страница, {@code /requests} — консоль рейсов (суперпользователь без
+ * после входа {@code /} — стартовая страница с выбором только у суперпользователя (остальным ролям выбор
+ * не нужен: редирект на {@code /requests}), {@code /requests} — консоль рейсов (суперпользователь без
  * {@code ?org=} — выбор организации), {@code /organizations} — консоль организаций (только суперпользователь,
  * FR-25; остальным — их консоль рейсов), {@code /users} — учётные записи (диспетчер и суперпользователь, UC-26;
  * остальным — «Недоступно»), {@code /profile} — профиль (UC-29). Для каждого экрана и роли проверяются прямая
@@ -36,7 +38,7 @@ class NavigationUiTest extends UiTestBase {
     /** Экран, требование, роль, адрес, ожидаемое состояние, ссылка приложения для ухода и признак экрана после ухода. */
     static Stream<Arguments> allowedScreens() {
         return Stream.of(
-                arguments("Стартовая страница", "UC-25", "DISPATCHER", "/", "landing", "landing-open-requests", "console-page"),
+                arguments("Стартовая страница", "UC-25", SUPERUSER, "/", "landing", "landing-open-organizations", "organizations-page"),
                 arguments("Консоль рейсов", "UC-3", "DISPATCHER", "/requests", "console", "user-bar-profile", "profile-page"),
                 arguments("Консоль рейсов", "UC-3", "WAREHOUSE_KEEPER", "/requests", "console", "user-bar-profile", "profile-page"),
                 arguments("Консоль рейсов", "UC-3", "CARAVAN_MASTER", "/requests", "console", "user-bar-profile", "profile-page"),
@@ -158,15 +160,14 @@ class NavigationUiTest extends UiTestBase {
     // ------------------------------------------------------------------ UI-14, UI-15: цепочки переходов
 
     @Test
-    @DisplayName("UI-14 / US-2, US-5, UC-26 — переходы диспетчера: стартовая → консоль → учётные записи → профиль и «Назад» по цепочке")
+    @DisplayName("UI-14 / US-2, US-5, UC-26 — переходы диспетчера: / → консоль → учётные записи → профиль и «Назад» по цепочке")
     void dispatcherTransitionChainAndBack() throws Exception {
         TestOrg org = newOrganization();
+        // Стартовая с выбором — только у суперпользователя: диспетчер после входа с "/" сразу в терминале рейсов.
         loginAs(org, "DISPATCHER", "/");
-        assertState("landing", org, "DISPATCHER");
-
-        click("landing-open-requests");
         assertState("console", org, "DISPATCHER");
         assertThat(device().currentPath()).isEqualTo("/requests");
+        assertThat(isPresent("landing-page")).as("диспетчеру Landing не показывается").isFalse();
 
         click("console-nav-users");
         assertState("users", org, "DISPATCHER");
@@ -182,9 +183,38 @@ class NavigationUiTest extends UiTestBase {
         device().back();
         assertState("console", org, "DISPATCHER");
         assertThat(device().currentPath()).isEqualTo("/requests");
-        device().back();
-        assertState("landing", org, "DISPATCHER");
+        assertThat(isPresent("landing-page")).as("«Назад» не возвращает к выбору консолей").isFalse();
+    }
+
+    @Test
+    @DisplayName("UI-10 / UI-14, UC-25 — стартовая с выбором только у суперпользователя: остальные роли после входа с / сразу в /requests")
+    void landingChoiceOnlyForSuperuser() throws Exception {
+        TestOrg org = newOrganization();
+        for (String role : List.of("DISPATCHER", "WAREHOUSE_KEEPER", "CARAVAN_MASTER", "GUARD", "MEDIC")) {
+            loginAs(org, role, "/");
+            waitVisible("console-page");
+            assertThat(isPresent("landing-page")).as("Landing не показывается роли %s", role).isFalse();
+            assertThat(device().currentPath()).as("роль %s сразу попадает в терминал рейсов", role).isEqualTo("/requests");
+            assertThat(isPresent("console-nav-home")).as("«на главную» не показывается роли %s", role).isFalse();
+            click("user-bar-logout");
+            waitVisible("login-form");
+            assertThat(device().currentPath()).as("после выхода — снова / с формой входа").isEqualTo("/");
+        }
+
+        loginAsSuperuser("/");
+        waitVisible("landing-page");
         assertThat(device().currentPath()).isEqualTo("/");
+        device().reload();
+        waitVisible("landing-page");
+        click("landing-open-organizations");
+        waitVisible("organizations-page");
+        assertThat(device().currentPath()).isEqualTo("/organizations");
+        open("/");
+        waitVisible("landing-page");
+        click("landing-open-requests");
+        waitVisible("console-page");
+        assertThat(device().currentPath()).isEqualTo("/requests");
+        waitVisible("console-nav-home");
     }
 
     @Test
@@ -274,6 +304,7 @@ class NavigationUiTest extends UiTestBase {
                     assertThat(isPresent("console-nav-users")).as("учётные записи только у диспетчера").isFalse();
                 }
                 assertThat(isPresent("console-nav-organizations")).as("консоль организаций — только суперпользователь").isFalse();
+                assertThat(isPresent("console-nav-home")).as("«на главную» (Landing) — только суперпользователь").isFalse();
                 assertThat(isPresent("organizations-page")).as("консоль организаций не показана").isFalse();
                 assertThat(isPresent("organizations-registry")).isFalse();
             }

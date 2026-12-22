@@ -91,7 +91,7 @@ ETA рассчитывается при 4 км/ч. Wasteland Intel сообща�
 make help                    # список целей, команд и переменных
 make status                  # здоров ли стенд: /api/health, frontend, контейнеры
 make unit                    # быстрые модульные тесты backend: 29 классов, 312 тестов, ~20 с
-make e2e                     # Playwright: 34 UC × desktop/mobile = 94 теста (~83 с)
+make e2e                     # Playwright: 34 UC × desktop/mobile = 96 тестов (~83 с)
 make e2e-uc UC="UC-7"        # один UC в обоих профилях; make e2e-desktop / e2e-mobile — по профилям
 make fast                    # unit + e2e — быстрый обязательный минимум
 make load-smoke              # короткий k6-смоук (SHORT=1, SCALE=0.05; ~3–5 мин)

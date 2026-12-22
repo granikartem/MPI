@@ -2,8 +2,8 @@
 
 Сформировано автоматически из `tests/e2e/artifacts/results.json` (`npm run coverage`).
 
-- Прогон: **22.12.2026, 23:45:28**; проекты: `desktop` (1024×768) и `mobile` (Pip-Boy 512×256, touch).
-- Всего тестов (запусков с учётом проектов): **94** passed, **0** failed, **0** flaky, **0** skipped.
+- Прогон: **23.12.2026, 00:01:58**; проекты: `desktop` (1024×768) и `mobile` (Pip-Boy 512×256, touch).
+- Всего тестов (запусков с учётом проектов): **96** passed, **0** failed, **0** flaky, **0** skipped.
 - Покрыто прецедентов: **34/34** (UC-1…UC-34).
 - Каждый сценарий выполняется в обоих проектах; шаги и снимки — в `tests/e2e/playwright-report/index.html` и `tests/e2e/walkthrough/index.html`.
 
@@ -43,6 +43,7 @@
 | UC-24 | [uc-24-ncr.spec.ts](../tests/e2e/specs/uc-24-ncr.spec.ts) | UC-24 · данные NCR по всем КПП маршрута Goodsprings → New Vegas | ✅ passed | ✅ passed |
 | UC-25 | [uc-25-auth.spec.ts](../tests/e2e/specs/uc-25-auth.spec.ts) | UC-25 · вход со страницы /login открывает интерфейс роли | ✅ passed | ✅ passed |
 | UC-25 | [uc-25-auth.spec.ts](../tests/e2e/specs/uc-25-auth.spec.ts) | UC-25 · вход, сохранение сессии и выход | ✅ passed | ✅ passed |
+| UC-25 | [uc-25-auth.spec.ts](../tests/e2e/specs/uc-25-auth.spec.ts) | UC-25 · стартовая с выбором — только у суперпользователя, остальные роли сразу в терминале | ✅ passed | ✅ passed |
 | UC-26 | [uc-26-create-user.spec.ts](../tests/e2e/specs/uc-26-create-user.spec.ts) | UC-26 · диспетчер создаёт учётную запись и новый пользователь входит | ✅ passed | ✅ passed |
 | UC-26 | [uc-26-create-user.spec.ts](../tests/e2e/specs/uc-26-create-user.spec.ts) | UC-26 · занятый логин отклоняется с ошибкой формы | ✅ passed | ✅ passed |
 | UC-27 | [uc-27-change-role.spec.ts](../tests/e2e/specs/uc-27-change-role.spec.ts) | UC-27 · диспетчер меняет роль пользователя и она сохраняется | ✅ passed | ✅ passed |
@@ -85,7 +86,7 @@
 | UC-22 | 1 | 1/1 passed | 1/1 passed |
 | UC-23 | 1 | 1/1 passed | 1/1 passed |
 | UC-24 | 2 | 2/2 passed | 2/2 passed |
-| UC-25 | 2 | 2/2 passed | 2/2 passed |
+| UC-25 | 3 | 3/3 passed | 3/3 passed |
 | UC-26 | 2 | 2/2 passed | 2/2 passed |
 | UC-27 | 2 | 2/2 passed | 2/2 passed |
 | UC-28 | 2 | 2/2 passed | 2/2 passed |
