@@ -32,6 +32,10 @@ ncr:
   base-url: ${NCR_BASE_URL:http://localhost:8089}
 
 karavany:
+  mongo:
+    # Ограничение ожидания MongoDB, чтобы отказ вспомогательного хранилища не блокировал HTTP-ответ.
+    timeout-ms: ${KARAVANY_MONGO_TIMEOUT_MS:3000}
+    read-timeout-ms: ${KARAVANY_MONGO_READ_TIMEOUT_MS:15000}
   audit:
     # Срок хранения журнала аудита (TTL-индекс MongoDB), сутки; RL-5: не менее 92 — иначе приложение не стартует.
     retention-days: ${KARAVANY_AUDIT_RETENTION_DAYS:180}
