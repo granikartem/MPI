@@ -7,8 +7,19 @@ cmd_load_smoke() {
   local script="${1:-${LOAD_SCRIPT:-nominal}}"
   if [[ $# -gt 0 ]]; then shift; fi
   local dir="$REPO_ROOT/tests/load"
-  local scale="${LOAD_SCALE:-0.05}"
-  local history="${LOAD_HISTORY_DAYS:-3}"
+  # Короткий режим (по умолчанию): SHORT=1, SCALE=0.05, 3 дня истории.
+  # Полный профиль 5.2.5–5.2.7: LOAD_FULL=1 → SHORT=0, SCALE=1, HISTORY_DAYS=90 (долго: 40–80 мин).
+  local full="${LOAD_FULL:-0}" short="${LOAD_SHORT:-1}" scale history
+  if [[ "$full" == 1 || "$full" == true ]]; then
+    short=0
+    scale="${LOAD_SCALE:-1}"
+    history="${LOAD_HISTORY_DAYS:-90}"
+  else
+    scale="${LOAD_SCALE:-0.05}"
+    history="${LOAD_HISTORY_DAYS:-3}"
+  fi
+  local mode_label="короткий режим"
+  if (( short == 0 )); then mode_label="полный профиль"; fi
   local seed="${LOAD_SEED:-20261213}"
   local revision="${LOAD_REVISION:-smoke-local}"
   local stamp data_tag run_tag resdir
@@ -18,7 +29,7 @@ cmd_load_smoke() {
   resdir="$dir/results/$revision"
   local k6_image="${K6_IMAGE:-grafana/k6:latest}"
 
-  section "k6: короткий смоук — $script.js (SHORT=1, SCALE=$scale)"
+  section "k6: $script.js — $mode_label (SHORT=$short, SCALE=$scale)"
 
   if [[ ! -f "$dir/$script.js" ]]; then
     err "Нет сценария tests/load/$script.js. Доступны: nominal, performance, stress."
@@ -61,7 +72,7 @@ cmd_load_smoke() {
   local seed_args=(--BASE_URL="$seed_base" --SEED="$seed" --SCALE="$scale" --HISTORY_DAYS="$history" --DATA_TAG="$data_tag" --OUT="results/$revision/manifest.json")
   if [[ -f "$resdir/manifest.json" ]]; then seed_args+=(--FORCE=1); fi
 
-  local common_args=(-e BASE_URL="$k6_base" -e SEED="$seed" -e RUN_TAG="$run_tag" -e SCALE="$scale" -e SHORT=1 -e DATA_MANIFEST="./results/$revision/manifest.json" -e REVISION="$revision" --log-output="file=results/$revision/$script-events.log")
+  local common_args=(-e BASE_URL="$k6_base" -e SEED="$seed" -e RUN_TAG="$run_tag" -e SCALE="$scale" -e SHORT="$short" -e DATA_MANIFEST="./results/$revision/manifest.json" -e REVISION="$revision" --log-output="file=results/$revision/$script-events.log")
   local docker_args=(run --rm -v "$dir:/scripts" -w /scripts)
   if [[ "$(uname -s)" == "Linux" ]]; then
     docker_args+=(--add-host=host.docker.internal:host-gateway)
@@ -94,7 +105,7 @@ cmd_load_smoke() {
   fi
   ok "Данные подготовлены: tests/load/results/$revision/manifest.json"
 
-  info "2/3 Запускаю k6 $script.js (SHORT=1; nominal ≈ 3–5 мин, performance/stress — дольше)..."
+  info "2/3 Запускаю k6 $script.js ($mode_label: SHORT=$short, SCALE=$scale)..."
   local started=$SECONDS
   if (( use_docker == 1 )); then
     if ! docker image inspect "$k6_image" >/dev/null 2>&1; then
@@ -129,6 +140,8 @@ cmd_load_smoke() {
   fi
 
   detail "Протокол: tests/load/results/$revision/$script-protocol.md · сводка: $script-summary.json · события: $script-events.log"
-  detail "Короткий режим НЕ подтверждает полный профиль 5.2.5–5.2.7 — см. docs/LoadTestSmokeReport.md."
+  if (( short == 1 )); then
+    detail "Короткий режим НЕ подтверждает полный профиль 5.2.5–5.2.7; для полного: LOAD_FULL=1 (40–80 мин) — см. docs/LoadTestSmokeReport.md."
+  fi
   return "$rc"
 }

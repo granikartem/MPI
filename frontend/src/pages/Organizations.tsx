@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   apiError,
   createOrganization,
@@ -46,6 +46,9 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
       ? 'Нет связи с сервером — не удалось загрузить организации'
       : null)
   const [organizationsLoading, setOrganizationsLoading] = useState(true)
+  // Номер актуального запроса списка: ответы устаревших GET (StrictMode шлёт два) не должны
+  // перезаписывать список после только что созданной организации.
+  const loadSeq = useRef(0)
   const [navHint, setNavHint] = useState<string | null>(null)
   const [name, setName] = useState('Crimson Caravan Company')
   const [subscriptionTier, setSubscriptionTier] = useState('STANDARD')
@@ -63,15 +66,20 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
   const [created, setCreated] = useState<Organization | null>(null)
 
   function loadOrganizations() {
+    const seq = ++loadSeq.current
     setOrganizationsLoading(true)
     getOrganizations()
-      .then((list) => { setOrganizations(list); setOrganizationsError(null) })
+      .then((list) => {
+        if (seq !== loadSeq.current) return
+        setOrganizations(list); setOrganizationsError(null)
+      })
       .catch((e) => {
+        if (seq !== loadSeq.current) return
         // UI-33: без связи показываем ошибку загрузки, а не «организаций пока нет».
         setOrganizations([])
         setOrganizationsError(apiError(e, 'Не удалось загрузить организации — сервер недоступен'))
       })
-      .finally(() => setOrganizationsLoading(false))
+      .finally(() => { if (seq === loadSeq.current) setOrganizationsLoading(false) })
   }
 
   useEffect(() => {
@@ -106,6 +114,11 @@ export default function Organizations({ user, onSignedOut }: { user: CurrentUser
               contactChannel: dispatcherContact,
             },
       })
+      // Гонка при большом реестре: GET списка, начатый до POST, мог завершиться после него и
+      // перезаписать состояние списком без новой организации. Инвалидируем такие ответы.
+      loadSeq.current += 1
+      setOrganizationsLoading(false)
+      setOrganizationsError(null)
       setOrganizations((prev) => [organization, ...prev])
       setCreated(organization)
     } catch (err: any) {

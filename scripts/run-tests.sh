@@ -18,6 +18,8 @@ export SCRIPT_DIR REPO_ROOT
 . "$SCRIPT_DIR/lib/e2e.sh"
 # shellcheck source=lib/load.sh
 . "$SCRIPT_DIR/lib/load.sh"
+# shellcheck source=lib/kinds.sh
+. "$SCRIPT_DIR/lib/kinds.sh"
 
 cd "$REPO_ROOT"
 
@@ -35,7 +37,7 @@ usage() {
   down              остановить compose-стенд (volumes сохраняются; хост-процессы не трогает)
 
 BACKEND (Gradle; JDK 21; ~/.gradle или /tmp/gradle-home-backend-gaps)
-  unit              только модульные тесты: 29 классов, 312 тестов, ~20 с (integration/UI исключаются)
+  unit              только модульные тесты: 30 классов, 314 тестов, ~20 с (integration/UI исключаются)
   integration       интеграционные тесты (Testcontainers: PostgreSQL, MongoDB, WireMock), долго
   backend-ui        только Selenium UI-тесты (Chromium + frontend/node_modules)
   backend           полный ./gradlew test = unit + integration + UI, долго (10+ мин)
@@ -52,6 +54,23 @@ PLAYWRIGHT E2E (tests/e2e; 34 UC × desktop/mobile = 98 тестов, ~50 с)
   load-smoke [nominal|performance|stress]
                     короткий смоук: seed (SCALE=0.05, 3 дня истории, новый DATA_TAG) + k6 SHORT=1;
                     по умолчанию nominal (~3–5 мин); затем сверка журнала events.log (reconcile.mjs)
+
+ВИДЫ ТЕСТИРОВАНИЯ (TestPlan 5.2.1–5.2.12; обёртки scripts/tests/<вид>.sh, описание docs/TestTypes.md)
+  kind:db           5.2.1  БД: DatabaseScriptsTest + tests/db/* (PostgreSQL, MongoDB, транзакции)
+  kind:functional   5.2.2  функциональные модульные тесты: 24 класса, 278 тестов (без других видов)
+  kind:business-cycle 5.2.3  бизнес-цикл CaravanCycleTest (BC-01, BC-02)
+  kind:ui           5.2.4  Selenium UI + Playwright E2E (desktop+mobile) + walkthrough
+  kind:performance  5.2.5  k6 performance.js (короткий режим; полный — LOAD_FULL=1)
+  kind:load         5.2.6  k6 nominal.js (короткий режим; полный — LOAD_FULL=1)
+  kind:stress       5.2.7  k6 stress.js (короткий режим; полный — LOAD_FULL=1)
+  kind:integration  5.2.8  com.karavany.integration.* (Testcontainers)
+  kind:security     5.2.9  com.karavany.security.* + spotbugsMain + npm audit
+  kind:recovery     5.2.10 AuditDegradationTest + PostgresOutageTest (ручные REC-01…06 — tests/failure)
+  kind:configuration 5.2.11 ClientConfigMatrixTest + MongoTimeoutConfigTest
+  kind:helios       5.2.12 только на «Гелиосе»; локально печатает инструкцию и ничего не запускает
+  kind:single <тест>        один backend-тест: FQCN или FQCN#метод (например com.karavany.cycle.CaravanCycleTest)
+  (обёртки: scripts/tests/db.sh, functional.sh, business-cycle.sh, ui.sh, performance.sh, load.sh,
+   stress.sh, integration.sh, security.sh, recovery.sh, configuration.sh, helios.sh, single.sh)
 
 СВОДНЫЕ
   fast              unit + e2e последовательно (~1,5–2 мин) — быстрый обязательный минимум
@@ -135,7 +154,20 @@ case "$cmd" in
   e2e:uc|e2e-uc) cmd_e2e_uc "$@" ;;
   e2e:install|e2e-install) cmd_e2e_install "$@" ;;
   walkthrough|walk-through) cmd_walkthrough "$@" ;;
-  load-smoke|load:smoke|load) cmd_load_smoke "$@" ;;
+  load-smoke|load:smoke) cmd_load_smoke "$@" ;;
+  kind:db|db-tests) cmd_kind_db "$@" ;;
+  kind:functional|functional-tests) cmd_kind_functional "$@" ;;
+  kind:business-cycle|business-cycle-tests|cycle) cmd_kind_business_cycle "$@" ;;
+  kind:ui|ui-kind) cmd_kind_ui "$@" ;;
+  kind:performance) cmd_kind_performance "$@" ;;
+  kind:load) cmd_kind_load "$@" ;;
+  kind:stress) cmd_kind_stress "$@" ;;
+  kind:integration|integration-tests) cmd_kind_integration "$@" ;;
+  kind:security|security-tests) cmd_kind_security "$@" ;;
+  kind:recovery|recovery-tests) cmd_kind_recovery "$@" ;;
+  kind:configuration|configuration-tests) cmd_kind_configuration "$@" ;;
+  kind:helios|helios) cmd_kind_helios "$@" ;;
+  kind:single|single) cmd_kind_single "$@" ;;
   fast) cmd_fast "$@" ;;
   full) cmd_full "$@" ;;
   report|reports) cmd_report "$@" ;;

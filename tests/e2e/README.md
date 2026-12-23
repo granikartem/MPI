@@ -22,7 +22,7 @@ Selenium и Playwright — инструменты одного класса (а�
 | Задача | Пункты чек-листа `UI-NN`: валидация и подсказки, негативные значения, состояния экранов, сетевые профили, вёрстка | Сквозной основной путь каждого UC-1…UC-34 на двух профилях + наглядный walkthrough |
 | Стек | Java 21, JUnit 5, Spring Boot Test + Testcontainers, Selenium WebDriver, Gradle | TypeScript, Node.js, `@playwright/test`, запуск по уже поднятому стенду |
 | Профили | Chrome/Firefox; 1024×768, 512×256, 256×128; online/limited/offline | Chromium: `desktop` 1024×768 и `mobile` 512×256 touch |
-| Артефакты | Gradle-отчёт, `build/ui-evidence` при сбое | HTML-отчёт, 452 пошаговых снимка, walkthrough, trace |
+| Артефакты | Gradle-отчёт, `build/ui-evidence` при сбое | HTML-отчёт, 458 пошаговых снимков, walkthrough, trace |
 | Место в TestPlan | 5.2.4, протокол 7.4.4 (Selenium) | дополнительный UI-слой, вне протоколов плана |
 
 Playwright не заменяет граничные и негативные ветви Selenium, а Selenium не даёт пошагового

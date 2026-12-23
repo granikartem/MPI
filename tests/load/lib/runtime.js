@@ -770,6 +770,15 @@ function fieldIteration(role) {
         device.synced = true;
     }
     const r = iterationRng('field');
+    // STRESS-02: в момент burst клиенты «восстанавливают связь» и обязаны дослать очередь.
+    // Проверку burst делаем раньше жребия offline — иначе offline-итерация съедает момент
+    // восстановления и может отложить досылку до конца сценария (плавающее 140 из 160).
+    if (burstDue(role)) {
+        burstFlush(role);
+        M.queueDepth.add(device.queue.length);
+        sleep(fieldPause(role));
+        return;
+    }
     const offline = r() < P.FIELD.offlineShare;
     if (offline) {
         // Связи нет: инцидент фиксируется в локальной очереди (RL-1), отправка — в следующей итерации со связью.
@@ -780,8 +789,6 @@ function fieldIteration(role) {
             ev.deferred = true;
             device.queue.push(ev);
         }
-    } else if (burstDue(role)) {
-        burstFlush(role);
     } else {
         if (device.queue.length) flushQueue();
         let wanted = P.pick(P.WEIGHTS.FIELD, r());

@@ -22,3 +22,6 @@ docs/diagrams/vp/.build/
 # Локальные файлы IDE/ОС
 .DS_Store
 backend/.idea/
+
+# Локальные артефакты прогонов по видам тестирования (reports/test-runs/<run-id>)
+reports/

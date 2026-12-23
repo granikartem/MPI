@@ -20,8 +20,16 @@
 | [`scripts/lib/backend.sh`](../scripts/lib/backend.sh) | Классификация тестовых классов, `unit` / `integration` / `backend-ui` / `backend` |
 | [`scripts/lib/e2e.sh`](../scripts/lib/e2e.sh) | Playwright: зависимости, Chromium, прогон, walkthrough, отчёты, очистка |
 | [`scripts/lib/load.sh`](../scripts/lib/load.sh) | Короткий k6-смоук: seed → k6 SHORT=1 → reconcile |
-| `tests/e2e/` | Playwright-набор (не изменялся: 34 UC × desktop/mobile = 98 тестов) |
-| `tests/load/` | k6-сценарии и данные (не изменялись) |
+| [`scripts/lib/kinds.sh`](../scripts/lib/kinds.sh) | Команды `kind:db`, `kind:functional`, …: по одному запуску на вид тестирования |
+| [`scripts/tests/`](../scripts/tests/README.md) | Отдельные скрипты по видам: `db.sh`, `functional.sh`, `business-cycle.sh`, `ui.sh`, `performance.sh`, `load.sh`, `stress.sh`, `integration.sh`, `security.sh`, `recovery.sh`, `configuration.sh`, `helios.sh`, `run-all.sh`, `single.sh` |
+| `tests/e2e/` | Playwright-набор: 34 UC + карта + приёмка; 49 сценариев × desktop/mobile = 98 запусков |
+| `tests/load/` | k6-сценарии и данные |
+| `tests/db/` | SQL/JS-харнессы БД (DB-02…DB-59), используются `scripts/tests/db.sh` |
+
+**Виды тестирования (TestPlan 5.2.1–5.2.12):** на каждый вид — свой скрипт в
+[`scripts/tests/`](../scripts/tests/README.md) и цель `make test-*`. Что запускается, как проверить
+результат и что не запускается локально (Гелиос) — [TestTypes.md](TestTypes.md); фактические
+результаты последнего прогона — [TestRuns.md](TestRuns.md).
 
 `tests/e2e/package.json`, `playwright.config.ts`, `specs/` и `support/` не менялись — скрипты
 вызывают штатные `npx playwright test` и `npm ci`.
@@ -48,7 +56,7 @@ Chromium ставится Playwright автоматически при отсу�
 | `status` | `status` | Frontend, `/api/health` через frontend, прямой backend, compose- и `mpi-*`-контейнеры. Код 0 — стенд готов к Playwright, 2 — не готов | ~1 с |
 | `up` | `up` | Если `/api/health` уже `ok` — ничего не делает. Иначе `docker compose up -d --build` и ожидание health (`HEALTH_TIMEOUT`, по умолчанию 240 с) | минуты (сборка) |
 | `down` | `down` | `docker compose down` сервисов этого compose-проекта; volumes сохраняются; хост-процессы и контейнеры других проектов не трогаются | секунды |
-| `unit` | `unit` | Только модульные тесты backend: 29 классов, 312 тестов; integration/UI исключены | ~20 с |
+| `unit` | `unit` | Только модульные тесты backend: 30 классов, 314 тестов; integration/UI исключены | ~20 с |
 | `integration` | `integration` | Интеграционные тесты (Testcontainers: PostgreSQL 16, MongoDB 7, WireMock). Нужен Docker | минуты |
 | `backend-ui` | `backend-ui` | Только Selenium UI-тесты (`com.karavany.ui.*`); нужны Chromium и `frontend/node_modules` | минуты |
 | `backend` | `backend` | Полный `./gradlew test`: unit + integration + UI | 10+ мин |
@@ -66,6 +74,12 @@ Chromium ставится Playwright автоматически при отсу�
 
 Дополнительные псевдонимы в скрипте: `e2e-desktop`, `e2e-mobile`, `e2e-uc`, `e2e-install`,
 `load:smoke`, `backend-unit`, `backend-integration`, `selenium`, `reports`, `clean`.
+
+Отдельные виды тестирования (TestPlan 5.2.1–5.2.12): `kind:db`, `kind:functional`, `kind:business-cycle`,
+`kind:ui`, `kind:performance`, `kind:load`, `kind:stress`, `kind:integration`, `kind:security`,
+`kind:recovery`, `kind:configuration`, `kind:helios`, `kind:single <тест>`; из Makefile — `make test-db`,
+`make test-functional`, …, `make test-all`, `make test-single TEST=...`. Полное описание —
+[TestTypes.md](TestTypes.md).
 
 Любые аргументы после команды скрипта передаются инструменту как есть:
 
@@ -106,7 +120,7 @@ Chromium ставится Playwright автоматически при отсу�
 новый `integration/DefectFixesIntegrationTest` от backend-fix попал в integration автоматически).
 Проверить выбор: `VERBOSE=1 make unit` — печатает список классов и счётчики по группам.
 
-Фактический прогон `unit`: **29 классов, 312 тестов, 0 падений, 0 ошибок, 0 пропусков**,
+Фактический прогон `unit`: **30 классов, 314 тестов, 0 падений, 0 ошибок, 0 пропусков**,
 `BUILD SUCCESSFUL in 19s` (wall 20 с) при тёплом Gradle-демоне и кэше. После прогона скрипт
 печатает сводку по JUnit XML и путь HTML-отчёта `backend/build/reports/tests/test/index.html`.
 
@@ -129,7 +143,7 @@ Gradle-прогоны одного checkout'а не стоит запускат�
 ## 5. Playwright E2E
 
 Набор: 34 UC × 2 проекта = **98 тестов** (`desktop` 1024×768 и `mobile` Pip-Boy 512×256),
-по 49 на проект. Один прогон — 452 пошаговых снимка, HTML-отчёт, JSON-результаты, трассы падений
+по 49 на проект. Один прогон — 458 пошаговых снимков, HTML-отчёт, JSON-результаты, трассы падений
 и walkthrough-галерея.
 
 Что делает `make e2e` (и `e2e:desktop` / `e2e:mobile` / `e2e:uc`):
@@ -380,8 +394,8 @@ HTML-отчёт Playwright (`open` на macOS, `xdg-open` на Linux).
 |---|---|---|
 | Справка | `./scripts/run-tests.sh help`, `make help` | rc 0; вывод идентичен; работает из `/tmp` (cd в корень репо) |
 | Стенд | `./scripts/run-tests.sh status` | rc 0: frontend HTTP 200, `/api/health` → `status=ok postgres=up mongo=up`, контейнеры показаны |
-| Модульные | `./scripts/run-tests.sh unit` | rc 0: **29 классов, 312 тестов, 0 падений/ошибок/пропусков**, `BUILD SUCCESSFUL in 19s`, wall **20 с**; в `test-results` только 29 unit-классов |
-| E2E (полный) | `./scripts/run-tests.sh e2e` | rc 0: **98 passed** (49 desktop + 49 mobile), 0 failed / 0 skipped, `expected 98 / unexpected 0 / flaky 0`, Playwright **90 с**, скрипт **1 мин 31 с**; walkthrough — 2 профиля, **452 снимка** (финальный прогон после сценария приёмки караван-мастером без кладовщика) |
+| Модульные | `./scripts/run-tests.sh unit` | rc 0: **30 классов, 314 тестов, 0 падений/ошибок/пропусков**, `BUILD SUCCESSFUL in 19s`, wall **20 с**; в `test-results` только 30 unit-классов |
+| E2E (полный) | `./scripts/run-tests.sh e2e` | rc 0: **98 passed** (49 desktop + 49 mobile), 0 failed / 0 skipped, `expected 98 / unexpected 0 / flaky 0`, Playwright **90 с**, скрипт **1 мин 31 с**; walkthrough — 2 профиля, **458 снимков** (финальный прогон после сценария приёмки караван-мастером без кладовщика) |
 | Один UC | `./scripts/run-tests.sh e2e:uc "UC-7" --reporter=line --output=/tmp/pw-uc7-out` | rc 0: **2 passed** (desktop + mobile) за **2,4 с**; полный `results.json` после проверки восстановлен из копии |
 | Отчёты | `./scripts/run-tests.sh report` | rc 0; показаны пути Playwright HTML/JSON/traces, walkthrough, JUnit, JaCoCo, k6 smoke (`tests/load/results/smoke-local`) |
 | Dry-run | `DRY_RUN=1 ./scripts/run-tests.sh up`, `down`, `load-smoke` | rc 0, команды показаны, стенд не тронут |
@@ -392,7 +406,7 @@ HTML-отчёт Playwright (`open` на macOS, `xdg-open` на Linux).
 **Итоговый e2e-прогон** (00:24–00:26 MSK 23.12.2026, после сценария приёмки караван-мастером без кладовщика): `./scripts/run-tests.sh e2e` → **98 passed**
 (49 desktop + 49 mobile), 0 failed / 0 skipped, `expected 98 / unexpected 0 / flaky 0`,
 Playwright **90 с** (1.5m), скрипт **1 мин 31 с**; exit 0. После успеха собрана галерея
-`walkthrough/index.html` (2 профиля, 452 снимка) и напечатаны пути отчётов; `results.json`
+`walkthrough/index.html` (2 профиля, 458 снимков) и напечатаны пути отчётов; `results.json`
 содержит 98 expected. Состав `tests/e2e/specs`: 35 `uc-*.spec.ts` + 3 helper-файла.
 
 Перед прогоном `support/global-setup.ts` сбрасывает мок внешних сервисов `POST /__mock/reset`
@@ -437,6 +451,9 @@ backend-fix) — зелёный (выше).
 
 ## 13. Связанные документы
 
+* [`docs/TestTypes.md`](TestTypes.md) — **виды тестирования 5.2.1–5.2.12**: отдельные скрипты `scripts/tests/*.sh`, что входит и как проверить результат.
+* [`docs/TestRuns.md`](TestRuns.md) — фактические результаты последнего полного прогона по видам (23.12.2026) и разбор найденных проблем.
+* [`scripts/tests/README.md`](../scripts/tests/README.md) — краткая инструкция по скриптам видов, переменным и артефактам.
 * [`tests/e2e/README.md`](../tests/e2e/README.md) — устройство Playwright-набора, команды npm, отчёты.
 * [`docs/ManualUiScenarios.md`](ManualUiScenarios.md) — как прогнать каждый UC руками.
 * [`docs/PlaywrightCoverage.md`](PlaywrightCoverage.md) — матрица покрытия UC → сценарии.

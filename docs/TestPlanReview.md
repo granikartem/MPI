@@ -11,7 +11,7 @@
 | Что | Результат |
 | --- | --- |
 | Исходный [TestPlan.md](TestPlan.md) | не изменялся (восстановлен исходный текст); аудит [TestPlanAudit.md](TestPlanAudit.md) — как был |
-| Дополнительный Playwright UI-обход (сверх плана) | 34 UC × 2 профиля: 49 сценариев / 98 запусков — **98/98 passed**, 452 снимка, 83 с |
+| Дополнительный Playwright UI-обход (сверх плана) | 34 UC × 2 профиля: 49 сценариев / 98 запусков — **98/98 passed**, 458 снимков, 83 с |
 | Backend-тесты по пробелам аудита | 9 классов, 34 запуска — **34/34 passed** |
 | Интеграционные пробелы 5.2.8 (пп. 7–20) | 4 класса + основа, 56 номеров `INT-238…INT-293`, 71 запуск — **71/71 passed** (4 ранее `@Disabled` включены после исправления дефектов) |
 | k6, короткий режим 5.2.5–5.2.7 | 3/3 сценария — exit 0, пороги short-режима выполнены; **полный профиль не подтверждён** |
@@ -79,7 +79,7 @@
 Запрос: «прогнать тест и посмотреть, как пользоваться UI», «потыкать руками весь UI и не пропустить ни одного use case». Слой лежит в `tests/e2e`; **в TestPlan не входит и план не меняет**.
 
 - 35 файлов `specs/uc-NN-*.spec.ts` (34 UC + `uc-05-route-map.spec.ts`), 49 сценариев; каждый выполнялся дважды: `desktop` (Chromium 1024×768) и `mobile` (Pip-Boy: 512×256, `isMobile`, `hasTouch`, DPR 1) → **98/98 passed** за 83 с.
-- Каждый шаг вызывает `ui.snap(...)` → **452 снимка** в `tests/e2e/walkthrough/` (галерея [walkthrough/index.html](../tests/e2e/walkthrough/index.html)), HTML-отчёт `tests/e2e/playwright-report/index.html`, пошаговые трассы при падении.
+- Каждый шаг вызывает `ui.snap(...)` → **458 снимков** в `tests/e2e/walkthrough/` (галерея [walkthrough/index.html](../tests/e2e/walkthrough/index.html)), HTML-отчёт `tests/e2e/playwright-report/index.html`, пошаговые трассы при падении.
 - Данные готовит фикстура `org`/`seed` через REST (своя организация на тест), проверяемое действие — через UI по `data-testid`.
 - Матрица покрытия: [PlaywrightCoverage.md](PlaywrightCoverage.md) (34/34 UC, все passed).
 - Ручной аналог на все 34 UC (ПК и Pip-Boy, с предусловиями, шагами и ожидаемым результатом): [ManualUiScenarios.md](ManualUiScenarios.md).
@@ -173,6 +173,6 @@ cd backend
 - **Вёрстка** — Pip-Boy 512×256/256×128: реестр и вложенные таблицы карточками, без горизонтальной прокрутки; консоль организаций на 1024×768 помещается (UI-22/UI-23 включены и проходят).
 - **Карта маршрутов** — миграции V12/V13: 21 контрольная точка с координатами `mapX/mapY`, 18 шаблонов (RT-1…RT-18 на чистой БД; RT-91…RT-106 на стенде с ручными маршрутами), 44 участка. SVG-карта `RouteMap` в форме заявки и карточке рейса: узлы `…-map-node-<CODE>`, подсветка выбранного маршрута, «N точек · X км». Ручной участок вне сети карта ведёт по графу шаблонов через промежуточные города (кратчайший путь; для `Primm → Black Mountain` — 115 км через Red Rock Canyon и Hidden Valley), в форме — подсказка и кнопка «Разбить по сети». Тесты: `MapRoutesIntegrationTest` (INT-294…INT-296, 3/3 passed) и `uc-05-route-map.spec.ts` (4/4: 2 сценария × desktop+mobile).
 - **Моки Wasteland Intel и NCR** — WireMock заменён Node-сервисом `mock-integrations/` с веб-пультом (http://localhost:8089/): ручной ввод уровней/угроз/тарифов и `asOf`, случайный режим с настраиваемой скоростью, пресеты, инъекция 503/задержки. Дефолты совпадают с прежними; API-контракт сохранён; неизвестный сегмент получает детерминированный дефолт. Тестово: 13/13 node:test. Документация — [MockServices.md](MockServices.md), `mock-integrations/README.md`.
-- **Скрипты запуска тестов** — `Makefile` + `scripts/run-tests.sh` (help, status, up/down, unit, integration, backend-ui, backend, e2e, e2e-desktop/mobile, e2e-uc, walkthrough, load-smoke, fast, full, report, clean-reports). Фактически: `unit` — 29 классов/312 тестов за ~20 с; `e2e` — 98/98 за ~83 с; `load-smoke` — exit 0. Документация — [TestScripts.md](TestScripts.md).
+- **Скрипты запуска тестов** — `Makefile` + `scripts/run-tests.sh` (help, status, up/down, unit, integration, backend-ui, backend, e2e, e2e-desktop/mobile, e2e-uc, walkthrough, load-smoke, fast, full, report, clean-reports). Фактически: `unit` — 30 классов/314 тестов за ~20 с; `e2e` — 98/98 за ~83 с; `load-smoke` — exit 0. Документация — [TestScripts.md](TestScripts.md).
 - **Итог прогонов 22.12.2026:** backend-регресс 660/660 passed (27 классов) + `MapRoutesIntegrationTest` 3/3 + `DatabaseScriptsTest` 3/3; Selenium включённые 34/34; Playwright 98/98; `spotbugsMain` — 0 High; `npm audit` — 0 уязвимостей; k6 smoke — exit 0.
 - **Что по-прежнему открыто:** полные нагрузочные прогоны (200 ВП / 60 мин), «Гелиос» (вынесен за рамки этой задачи), Firefox/Opera/256×128/физический Pip-Boy, ручной UAT/US-3, ZAP и живой CI, полный прогон Selenium (201 запуск). Критерии выхода 6.2 не подтверждены.

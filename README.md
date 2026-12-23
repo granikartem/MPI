@@ -90,7 +90,7 @@ ETA рассчитывается при 4 км/ч. Wasteland Intel сообща�
 ```bash
 make help                    # список целей, команд и переменных
 make status                  # здоров ли стенд: /api/health, frontend, контейнеры
-make unit                    # быстрые модульные тесты backend: 29 классов, 312 тестов, ~20 с
+make unit                    # быстрые модульные тесты backend: 30 классов, 314 тестов, ~20 с
 make e2e                     # Playwright: 34 UC × desktop/mobile = 98 тестов (~83 с)
 make e2e-uc UC="UC-7"        # один UC в обоих профилях; make e2e-desktop / e2e-mobile — по профилям
 make fast                    # unit + e2e — быстрый обязательный минимум
@@ -103,6 +103,37 @@ make report OPEN=1           # открыть HTML-отчёт Playwright (+ пу
 поднятый стенд). `npm ci` и Chromium ставятся автоматически при отсутствии. Полное описание целей,
 переменных (`E2E_BASE_URL`, `E2E_WORKERS`, `JAVA_HOME`, `GRADLE_USER_HOME`, …), типовых сценариев
 и ограничений — [docs/TestScripts.md](docs/TestScripts.md).
+
+## Виды тестирования: отдельные скрипты
+
+На каждый вид из TestPlan 5.2.1–5.2.12 — отдельный скрипт в `scripts/tests/` (и цель `make test-*`):
+
+| Вид | Скрипт | make |
+| --- | --- | --- |
+| 5.2.1 БД (DB-01 + `tests/db/*`) | `scripts/tests/db.sh` | `make test-db` |
+| 5.2.2 Функциональное | `scripts/tests/functional.sh` | `make test-functional` |
+| 5.2.3 Бизнес-цикл | `scripts/tests/business-cycle.sh` | `make test-cycle` |
+| 5.2.4 Интерфейс (Selenium + Playwright) | `scripts/tests/ui.sh` | `make test-ui` |
+| 5.2.5 Производительность (k6) | `scripts/tests/performance.sh` | `make test-performance` |
+| 5.2.6 Нагрузочное (k6) | `scripts/tests/load.sh` | `make test-load` |
+| 5.2.7 Стресс (k6) | `scripts/tests/stress.sh` | `make test-stress` |
+| 5.2.8 Интеграционное | `scripts/tests/integration.sh` | `make test-integration` |
+| 5.2.9 Безопасность | `scripts/tests/security.sh` | `make test-security` |
+| 5.2.10 Отказы и восстановление | `scripts/tests/recovery.sh` | `make test-recovery` |
+| 5.2.11 Конфигурационное | `scripts/tests/configuration.sh` | `make test-configuration` |
+| 5.2.12 Установка на «Гелиосе» | `scripts/tests/helios.sh` | `make test-helios` (локально только инструкция) |
+
+```bash
+./scripts/tests/run-all.sh                  # все локальные виды 5.2.1–5.2.11 подряд
+./scripts/tests/db.sh                       # один вид
+./scripts/tests/single.sh com.karavany.cycle.CaravanCycleTest   # один backend-тест
+```
+
+Логи и итоги: `reports/test-runs/<run-id>/summary.tsv` и `<вид>.log`. Фактические результаты
+последнего прогона — [docs/TestRuns.md](docs/TestRuns.md), описание видов и как проверить
+результат — [docs/TestTypes.md](docs/TestTypes.md), устройство скриптов —
+[scripts/tests/README.md](scripts/tests/README.md). Тесты для «Гелиоса» (5.2.12) на этой машине
+не запускаются.
 
 ## Playwright UI-сценарии: прогнать и посмотреть, как пользоваться интерфейсом
 

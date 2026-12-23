@@ -299,7 +299,7 @@ create function pg_temp.f_user(p_org uuid, p_role text) returns uuid language sq
 $f$;
 
 create function pg_temp.f_cp() returns uuid language sql as $f$
-    insert into checkpoint (id, code, name) values (gen_random_uuid(), 'DBT_' || pg_temp.k(), 'DBT точка') returning id
+    insert into checkpoint (id, code, name, map_x, map_y) values (gen_random_uuid(), 'DBT_' || pg_temp.k(), 'DBT точка', 50, 50) returning id
 $f$;
 
 create function pg_temp.f_route(p_org uuid) returns uuid language sql as $f$
@@ -339,7 +339,7 @@ declare
         'cargo_manifest.cargo_manifest_pkey', 'cargo_manifest.cargo_manifest_request_id_fkey',
         'cargo_manifest_item.cargo_manifest_item_pkey', 'cargo_manifest_item.cargo_manifest_item_position_check',
         'cargo_manifest_item.cargo_manifest_item_quantity_check', 'cargo_manifest_item.cargo_manifest_item_request_id_fkey',
-        'checkpoint.checkpoint_code_key', 'checkpoint.checkpoint_pkey',
+        'checkpoint.checkpoint_code_key', 'checkpoint.checkpoint_pkey', 'checkpoint.ck_checkpoint_map_range',
         'delivery_confirmation.delivery_confirmation_actor_id_fkey', 'delivery_confirmation.delivery_confirmation_event_id_key',
         'delivery_confirmation.delivery_confirmation_latitude_check', 'delivery_confirmation.delivery_confirmation_longitude_check',
         'delivery_confirmation.delivery_confirmation_pkey', 'delivery_confirmation.delivery_confirmation_request_id_fkey',
@@ -597,24 +597,26 @@ end $$;
 -- checkpoint  <- Checkpoint (@Entity, V1)
 -- =====================================================================================================
 
--- CASE DB-10 | FR-5 | checkpoint: первичный ключ, поля класса Checkpoint, NOT NULL | Ожидается: checkpoint_pkey(id uuid); 3 колонки = 3 поля; NULL в NOT NULL -> 23502; повтор id -> 23505/checkpoint_pkey
+-- CASE DB-10 | FR-5 | checkpoint: первичный ключ, поля класса Checkpoint, NOT NULL | Ожидается: checkpoint_pkey(id uuid); 5 колонок = 5 полей (+map_x,map_y из V12); NULL в NOT NULL -> 23502; повтор id -> 23505/checkpoint_pkey
 do $$
 declare
     r text[] := '{}'; v_id uuid := gen_random_uuid(); k text := pg_temp.k();
-    c text[] := array['id', 'code', 'name'];
+    c text[] := array['id', 'code', 'name', 'map_x', 'map_y'];
     v text[];
 begin
     begin
-        v := array[quote_literal(v_id), quote_literal('DBT_' || k), '''DBT точка'''];
+        v := array[quote_literal(v_id), quote_literal('DBT_' || k), '''DBT точка''', '14', '58'];
         r := r || pg_temp.check_pk('checkpoint', array['id']);
         r := r || pg_temp.check_columns('checkpoint', array[
             'id|uuid|NN|Checkpoint.id: UUID',
             'code|character varying(64)|NN|Checkpoint.code: String',
-            'name|character varying(255)|NN|Checkpoint.name: String']);
+            'name|character varying(255)|NN|Checkpoint.name: String',
+            'map_x|integer|NN|Checkpoint.mapX: Integer',
+            'map_y|integer|NN|Checkpoint.mapY: Integer']);
         r := r || pg_temp.check_not_null('checkpoint', c, v);
         execute pg_temp.sql_ins('checkpoint', c, v);
         r := r || pg_temp.expect_err('повторная вставка id',
-            format('insert into checkpoint (id, code, name) values (%L, %L, %L)', v_id, 'DBT2_' || k, 'DBT'),
+            format('insert into checkpoint (id, code, name, map_x, map_y) values (%L, %L, %L, 14, 58)', v_id, 'DBT2_' || k, 'DBT'),
             '23505', 'checkpoint_pkey');
         raise exception using errcode = 'ZZ999';
     exception
@@ -630,16 +632,16 @@ declare r text[] := '{}'; k text := pg_temp.k(); v_code text;
 begin
     begin
         v_code := 'DBT_' || k;
-        insert into checkpoint (id, code, name) values (gen_random_uuid(), v_code, 'DBT');
+        insert into checkpoint (id, code, name, map_x, map_y) values (gen_random_uuid(), v_code, 'DBT', 14, 58);
         r := r || pg_temp.expect_err('повтор code',
-            format('insert into checkpoint (id, code, name) values (%L, %L, %L)', gen_random_uuid(), v_code, 'DBT'),
+            format('insert into checkpoint (id, code, name, map_x, map_y) values (%L, %L, %L, 14, 58)', gen_random_uuid(), v_code, 'DBT'),
             '23505', 'checkpoint_code_key');
         r := r || pg_temp.expect_ok('code, отличающийся одним символом',
-            format('insert into checkpoint (id, code, name) values (%L, %L, %L)', gen_random_uuid(), v_code || 'X', 'DBT'));
+            format('insert into checkpoint (id, code, name, map_x, map_y) values (%L, %L, %L, 14, 58)', gen_random_uuid(), v_code || 'X', 'DBT'));
         r := r || pg_temp.expect_ok('code длиной 64',
-            format('insert into checkpoint (id, code, name) values (%L, %L, %L)', gen_random_uuid(), rpad(v_code, 64, 'Z'), 'DBT'));
+            format('insert into checkpoint (id, code, name, map_x, map_y) values (%L, %L, %L, 14, 58)', gen_random_uuid(), rpad(v_code, 64, 'Z'), 'DBT'));
         r := r || pg_temp.expect_err('code длиной 65',
-            format('insert into checkpoint (id, code, name) values (%L, %L, %L)', gen_random_uuid(), rpad(v_code, 65, 'Z'), 'DBT'),
+            format('insert into checkpoint (id, code, name, map_x, map_y) values (%L, %L, %L, 14, 58)', gen_random_uuid(), rpad(v_code, 65, 'Z'), 'DBT'),
             '22001', null);
         raise exception using errcode = 'ZZ999';
     exception
