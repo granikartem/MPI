@@ -5,24 +5,27 @@ import org.springframework.stereotype.Component;
 /**
  * Единая точка записи журнала аудита (RL-4, FR-35). Все сервисы пишут аудит только через неё.
  *
- * <p>Запись идёт в MongoDB после успешного коммита транзакции PostgreSQL и вне её (SAD, разделы 9 и 10): при откате
- * операции записи нет, отказ MongoDB операцию не отменяет, а учитывается в {@link AuxiliaryWrites} и виден в
- * {@code /api/health} (раздел {@code audit}).
+ * <p>Событие сохраняется в очереди PostgreSQL вместе с основной операцией. После коммита оно отправляется в MongoDB;
+ * при сбое очередь сохраняется и повторная доставка выполняется {@link AuditOutbox}.
  */
 @Component
 public class AuditLog {
 
     private final AuditEventRepository events;
     private final AuxiliaryWrites writes;
+    private final AuditOutbox outbox;
 
-    public AuditLog(AuditEventRepository events, AuxiliaryWrites writes) {
+    public AuditLog(AuditEventRepository events, AuxiliaryWrites writes, AuditOutbox outbox) {
         this.events = events;
         this.writes = writes;
+        this.outbox = outbox;
     }
 
     /** Аудит выполненной операции: пишется только если её транзакция зафиксирована. */
     public void record(AuditEvent event) {
-        writes.afterCommit(AuxiliaryStore.AUDIT, event.getType(), () -> events.save(event));
+        event.assignId();
+        outbox.enqueue(event);
+        writes.afterCommit(AuxiliaryStore.AUDIT, event.getType(), () -> deliver(event));
     }
 
     /**
@@ -30,6 +33,13 @@ public class AuditLog {
      * поэтому запись делается после завершения транзакции при любом исходе.
      */
     public void recordRejectedAttempt(AuditEvent event) {
-        writes.afterCompletion(AuxiliaryStore.AUDIT, event.getType(), () -> events.save(event));
+        event.assignId();
+        outbox.enqueueRejected(event);
+        writes.afterCompletion(AuxiliaryStore.AUDIT, event.getType(), () -> deliver(event));
+    }
+
+    private void deliver(AuditEvent event) {
+        events.save(event);
+        outbox.markDelivered(event.getId());
     }
 }

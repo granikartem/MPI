@@ -58,7 +58,24 @@ public class HealthController {
         result.put("postgres", postgres);
         result.put("mongo", mongo);
         result.put("dependencies", Map.of("postgres", "required", "mongo", "auxiliary"));
-        result.put(AuxiliaryStore.AUDIT.key(), auxiliaryWrites.report(AuxiliaryStore.AUDIT));
+        Map<String, Object> audit = auxiliaryWrites.report(AuxiliaryStore.AUDIT);
+        if ("up".equals(postgres)) {
+            try {
+                Map<String, Object> pending = jdbcTemplate.queryForMap("SELECT count(*) AS pending, "
+                        + "count(*) FILTER (WHERE created_at < current_timestamp - interval '30 seconds') AS overdue "
+                        + "FROM audit_outbox");
+                audit.put("pendingEvents", pending.get("pending"));
+                if (pending.get("overdue") instanceof Number overdue && overdue.longValue() > 0) {
+                    audit.put("status", "degraded");
+                }
+            } catch (RuntimeException error) {
+                audit.put("pendingEvents", null);
+                audit.put("status", "degraded");
+            }
+        } else {
+            audit.put("pendingEvents", null);
+        }
+        result.put(AuxiliaryStore.AUDIT.key(), audit);
         result.put(AuxiliaryStore.RISK_SNAPSHOTS.key(), auxiliaryWrites.report(AuxiliaryStore.RISK_SNAPSHOTS));
         boolean ttlIndex = retentionIndex.isEnsured() || ("up".equals(mongo) && retentionIndex.ensureQuietly());
         Map<String, Object> retention = new LinkedHashMap<>();
@@ -69,7 +86,7 @@ public class HealthController {
         result.put("mongoIndexes", mongoIndexes.report());
 
         boolean ok = "up".equals(postgres) && "up".equals(mongo) && ttlIndex && queryIndexes
-                && !auxiliaryWrites.degraded(AuxiliaryStore.AUDIT)
+                && "ok".equals(audit.get("status"))
                 && !auxiliaryWrites.degraded(AuxiliaryStore.RISK_SNAPSHOTS);
         result.put("status", ok ? "ok" : "degraded");
         return result;

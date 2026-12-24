@@ -12,6 +12,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.TestPropertySource;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -40,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * (TransactionIntegrityIntegrationTest) — здесь сосредоточены именованные тесты деградации и восстановления.
  */
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+@TestPropertySource(properties = "karavany.audit.retry-delay-ms=3600000")
 class AuditDegradationTest extends TripIntegrationTestBase {
 
     @SpyBean
@@ -49,6 +51,9 @@ class AuditDegradationTest extends TripIntegrationTestBase {
 
     @Autowired
     private MongoTemplate mongo;
+
+    @Autowired
+    private AuditOutbox outbox;
 
     /** Внедрённый сбой зависимости; ошибка не перехватывается обработчиками контроллеров. */
     static final class InjectedFailure extends RuntimeException {
@@ -65,6 +70,7 @@ class AuditDegradationTest extends TripIntegrationTestBase {
             + "audit.status=degraded, postgres и mongo = up; после восстановления новые записи аудита идут, счётчик не растёт")
     void requestCreationSurvivesAuditFailureAndHealthShowsDegradation() throws Exception {
         TestOrg org = newOrganization();
+        outbox.retryPending();
         long failuresBefore = failures("audit");
 
         doThrow(new InjectedFailure("аудит создания заявки")).when(auditEvents)
@@ -76,13 +82,16 @@ class AuditDegradationTest extends TripIntegrationTestBase {
         String requestId = created.get("id").asText();
         assertThat(created.get("status").asText()).isEqualTo("DRAFT");
 
-        // Основная операция выполнена: заявка, стартовая история и снимок риска на месте, хотя аудит потерян.
+        // Основная операция выполнена, аудит ожидает повторной доставки в PostgreSQL.
         assertThat(jdbc.queryForObject("select status from caravan_request where id = ?", String.class,
                 java.util.UUID.fromString(requestId))).isEqualTo("DRAFT");
         assertThat(jdbc.queryForObject("select count(*) from request_status_history where request_id = ?",
                 Integer.class, java.util.UUID.fromString(requestId))).isEqualTo(1);
         assertThat(riskSnapshots(java.util.UUID.fromString(requestId))).isEqualTo(1);
         assertThat(auditCount(org, "REQUEST_CREATED")).isZero();
+        String pendingId = jdbc.queryForObject("select event_id from audit_outbox "
+                + "where payload::jsonb ->> 'type' = 'REQUEST_CREATED'", String.class);
+        assertThat(pendingId).isNotBlank();
 
         // /api/health различает виды зависимостей: сама MongoDB доступна, деградировала только запись аудита.
         JsonNode health = health();
@@ -101,6 +110,13 @@ class AuditDegradationTest extends TripIntegrationTestBase {
         // Возврат MongoDB: заглушка снята, следующие операции снова пишут аудит; счётчик отказов не растёт,
         // а признак degraded по правилу AuxiliaryWrites держится окно 15 минут после последнего отказа.
         reset(auditEvents);
+        outbox.retryPending();
+        assertThat(auditCount(org, "REQUEST_CREATED")).isEqualTo(1);
+        assertThat(auditEvents.findById(pendingId)).isPresent();
+        assertThat(jdbc.queryForObject("select count(*) from audit_outbox where event_id = ?",
+                Long.class, pendingId)).isZero();
+        outbox.retryPending();
+        assertThat(auditCount(org, "REQUEST_CREATED")).isEqualTo(1);
         makeReady(org, java.util.UUID.fromString(requestId));
         assertThat(auditCount(org, "TRIP_CREW_CHANGED")).isEqualTo(1);
         assertThat(auditCount(org, "REQUEST_STATUS_CHANGED")).isEqualTo(1);

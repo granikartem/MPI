@@ -48,7 +48,8 @@ class AuditLogTest {
     private final AuditEventRepository repository = mock(AuditEventRepository.class);
     private final MutableClock clock = new MutableClock(T0);
     private final AuxiliaryWrites writes = new AuxiliaryWrites(Duration.ofMinutes(15), clock);
-    private final AuditLog audit = new AuditLog(repository, writes);
+    private final AuditOutbox outbox = mock(AuditOutbox.class);
+    private final AuditLog audit = new AuditLog(repository, writes, outbox);
     private final TransactionTemplate tx = new TransactionTemplate(new NoResourceTransactionManager());
 
     @Test
@@ -58,12 +59,14 @@ class AuditLogTest {
 
         String result = tx.execute(status -> {
             audit.record(event);
+            verify(outbox).enqueue(event);
             verify(repository, never()).save(any());
             return "выполнено";
         });
 
         assertThat(result).isEqualTo("выполнено");
         verify(repository).save(event);
+        verify(outbox).markDelivered(event.getId());
         assertThat(writes.failures(AuxiliaryStore.AUDIT)).isZero();
         assertThat(writes.report(AuxiliaryStore.AUDIT)).containsEntry("status", "ok").containsEntry("failures", 0L)
                 .containsEntry("lastFailureAt", null);

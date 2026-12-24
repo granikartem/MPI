@@ -2,6 +2,7 @@ package com.karavany.testsupport;
 
 import com.karavany.audit.AuditEventRepository;
 import com.karavany.audit.AuditLog;
+import com.karavany.audit.AuditOutbox;
 import com.karavany.audit.AuxiliaryWrites;
 
 import java.time.Clock;
@@ -21,6 +22,6 @@ public final class TestAudit {
     }
 
     public static AuditLog log(AuditEventRepository repository) {
-        return new AuditLog(repository, writes());
+        return new AuditLog(repository, writes(), org.mockito.Mockito.mock(AuditOutbox.class));
     }
 }

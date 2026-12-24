@@ -108,6 +108,12 @@ public class AuditEvent {
         return id;
     }
 
+    void assignId() {
+        if (id == null) {
+            id = new org.bson.types.ObjectId().toHexString();
+        }
+    }
+
     public String getType() {
         return type;
     }
