@@ -13,8 +13,8 @@
   generic-план PostgreSQL и вырастал с 5–6 мс до ~0,43–0,56 с на вызов. `PREPARATION` вызывает его
   дважды, получалось median 838 / p95 973 / max 1069 мс на полном объёме данных.
 - Запрос переписан через `DISTINCT ON` вместо `LEFT JOIN LATERAL` (тот же результат, ~2 мс и на
-  generic-плане). Дополнительно убрана лишняя блокировка строки организации в `receiveStock` и
-  поднят Hikari pool с 10 до 20 соединений.
+  generic-плане). Дополнительно убрана лишняя блокировка строки организации в `receiveStock`.
+  Попытка поднять Hikari pool до 20 была отменена после падения CI (см. §6.3): оставлены дефолтные 10.
 - После правок `PREPARATION`: **median 13 / p95 20 / max 21 мс**; все стационарные операции
   укладываются в порог ≤ 1 с с большим запасом. Регрессия: **11 из 11 видов — PASS**.
   Полный прогон 5.2.6 (200 ВП, 60 минут плато) — см. раздел 5.
@@ -76,9 +76,11 @@ PostgreSQL 16 `mpi-postgres-1`, MongoDB 7 `mpi-mongo-1`, mock-intel, k6 v2.4.0 �
    Приход атомарен (`insert … on conflict do update quantity = supply_stock.quantity + excluded.quantity`),
    а `FOR UPDATE` на организации конфликтовал по FK (`FOR KEY SHARE`) с `INSERT caravan_request`
    (CREATE). Резерв (`reserve`) по-прежнему блокирует строку организации.
-3. **Hikari pool** ([application.yml:14-17](../backend/src/main/resources/application.yml#L14-L17)) —
-   `spring.datasource.hikari.maximum-pool-size: ${KARAVANY_DB_POOL_SIZE:20}` вместо дефолтных 10:
-   200 ВП шлют до 5 параллельных GET на карточку; 20 соединений снижают ожидание пула.
+3. **Hikari pool — откат.** Поднимал `maximum-pool-size` до 20 «на всякий случай» под 200 ВП, но
+   откатил: в CI один общий `./gradlew test` поднимает несколько Spring-контекстов, каждый со своим
+   пулом, и 20×N упирается в `max_connections` Testcontainers PostgreSQL
+   (`FATAL: sorry, too many clients already` → 202 UI-теста падают на старте контекста).
+   С дефолтными 10 и локальный, и CI-прогон проходят; выигрыш даёт `staff()`, а не размер пула.
 
 Миграций/новых индексов нет — схема не менялась.
 
@@ -163,6 +165,18 @@ ramp был разовый сетевой сбой (`status 0`) при `ensureLo
 
 
 ## 6. Регрессия
+
+### 6.3. CI: `too many clients` после Hikari 20 — откат
+
+После push CI-джоб `backend` (`./gradlew spotbugsMain test jacocoTestCoverageVerification`) упал:
+**1080 тестов, 202 failed** — все UI-тесты Selenium (`LayoutUiTest`, `UserFormUiTest`,
+`OperationsFormsUiTest`, …). В отчёте `backend-reports` корневая причина:
+`org.postgresql.util.PSQLException: FATAL: sorry, too many clients already` при Flyway-старте
+Spring-контекста. Причина — `maximum-pool-size: 20` из нашей правки: в одном JVM одновременно
+живут несколько Spring-контекстов (UI/интеграционные/аудит), и несколько пулов по 20 соединений
+исчерпывают `max_connections` тестового PostgreSQL. Правка откачена (возвращены дефолтные 10
+соединений, `KARAVANY_DB_POOL_SIZE` больше не вводится); основной выигрыш — `staff()` — не затронут.
+После отката CI должен быть зелёным (см. статус run'а в GitHub Actions).
 
 ### 6.1. До вливания `3003c05` (audit-outbox): `2026-12-24-opt-full`
 
