@@ -11,6 +11,7 @@
 - **Стенд:** compose-проект `mpi` — backend `:8080`, frontend `:5173`, mock-intel `:8089`,
   PostgreSQL 16 (`:15432`), MongoDB 7 (`:27017`), `/api/health` → `status=ok`.
 - **Протоколы по шаблонам TestPlan 7.4.1–7.4.12:** [docs/protocols/README.md](protocols/README.md) — по одному заполненному протоколу на вид (генерируются `scripts/tests/protocols.py`).
+- **Оптимизация 24.12.2026:** [LoadOptimizationReport.md](LoadOptimizationReport.md) — причина хвоста >1 с (generic-план `staff()`), внесённые правки, повторный полный прогон 5.2.6 (200 ВП × 60 мин, PASS) и регрессия 11/11.
 - **Артефакты прогона (локально, не в git):** `reports/test-runs/2026-12-23-kinds/`
   (`summary.tsv` — журнал всех попыток, `summary-final.tsv` — итоговая сводка, `<вид>.log`),
   `tests/load/results/2026-12-23-kinds/`, `tests/e2e/playwright-report/`, `tests/e2e/walkthrough/`,
