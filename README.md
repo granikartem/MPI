@@ -154,6 +154,7 @@ npm run walkthrough                   # галерея walkthrough/index.html
 ```
 
 - Инструкция по запуску и устройству набора — [tests/e2e/README.md](tests/e2e/README.md)
+- Сквозные процессы «от организации до отчёта»: 6 маршрутов, 34 UC, шаги и скриншоты — [docs/UserFlows.md](docs/UserFlows.md)
 - Как прогнать каждый сценарий руками (ПК и мобильный UI) — [docs/ManualUiScenarios.md](docs/ManualUiScenarios.md)
 - Матрица покрытия UC → сценарии → статусы — [docs/PlaywrightCoverage.md](docs/PlaywrightCoverage.md)
 - Отчёт о выполнении исходного TestPlan и закрытии пробелов — [docs/TestPlanReview.md](docs/TestPlanReview.md)
