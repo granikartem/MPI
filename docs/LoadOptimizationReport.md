@@ -164,27 +164,45 @@ ramp был разовый сетевой сбой (`status 0`) при `ensureLo
 
 ## 6. Регрессия
 
-Прогон **`2026-12-24-opt-full`** — все 11 локальных видов **PASS**:
+### 6.1. До вливания `3003c05` (audit-outbox): `2026-12-24-opt-full`
+
+Все 11 локальных видов **PASS**: db 51 с, functional 11 с, business-cycle 16 с, configuration 7 с,
+security 33 с, recovery 22 с, integration 369 с, ui 744 с (Selenium 202 + Playwright 98),
+performance 253 с, load 198 с, stress 183 с. Сводка: `reports/test-runs/2026-12-24-opt-full/summary.tsv`.
+
+### 6.2. После rebase поверх `3003c05` (audit-outbox, V14): `2026-12-24-postmerge-full`
+
+Все 11 локальных видов снова **PASS**:
 
 | Вид | Итог | Секунд |
 | --- | --- | --- |
-| db | PASS | 51 |
+| db | PASS | 40 |
 | functional | PASS | 11 |
-| business-cycle | PASS | 16 |
-| configuration | PASS | 7 |
-| security | PASS | 33 |
-| recovery | PASS | 22 |
-| integration | PASS | 369 |
-| ui (Selenium 202 + Playwright 98) | PASS | 744 |
+| business-cycle | PASS | 17 |
+| configuration | PASS | 6 |
+| security | PASS | 34 |
+| recovery | PASS | 21 |
+| integration | PASS | 367 |
+| ui (Selenium 202 + Playwright 98) | PASS | 656 |
 | performance (short) | PASS | 253 |
 | load (short) | PASS | 198 |
-| stress (short) | PASS | 183 |
+| stress (short) | PASS | 185 |
 
-Сводка: `reports/test-runs/2026-12-24-opt-full/summary.tsv`; логи видов — там же.
+- сводка: `reports/test-runs/2026-12-24-postmerge-full/summary.tsv`;
+- новый `AuditOutboxTest` — 2/2 PASS; functional теперь 25 классов / 280 тестов (включая `AuditLogTest`,
+  `AuditRetentionTest`, `AuditOutboxTest`);
+- V14 добавляет `audit_outbox` (18 таблиц, 63 ограничения, 33 индекса): эталон `DB-02` в
+  `tests/db/postgresql.sql` обновлён, `db.sh` — PASS 48/0 + 9/0 + 1/0;
+- после merge короткий full-data нагрузочный прогон `2026-12-24-postmerge-load`
+  (200 ВП, плато 120 с, полный объём данных): `stationaryMaxMs` **62**, PREPARATION med 15 / p95 21 /
+  max 23 мс, CREATE max 22, REGISTRY max 62, ошибок 0 — т.е. outbox не ухудшил отклик
+  (единственный fail — тот же short-артефакт `reconcile_trips_open_untouched`: 7 рейсов не успели
+  получить событие за 120 с; в полном 60-мин прогоне — 0).
+
 Selenium-часть UI запускалась с `UI_CHROME_BINARY`/`UI_CHROMEDRIVER`/`UI_CHROME_ARGS`
 (Chrome for Testing 159.0.8154.59 из `backend/build/audit/selenium/`), как описано в
-[TestTypes.md](TestTypes.md); первый запуск UI без этих переменных упал на `NoSuchDriverException`
-(не из-за кода) — после чистки оставшихся Vite-процессов и повторного запуска с env UI PASS.
+[TestTypes.md](TestTypes.md); запуск UI без этих переменных падает на `NoSuchDriverException`
+(не из-за кода).
 
 ## 7. Как воспроизвести
 

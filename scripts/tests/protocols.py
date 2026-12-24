@@ -194,7 +194,7 @@ def build_db(run_dir):
         RUN_ID, "db",
         "Testcontainers: PostgreSQL 16 (`postgres:16`) и MongoDB 7 (`mongo:7`) через `SharedContainers`; "
         "стенд compose: PostgreSQL 16 (`mpi-postgres-1`), MongoDB 7 (`mpi-mongo-1`), mock-intel Node 22; "
-        "Flyway V1…V13; контрольные данные: 21 checkpoint, 18 route, 44 route_segment; TTL аудита 180 сут",
+        "Flyway V1…V14; контрольные данные: 21 checkpoint, 18 route, 44 route_segment; TTL аудита 180 сут",
         "`./scripts/tests/db.sh` (`make test-db`): `./gradlew test --tests com.karavany.db.DatabaseScriptsTest`; "
         "`docker exec -i <postgres> psql … < tests/db/postgresql.sql`; "
         "`docker exec -i <mongo> mongosh karavany --quiet … < tests/db/mongodb.js`; "
@@ -213,10 +213,10 @@ def build_db(run_dir):
            "`karavany_db01_<12 hex>` и удаляет её `drop database … with (force)`. SQL/JS-харнессы выполняются "
            "на стендовых `mpi-postgres-1` / `mpi-mongo-1`: `postgresql.sql` идёт в транзакции `begin; … rollback;` "
            "(строки 28 и 1765), `mongodb.js` удаляет созданные документы в `finally`, `transactions.sh` — в `trap cleanup EXIT`.",
-           "- **Миграции (DB-01).** Flyway V1…V13, `targetSchemaVersion = 13`: с нуля применено 13 миграций, "
+           "- **Миграции (DB-01).** Flyway V1…V14, `targetSchemaVersion = 14`: с нуля применено 14 миграций, "
            "повторный `migrate` — 0 миграций, V10→V11 на контрольных данных — 1 миграция; `flyway_schema_history` "
            "совпадает с файлами миграций.",
-           "- **Контрольные количества (DB-02).** 17 таблиц, 62 ограничения, 31 индекс, 2 последовательности; "
+           "- **Контрольные количества (DB-02).** 18 таблиц, 63 ограничения, 33 индекса, 2 последовательности; "
            "`checkpoint` — 21, `route` — 18, `route_segment` — 44.",
            "- **Срок хранения аудита (DB-04).** `audit_event_ttl.expireAfterSeconds = 15 552 000` (180 сут) ≥ 7 948 800 (92 сут); "
            "просроченный документ удалён TTL-монитором через 16 с, свежий и граничный сохранены.",
@@ -228,7 +228,7 @@ def build_db(run_dir):
            "",
            "| Кейс / требование | Что проверялось | Фактический результат | Статус / доказательство |",
            "| --- | --- | --- | --- |"]
-    jt = f"3/3 passed; Flyway с нуля V1…V13, повторный migrate = 0, V10→V11" if j else "—"
+    jt = f"3/3 passed; Flyway с нуля V1…V14, повторный migrate = 0, V10→V11" if j else "—"
     out.append(f"| DB-01 / модель данных | Flyway на пустой схеме, повторный migrate, V10→V11 на контрольных данных "
                f"(`DatabaseScriptsTest`, 3 теста) | {esc_cell(jt)} | Пройден; JUnit XML `TEST-com.karavany.db.DatabaseScriptsTest.xml` |")
     for i in sorted(db):
@@ -270,9 +270,9 @@ def build_functional(run_dir):
         "Входные данные задаются в самих тестах; заглушки Mockito: `WastelandIntelClient`, `NcrCheckpointClient`, "
         "`*Store`, `JdbcTemplate`, `MongoTemplate`, репозитории; реальные PostgreSQL/MongoDB/HTTP не требуются "
         "(модульный уровень, TestPlan 5.2.2)",
-        "`./scripts/tests/functional.sh` (`make test-functional`): `./gradlew test --tests <24 класса>` "
+        "`./scripts/tests/functional.sh` (`make test-functional`): `./gradlew test --tests <25 классов>` "
         "(выборка — все unit-классы, кроме БД, бизнес-цикла, безопасности, конфигурации и отказов)",
-        f"24 класса, {j['tests']} тестов (FUNC-кейсы, см. [UnitTestTraceability.md](../UnitTestTraceability.md)); "
+        f"классов: {len(classes)}; тестов: {j['tests']} (FUNC-кейсы, см. [UnitTestTraceability.md](../UnitTestTraceability.md)); "
         "запланировано — весь набор функциональных модульных тестов",
         f"**Пройден** — {j['tests']}/{j['tests']} (100%), 0 failed / 0 errors / 0 skipped; "
         f"JUnit-время {j['time']} с",
@@ -281,7 +281,7 @@ def build_functional(run_dir):
     )
     out = [header("functional"), "## Общая часть", "", common_table(rows), "",
            "## Дополнительно (по шаблону 7.4.2)", "",
-           "- **Тестируемые функции/классы (24):** " + ", ".join(f"`{c.split('.')[-1]}`" for c in classes) + ".",
+           f"- **Тестируемые функции/классы ({len(classes)}):** " + ", ".join(f"`{c.split('.')[-1]}`" for c in classes) + ".",
            "- **Заглушки:** Mockito — `WastelandIntelClient`, `NcrCheckpointClient`, `*Store`, `JdbcTemplate`, "
            "`MongoTemplate`, репозитории `RiskAssessmentRepository`, `CheckpointRepository`, `RouteRepository`, "
            "`RouteSegmentRepository`, `AppUserRepository`, `OrganizationRepository` и др.",
@@ -292,8 +292,8 @@ def build_functional(run_dir):
            "## Результат по классам", "",
            "| Класс | Что проверяет | Статус | Доказательство |",
            "| --- | --- | --- | --- |",
-           "| 24 класса (278 тестов) | FUNC-01…FUNC-64: домен, риск, ETA, реестр, подготовка, операции, "
-           "пользователи, организации, подписки, маршруты, аудит | **Пройден** — 278/278, 0 failed | "
+           f"| {len(classes)} классов ({j['tests']} тестов) | FUNC-01…FUNC-64: домен, риск, ETA, реестр, подготовка, операции, "
+           f"пользователи, организации, подписки, маршруты, аудит | **Пройден** — {j['tests']}/{j['tests']}, 0 failed | "
            "`functional.log`; JUnit XML; [UnitTestTraceability.md](../UnitTestTraceability.md) |",
            "| `ClientConfigMatrixTest`, `MongoTimeoutConfigTest` | конфигурационная матрица — отдельный вид 5.2.11 (7.4.11) | — | `docs/protocols/7.4.11-configuration.md` |",
            "| `DatabaseScriptsTest`, `CaravanCycleTest`, `security/*` | БД, бизнес-цикл, безопасность — отдельные виды | — | `7.4.1`, `7.4.3`, `7.4.9` |",
@@ -576,7 +576,7 @@ def build_integration(run_dir):
     rows = common_rows(
         RUN_ID, "integration",
         "Testcontainers PostgreSQL 16 (`postgres:16`) и MongoDB 7 (`mongo:7`), WireMock-заглушка в процессе "
-        "(`mock-integrations/mappings`: `threats.json`, `ncr-tolls.json`); Flyway V1…V13; каждый тест "
+        "(`mock-integrations/mappings`: `threats.json`, `ncr-tolls.json`); Flyway V1…V14; каждый тест "
         "заводит свою организацию через REST; суперпользователь `admin` — из миграции V7",
         "`./scripts/tests/integration.sh` (`make test-integration`): `./gradlew test --tests "
         "'com.karavany.integration.*'` (Docker / Testcontainers)",
@@ -800,7 +800,7 @@ BUILDERS = {
 }
 
 OUTCOME = {
-    "db": "Пройден — 59/59", "functional": "Пройден — 278/278", "business-cycle": "Пройден — 2/2",
+    "db": "Пройден — 59/59", "functional": "Пройден — 280/280", "business-cycle": "Пройден — 2/2",
     "ui": "Пройден — Selenium 202/202, Playwright 98/98", "performance": "Пройден (short) — exit 0",
     "load": "Пройден (short) — exit 0", "stress": "Пройден (short) — exit 0",
     "integration": "Пройден — 537/537", "security": "Пройден (авто) — 38/38 + SAST 0 High",
@@ -820,7 +820,7 @@ def write_index(out_dir):
         "| Раздел | Вид | Протокол | Итог |",
         "| --- | --- | --- | --- |",
         "| 7.4.1 | 5.2.1 Тестирование БД | [7.4.1-db.md](7.4.1-db.md) | Пройден — 59/59 |",
-        "| 7.4.2 | 5.2.2 Функциональное | [7.4.2-functional.md](7.4.2-functional.md) | Пройден — 278/278 |",
+        "| 7.4.2 | 5.2.2 Функциональное | [7.4.2-functional.md](7.4.2-functional.md) | Пройден — 280/280 |",
         "| 7.4.3 | 5.2.3 Бизнес-цикл | [7.4.3-business-cycle.md](7.4.3-business-cycle.md) | Пройден — 2/2 |",
         "| 7.4.4 | 5.2.4 Интерфейс | [7.4.4-ui.md](7.4.4-ui.md) | Пройден — Selenium 202/202, Playwright 98/98 |",
         "| 7.4.5 | 5.2.5 Производительность | [7.4.5-performance.md](7.4.5-performance.md) | Пройден (short) |",
