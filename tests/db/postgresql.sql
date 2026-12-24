@@ -325,11 +325,12 @@ $f$;
 do $$
 declare
     r text[] := '{}';
-    e_tables text[] := array['app_user', 'caravan_request', 'cargo_manifest', 'cargo_manifest_item', 'checkpoint',
+    e_tables text[] := array['app_user', 'audit_outbox', 'caravan_request', 'cargo_manifest', 'cargo_manifest_item', 'checkpoint',
         'delivery_confirmation', 'organization', 'request_status_history', 'route', 'route_segment', 'supply_stock',
         'trip_crew_member', 'trip_field_event', 'trip_finance_report', 'trip_reception', 'trip_recovery_request',
         'trip_supply_reservation'];
     e_cons text[] := array[
+        'audit_outbox.audit_outbox_pkey',
         'app_user.app_user_organization_id_fkey', 'app_user.app_user_pkey', 'app_user.app_user_rate_caps_check',
         'app_user.ck_app_user_role',
         'caravan_request.caravan_request_organization_id_fkey', 'caravan_request.caravan_request_pkey',
@@ -363,7 +364,7 @@ declare
         'trip_supply_reservation.trip_supply_reservation_kind_check', 'trip_supply_reservation.trip_supply_reservation_pkey',
         'trip_supply_reservation.trip_supply_reservation_quantity_check',
         'trip_supply_reservation.trip_supply_reservation_request_id_fkey'];
-    e_idx text[] := array['app_user_pkey', 'caravan_request_pkey', 'cargo_manifest_item_pkey', 'cargo_manifest_pkey',
+    e_idx text[] := array['app_user_pkey', 'audit_outbox_pkey', 'audit_outbox_created_idx', 'caravan_request_pkey', 'cargo_manifest_item_pkey', 'cargo_manifest_pkey',
         'checkpoint_code_key', 'checkpoint_pkey', 'delivery_confirmation_event_id_key', 'delivery_confirmation_pkey',
         'ix_app_user_org_role', 'ix_caravan_request_org_created', 'ix_request_status_history_request',
         'ix_trip_crew_user', 'ix_trip_field_event_request', 'organization_pkey', 'organization_tenant_key_key',

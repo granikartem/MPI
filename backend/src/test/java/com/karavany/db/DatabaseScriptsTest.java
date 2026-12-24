@@ -68,7 +68,7 @@ class DatabaseScriptsTest {
     // ================================================================== DB-01: Flyway с нуля
 
     @Test
-    @DisplayName("DB-01 / DB-01 (с нуля), FR-1, FR-3, DC-4: Flyway с нуля на пустой базе PostgreSQL 16 применяет все миграции (V1…V13) — "
+    @DisplayName("DB-01 / DB-01 (с нуля), FR-1, FR-3, DC-4: Flyway с нуля на пустой базе PostgreSQL 16 применяет все миграции (V1…V14) — "
             + "flyway_schema_history совпадает с файлами миграций, seed-данные и карта маршрутов на месте, ограничения V11 проверены (VALIDATED), validate проходит")
     void migratesFromScratch() throws Exception {
         ScratchDb db = newDatabase();

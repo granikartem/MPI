@@ -55,7 +55,7 @@ cmd_kind_db() {
   local outdir="${TEST_RUN_DIR:-$REPO_ROOT/backend/build/test-runs/db}"
   mkdir -p "$outdir"
 
-  kind_gradle_run "DB-01: DatabaseScriptsTest (Flyway V1…V13)" "com.karavany.db.DatabaseScriptsTest" || rc=1
+  kind_gradle_run "DB-01: DatabaseScriptsTest (Flyway V1…V14)" "com.karavany.db.DatabaseScriptsTest" || rc=1
 
   if ! has_cmd docker || ! docker info >/dev/null 2>&1; then
     err "Docker недоступен — SQL/JS-харнесс БД требует запущенного стенда (make up) и docker exec."

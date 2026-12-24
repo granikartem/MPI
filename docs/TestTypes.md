@@ -57,7 +57,7 @@
 
 Что входит:
 
-- **DB-01** — `com.karavany.db.DatabaseScriptsTest` (Testcontainers): Flyway с нуля V1…V13, повторный
+- **DB-01** — `com.karavany.db.DatabaseScriptsTest` (Testcontainers): Flyway с нуля V1…V14, повторный
   `migrate` без изменений, обновление V10→V11 на контрольных данных; проверяет 21 контрольную точку,
   18 шаблонов, 44 участка и новые координаты/CHECK из V12/V13.
 - **DB-02…DB-51** — `tests/db/postgresql.sql` (48 кейсов): таблицы, ограничения, индексы, миграции,
