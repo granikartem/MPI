@@ -69,6 +69,7 @@ PLAYWRIGHT E2E (tests/e2e; 34 UC × desktop/mobile = 98 тестов, ~50 с)
   kind:configuration 5.2.11 ClientConfigMatrixTest + MongoTimeoutConfigTest
   kind:helios       5.2.12 только на «Гелиосе»; локально печатает инструкцию и ничего не запускает
   kind:single <тест>        один backend-тест: FQCN или FQCN#метод (например com.karavany.cycle.CaravanCycleTest)
+  (протоколы 7.4.1–7.4.12: scripts/tests/protocols.sh → docs/protocols/; run-all.sh делает это сам)
   (обёртки: scripts/tests/db.sh, functional.sh, business-cycle.sh, ui.sh, performance.sh, load.sh,
    stress.sh, integration.sh, security.sh, recovery.sh, configuration.sh, helios.sh, single.sh)
 

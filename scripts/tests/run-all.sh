@@ -59,4 +59,11 @@ else
   err "Есть падения — см. сводку и логи в $RUN_DIR."
 fi
 detail "Сводка: $SUMMARY"
+
+if command -v python3 >/dev/null 2>&1; then
+  section "Протоколы 7.4.1–7.4.12 → docs/protocols/"
+  python3 "$HERE/protocols.py" "$RUN_DIR" --out "$ROOT/docs/protocols" || warn "Не удалось сгенерировать протоколы 7.4 (см. ошибку выше)."
+else
+  warn "python3 не найден — протоколы 7.4 не сгенерированы (см. scripts/tests/protocols.py)."
+fi
 exit "$failed"

@@ -29,7 +29,9 @@
 **Виды тестирования (TestPlan 5.2.1–5.2.12):** на каждый вид — свой скрипт в
 [`scripts/tests/`](../scripts/tests/README.md) и цель `make test-*`. Что запускается, как проверить
 результат и что не запускается локально (Гелиос) — [TestTypes.md](TestTypes.md); фактические
-результаты последнего прогона — [TestRuns.md](TestRuns.md).
+результаты последнего прогона — [TestRuns.md](TestRuns.md); **протоколы по шаблонам 7.4.1–7.4.12** —
+[`docs/protocols/`](protocols/README.md) (генерирует `scripts/tests/protocols.sh`, вызывается
+`run-all.sh`; отдельно — `make test-protocols`).
 
 `tests/e2e/package.json`, `playwright.config.ts`, `specs/` и `support/` не менялись — скрипты
 вызывают штатные `npx playwright test` и `npm ci`.

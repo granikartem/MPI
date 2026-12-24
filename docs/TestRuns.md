@@ -10,6 +10,7 @@
   (Selenium), Chromium Playwright, k6 `grafana/k6:latest` в Docker;
 - **Стенд:** compose-проект `mpi` — backend `:8080`, frontend `:5173`, mock-intel `:8089`,
   PostgreSQL 16 (`:15432`), MongoDB 7 (`:27017`), `/api/health` → `status=ok`.
+- **Протоколы по шаблонам TestPlan 7.4.1–7.4.12:** [docs/protocols/README.md](protocols/README.md) — по одному заполненному протоколу на вид (генерируются `scripts/tests/protocols.py`).
 - **Артефакты прогона (локально, не в git):** `reports/test-runs/2026-12-23-kinds/`
   (`summary.tsv` — журнал всех попыток, `summary-final.tsv` — итоговая сводка, `<вид>.log`),
   `tests/load/results/2026-12-23-kinds/`, `tests/e2e/playwright-report/`, `tests/e2e/walkthrough/`,

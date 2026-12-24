@@ -132,7 +132,9 @@ make report OPEN=1           # открыть HTML-отчёт Playwright (+ пу
 Логи и итоги: `reports/test-runs/<run-id>/summary.tsv` и `<вид>.log`. Фактические результаты
 последнего прогона — [docs/TestRuns.md](docs/TestRuns.md), описание видов и как проверить
 результат — [docs/TestTypes.md](docs/TestTypes.md), устройство скриптов —
-[scripts/tests/README.md](scripts/tests/README.md). Тесты для «Гелиоса» (5.2.12) на этой машине
+[scripts/tests/README.md](scripts/tests/README.md). Протоколы по шаблонам TestPlan 7.4.1–7.4.12 —
+[docs/protocols/README.md](docs/protocols/README.md) (генерируются автоматически в `run-all.sh`;
+пересборка — `make test-protocols`). Тесты для «Гелиоса» (5.2.12) на этой машине
 не запускаются.
 
 ## Playwright UI-сценарии: прогнать и посмотреть, как пользоваться интерфейсом

@@ -8,7 +8,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 .PHONY: help up down status unit integration backend-ui backend e2e e2e-desktop e2e-mobile e2e-uc e2e-install walkthrough load-smoke fast full report clean-reports \
-	test-db test-functional test-cycle test-ui test-performance test-load test-stress test-integration test-security test-recovery test-configuration test-helios test-all test-single
+	test-protocols test-db test-functional test-cycle test-ui test-performance test-load test-stress test-integration test-security test-recovery test-configuration test-helios test-all test-single
 
 help: ## Справка по целям, командам и переменным (цель по умолчанию)
 	@./scripts/run-tests.sh help
@@ -101,6 +101,9 @@ test-all: ## все локальные виды 5.2.1–5.2.11 подряд (5.2
 test-single: ## один backend-тест: make test-single TEST=com.karavany.cycle.CaravanCycleTest
 	@if [ -z "$(TEST)" ]; then echo 'Укажите тест: make test-single TEST=com.karavany.cycle.CaravanCycleTest' >&2; exit 2; fi
 	@./scripts/tests/single.sh "$(TEST)" $(ARGS)
+
+test-protocols: ## пересобрать протоколы 7.4.1–7.4.12 (docs/protocols/) по последнему прогону
+	@./scripts/tests/protocols.sh $(ARGS)
 
 fast: ## Быстро: unit + e2e последовательно (~1,5–2 мин)
 	@./scripts/run-tests.sh fast

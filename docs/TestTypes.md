@@ -6,6 +6,10 @@
 цифры последнего полного локального прогона — в [TestRuns.md](TestRuns.md); общая обвязка
 (`make`, `run-tests.sh`, отчёты) — в [TestScripts.md](TestScripts.md).
 
+**Протоколы по шаблонам 7.4:** для каждого вида сформирован отдельный заполненный протокол
+7.4.1–7.4.12 — [`docs/protocols/README.md`](protocols/README.md) (генерируются
+`./scripts/tests/protocols.sh` из артефактов прогона; `run-all.sh` делает это автоматически).
+
 ## Быстрый старт
 
 ```bash

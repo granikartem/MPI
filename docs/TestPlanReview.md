@@ -164,6 +164,7 @@ cd backend
 - [ManualUiScenarios.md](ManualUiScenarios.md) — как прогнать каждый UC руками (ПК и Pip-Boy); [PlaywrightCoverage.md](PlaywrightCoverage.md) — матрица UI-обхода; [tests/e2e/README.md](../tests/e2e/README.md) — запуск Playwright.
 - [BackendTestGaps.md](BackendTestGaps.md) — backend-тесты по пробелам аудита; [IntegrationGapsReport.md](IntegrationGapsReport.md) — INT-238…INT-293 и дефекты; [LoadTestSmokeReport.md](LoadTestSmokeReport.md) — короткий k6-прогон.
 - [UnitTestTraceability.md](UnitTestTraceability.md), [IntegrationTestTraceability.md](IntegrationTestTraceability.md) — матрицы трассировки; [AcceptanceTest.md](AcceptanceTest.md) — приёмочные сценарии.
+- [TestRuns.md](TestRuns.md) — результаты полного прогона по видам 23.12.2026; [protocols/README.md](protocols/README.md) — заполненные протоколы 7.4.1–7.4.12 (генерируются `scripts/tests/protocols.py`).
 
 ## 11. Доработки 22.12.2026: UX, моки, карта, скрипты
 
