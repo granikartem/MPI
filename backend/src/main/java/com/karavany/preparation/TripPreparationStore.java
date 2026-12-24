@@ -45,16 +45,20 @@ public class TripPreparationStore {
     }
 
     public List<StaffMember> staff(UUID organizationId, UUID requestId) {
+        // Не LATERAL по app_user: при generic-плане (pgjdbc prepareThreshold=5) PostgreSQL выбирает
+        // Index Scan по ix_caravan_request_org_created на каждого сотрудника (1090 × ~570 строк = 2,5 млн
+        // buffer hits, ~0,45 с на вызов на полном объёме). DISTINCT ON по занятым сотрудникам считает
+        // «последний активный рейс» один раз и остаётся ~2 мс в обоих режимах планирования.
         return jdbc.sql("""
                 select u.id, u.full_name, u.role, u.active, busy.id as busy_id, busy.status as busy_status
                 from app_user u
-                left join lateral (
-                    select r.id, r.status
+                left join (
+                    select distinct on (c.user_id) c.user_id, r.id, r.status
                     from trip_crew_member c join caravan_request r on r.id = c.request_id
-                    where c.user_id = u.id and r.organization_id = :org and r.id is distinct from :requestId
+                    where r.organization_id = :org and r.id is distinct from :requestId
                       and r.status in ('DRAFT', 'READY', 'EN_ROUTE', 'DELAYED')
-                    order by r.created_at desc, r.id limit 1
-                ) busy on true
+                    order by c.user_id, r.created_at desc, r.id
+                ) busy on busy.user_id = u.id
                 where u.organization_id = :org and u.role in ('CARAVAN_MASTER', 'GUARD', 'MEDIC')
                 order by u.full_name, u.id
                 """).param("org", organizationId).param("requestId", requestId)

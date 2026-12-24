@@ -11,6 +11,10 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/karavany}
     username: ${SPRING_DATASOURCE_USERNAME:karavany}
     password: ${SPRING_DATASOURCE_PASSWORD:karavany}
+    hikari:
+      # 200 нагрузочных ВП шлют до 5 параллельных GET на карточку; дефолтных 10 соединений
+      # может не хватить при всплесках (ожидание пула добавлялось к отклику операций).
+      maximum-pool-size: ${KARAVANY_DB_POOL_SIZE:20}
   jpa:
     hibernate:
       ddl-auto: none

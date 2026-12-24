@@ -491,7 +491,10 @@ function applyOverview(trip, ov) {
 function syncTrip(trip) {
     const master = account(trip.master);
     if (!ensureLogin(master)) {
-        trip.broken = true;
+        // Разовый сбой входа (например, status 0 на старте ramp) не должен навсегда исключать рейс
+        // из рабочего среза: без этого один неудачный syncTrip оставлял trip.broken=true и рейс
+        // не получал ни одного события (reconcile_trips_open_untouched > 0). Следующая попытка
+        // (fresh / incident / sync) повторит вход; при устойчивой ошибке сработают обычные retry.
         return false;
     }
     const base = `/api/requests/${trip.id}`;

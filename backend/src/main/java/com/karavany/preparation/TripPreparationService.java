@@ -145,7 +145,8 @@ public class TripPreparationService {
     public List<SupplyBalance> receiveStock(CaravanRequest request, SupplyLine line, UserPrincipal actor) {
         validateSupply(line, 1);
         UUID organizationId = request.getOrganization().getId();
-        store.lockStock(organizationId);
+        // Приход атомарен (insert ... on conflict do update quantity = quantity + excluded.quantity);
+        // блокировка строки организации здесь не нужна и только конфликтовала бы с FK-проверкой CREATE.
         store.receiveStock(organizationId, line);
         audit.record("SUPPLY_STOCK_RECEIVED", request, actor,
                 Map.of("kind", line.kind().name(), "quantity", line.quantity()));
