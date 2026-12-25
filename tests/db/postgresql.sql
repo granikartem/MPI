@@ -242,7 +242,7 @@ begin
 end $f$;
 
 -- Определение индекса по каталогу.
-create function pg_temp.check_index(p_name text, p_def text) returns text language plpgsql as $f$
+create function pg_temp.check_index(p_name text, p_def text, p_equivalent text default null) returns text language plpgsql as $f$
 declare v text;
 begin
     select pg_get_indexdef(c.oid) into v
@@ -250,7 +250,7 @@ begin
     if v is null then
         return 'FAIL:нет индекса ' || p_name;
     end if;
-    if v <> p_def then
+    if v <> p_def and v is distinct from p_equivalent then
         return 'FAIL:индекс ' || p_name || ' = «' || v || '», ожидалось «' || p_def || '»';
     end if;
     return 'OK:индекс ' || p_name || ' — ' || regexp_replace(v, '^.* USING ', '');
@@ -1533,7 +1533,7 @@ begin
     perform pg_temp.report('DB-42', 'FR-18', 'trip_field_event: FK request_id (CASCADE), actor_id (NO ACTION)', r);
 end $$;
 
--- CASE DB-43 | FR-18, RL-3 | trip_field_event: CHECK вида события, однократность этапов LOADED/DEPARTED (uq_trip_field_stage), identity sequence_no | Ожидается: 5 видов Kind приняты, 'DELIVERY' -> 23514/trip_field_event_kind_check; второй LOADED заявки -> 23505/uq_trip_field_stage, второй CHECKPOINT принят; явный sequence_no -> 428C9; sequence_no растёт
+-- CASE DB-43 | FR-18, RL-3 | trip_field_event: CHECK вида события, однократность этапов LOADED/DEPARTED (uq_trip_field_stage), identity sequence_no | Ожидается: 5 видов Kind приняты, 'DELIVERY' -> 23514/trip_field_event_kind_check; повтор LOADED или DEPARTED заявки -> 23505/uq_trip_field_stage, повтор CHECKPOINT, GATE и INCIDENT принят; явный sequence_no -> 428C9; sequence_no растёт
 do $$
 declare r text[] := '{}'; v_org uuid; v_req uuid; v_user uuid; s text; n1 bigint; n2 bigint; tpl text;
 begin
@@ -1547,11 +1547,16 @@ begin
         end loop;
         r := r || pg_temp.expect_err('kind = DELIVERY', format(tpl, gen_random_uuid(), v_req, v_user, 'DELIVERY'),
             '23514', 'trip_field_event_kind_check');
-        execute format(tpl, gen_random_uuid(), v_req, v_user, 'LOADED');
-        execute format(tpl, gen_random_uuid(), v_req, v_user, 'CHECKPOINT');
-        r := r || pg_temp.expect_err('второй LOADED той же заявки', format(tpl, gen_random_uuid(), v_req, v_user, 'LOADED'),
-            '23505', 'uq_trip_field_stage');
-        r := r || pg_temp.expect_ok('второй CHECKPOINT той же заявки', format(tpl, gen_random_uuid(), v_req, v_user, 'CHECKPOINT'));
+        foreach s in array array['LOADED', 'DEPARTED'] loop
+            execute format(tpl, gen_random_uuid(), v_req, v_user, s);
+            r := r || pg_temp.expect_err('второй ' || s || ' той же заявки',
+                format(tpl, gen_random_uuid(), v_req, v_user, s), '23505', 'uq_trip_field_stage');
+        end loop;
+        foreach s in array array['CHECKPOINT', 'GATE', 'INCIDENT'] loop
+            execute format(tpl, gen_random_uuid(), v_req, v_user, s);
+            r := r || pg_temp.expect_ok('второй ' || s || ' той же заявки',
+                format(tpl, gen_random_uuid(), v_req, v_user, s));
+        end loop;
         r := r || pg_temp.expect_err('явное значение sequence_no',
             format('insert into trip_field_event values (%L, %L, %L, %L, now(), 1, ''{}'')', gen_random_uuid(), v_req, v_user, 'GATE'),
             '428C9', null);
@@ -1746,8 +1751,10 @@ begin
             'CREATE UNIQUE INDEX uq_route_code ON public.route USING btree (code)');
         r := r || pg_temp.check_index('uq_trip_crew_lead',
             'CREATE UNIQUE INDEX uq_trip_crew_lead ON public.trip_crew_member USING btree (request_id, role) WHERE (NOT extra_guard)');
+        -- После pg_dump и восстановления PostgreSQL может привести к text каждый элемент массива отдельно.
         r := r || pg_temp.check_index('uq_trip_field_stage',
-            'CREATE UNIQUE INDEX uq_trip_field_stage ON public.trip_field_event USING btree (request_id, kind) WHERE ((kind)::text = ANY ((ARRAY[''LOADED''::character varying, ''DEPARTED''::character varying])::text[]))');
+            'CREATE UNIQUE INDEX uq_trip_field_stage ON public.trip_field_event USING btree (request_id, kind) WHERE ((kind)::text = ANY ((ARRAY[''LOADED''::character varying, ''DEPARTED''::character varying])::text[]))',
+            'CREATE UNIQUE INDEX uq_trip_field_stage ON public.trip_field_event USING btree (request_id, kind) WHERE ((kind)::text = ANY (ARRAY[(''LOADED''::character varying)::text, (''DEPARTED''::character varying)::text]))');
         -- SAD: ix_app_user_org_role (organization_id, role_id); в коде роль хранится строкой (примечание SAD) -> (organization_id, role)
         r := r || pg_temp.check_index('ix_app_user_org_role',
             'CREATE INDEX ix_app_user_org_role ON public.app_user USING btree (organization_id, role) WHERE active');
