@@ -8,7 +8,9 @@
 что все перечисленные функции уже реализованы.
 
 Для каждого прецедента приведены основной и альтернативные потоки, постусловия, диаграмма
-прецедента и макет экрана. Диаграмма прецедента доступна в PlantUML и в родном XML Visual
+прецедента и **актуальные скриншоты интерфейса** (desktop 1024×768 из Playwright-walkthrough).
+Исходные проектные макеты сохранены в свёрнутом блоке «Исходный проектный макет» под скриншотами.
+Диаграмма прецедента доступна в PlantUML и в родном XML Visual
 Paradigm. Части основного потока показаны на диаграмме как подпрецеденты `UC-N.k`: это не
 отдельные пункты каталога, а логические части прецедента `UC-N`, перечисленные в легенде
 вместе с номерами шагов сценария. Значимые альтернативы показаны расширениями с условием
@@ -88,9 +90,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_1_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-1 — форма заявки заполнена: RT-2 Primm → Novac, ценность 1000 крышек](../tests/e2e/walkthrough/desktop/uc-01-create-request__uc-1-создание-заявки-по-шаблону-primm-novac/03-форма-заявки-заполнена-primm-novac-ценность-1000-крышек.png)
+
+*форма заявки заполнена: RT-2 Primm → Novac, ценность 1000 крышек*
+
+![UC-1 — карточка созданной заявки: Черновик, ETA 23,75 ч, risk_score 52, рекомендация](../tests/e2e/walkthrough/desktop/uc-01-create-request__uc-1-создание-заявки-по-шаблону-primm-novac/04-карточка-заявки-статус-черновик-маршрут-eta-risk-score-и-рекомендация.png)
+
+*карточка созданной заявки: Черновик, ETA 23,75 ч, risk_score 52, рекомендация*
+
+![UC-1 — строка созданной заявки в реестре](../tests/e2e/walkthrough/desktop/uc-01-create-request__uc-1-создание-заявки-по-шаблону-primm-novac/05-строка-созданной-заявки-в-реестре.png)
+
+*строка созданной заявки в реестре*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-1) · [UserFlows.md](UserFlows.md) §2.2 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-1) · [EventPaths.md](EventPaths.md) E05
+
+**Playwright:** [uc-01-create-request.spec.ts](../tests/e2e/specs/uc-01-create-request.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-1](mockups/shots/uc-01-create-request.png)
 
 [Исходник макета](mockups/uc-01-create-request.html)
+
+</details>
 
 ---
 
@@ -111,9 +136,40 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_2_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-2 — окно статуса READY: доступные переходы, блокировка ролей и история](../tests/e2e/walkthrough/desktop/uc-02-status__uc-2-отмена-готового-рейса-из-окна-статуса/02-окно-статуса-доступные-переходы-блокировка-роли-и-история.png)
+
+*окно статуса READY: доступные переходы, блокировка ролей и история*
+
+![UC-2 — переход заблокирован: в команде не хватает охранника](../tests/e2e/walkthrough/desktop/uc-09-team__uc-9-переход-в-в-пути-заблокирован-без-обязательных-ролей/01-выпуск-заблокирован-в-команде-не-хватает-охранника.png)
+
+*переход заблокирован: в команде не хватает охранника*
+
+![UC-2 — команда укомплектована: выпуск доступен только караван-мастеру](../tests/e2e/walkthrough/desktop/uc-09-team__uc-9-переход-в-в-пути-заблокирован-без-обязательных-ролей/04-команда-укомплектована-но-выпуск-доступен-только-караван-мастеру.png)
+
+*команда укомплектована: выпуск доступен только караван-мастеру*
+
+![UC-2 — окно статуса: задержка требует причины](../tests/e2e/walkthrough/desktop/uc-02-status__uc-2-задержка-в-пути-требует-причину-и-попадает-в-историю/02-задержка-без-причины-кнопка-заблокирована-показана-подсказка.png)
+
+*окно статуса: задержка требует причины*
+
+![UC-2 — задержка зафиксирована, причина в истории](../tests/e2e/walkthrough/desktop/uc-02-status__uc-2-задержка-в-пути-требует-причину-и-попадает-в-историю/03-задержка-зафиксирована-причина-и-актор-в-истории.png)
+
+*задержка зафиксирована, причина в истории*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-2) · [UserFlows.md](UserFlows.md) §2.8, §3.5, §4.6, §4.9 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-2) · [EventPaths.md](EventPaths.md) E12, E15, E17
+
+**Playwright:** [uc-02-status.spec.ts](../tests/e2e/specs/uc-02-status.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-2](mockups/shots/uc-02-request-status.png)
 
 [Исходник макета](mockups/uc-02-request-status.html)
+
+</details>
 
 ---
 
@@ -134,9 +190,36 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_3_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-3 — реестр активных рейсов: сводка по статусам, рискам и вниманию](../tests/e2e/walkthrough/desktop/uc-03-registry__uc-3-реестр-сводка-строки-фильтры-и-сортировка-по-risk-score/01-реестр-активных-рейсов-сводка-по-статусам-рискам-и-вниманию.png)
+
+*реестр активных рейсов: сводка по статусам, рискам и вниманию*
+
+![UC-3 — фильтр по статусу «Черновик»: 3 строки, сводка по срезу прежняя](../tests/e2e/walkthrough/desktop/uc-03-registry__uc-3-реестр-сводка-строки-фильтры-и-сортировка-по-risk-score/03-фильтр-по-статусу-черновик-3-строки-сводка-по-срезу-прежняя.png)
+
+*фильтр по статусу «Черновик»: 3 строки, сводка по срезу прежняя*
+
+![UC-3 — сортировка по risk_score: 90, 62, 52, 12, Н/Д](../tests/e2e/walkthrough/desktop/uc-03-registry__uc-3-реестр-сводка-строки-фильтры-и-сортировка-по-risk-score/07-сортировка-по-risk-score-90-62-52-12-н-д.png)
+
+*сортировка по risk_score: 90, 62, 52, 12, Н/Д*
+
+![UC-3 — срез «Архив»: закрытые и отменённые рейсы, активных нет](../tests/e2e/walkthrough/desktop/uc-03-registry__uc-3-реестр-сводка-строки-фильтры-и-сортировка-по-risk-score/08-срез-архив-закрытый-и-отменённый-рейсы-активных-нет.png)
+
+*срез «Архив»: закрытые и отменённые рейсы, активных нет*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-3) · [UserFlows.md](UserFlows.md) §2.1, §2.7, §6.1 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-3) · [EventPaths.md](EventPaths.md) E07
+
+**Playwright:** [uc-03-registry.spec.ts](../tests/e2e/specs/uc-03-registry.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-3](mockups/shots/uc-03-registry.png)
 
 [Исходник макета](mockups/uc-03-registry.html)
+
+</details>
 
 ---
 
@@ -157,9 +240,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_4_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-4 — срез «Архив»: оба завершённых рейса, активного нет](../tests/e2e/walkthrough/desktop/uc-04-archive__uc-4-архив-поиск-и-фильтрация-завершённых-рейсов/02-срез-архив-оба-завершённых-рейса-активного-нет.png)
+
+*срез «Архив»: оба завершённых рейса, активного нет*
+
+![UC-4 — поиск по грузу «радиодетали»: один рейс](../tests/e2e/walkthrough/desktop/uc-04-archive__uc-4-архив-поиск-и-фильтрация-завершённых-рейсов/03-поиск-по-грузу-радиодетали-один-рейс.png)
+
+*поиск по грузу «радиодетали»: один рейс*
+
+![UC-4 — поиск по идентификатору рейса](../tests/e2e/walkthrough/desktop/uc-04-archive__uc-4-архив-поиск-и-фильтрация-завершённых-рейсов/06-поиск-по-идентификатору-рейса.png)
+
+*поиск по идентификатору рейса*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-4) · [UserFlows.md](UserFlows.md) §6.2 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-4) · [EventPaths.md](EventPaths.md) E08
+
+**Playwright:** [uc-04-archive.spec.ts](../tests/e2e/specs/uc-04-archive.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-4](mockups/shots/uc-04-archive-search.png)
 
 [Исходник макета](mockups/uc-04-archive-search.html)
+
+</details>
 
 ---
 
@@ -180,9 +286,36 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_5_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-5 — ручной маршрут в форме карточки: Primm → Nipton → Novac](../tests/e2e/walkthrough/desktop/uc-05-route__uc-5-ручной-маршрут-в-заявке-и-его-изменение-в-карточке/01-форма-ручной-маршрут-primm-nipton-novac-40-55-км.png)
+
+*ручной маршрут в форме карточки: Primm → Nipton → Novac*
+
+![UC-5 — карта с подсвеченным маршрутом в карточке рейса](../tests/e2e/walkthrough/desktop/uc-05-route-map__uc-5-карта-маршрутов-21-локация-18-шаблонов-и-новый-маршрут-moja/03-карточка-рейса-карта-с-подсвеченным-маршрутом-и-risk-score-64.png)
+
+*карта с подсвеченным маршрутом в карточке рейса*
+
+![UC-5 — ручной участок вне сети: карта ведёт путь по графу через промежуточные точки](../tests/e2e/walkthrough/desktop/uc-05-route-map__uc-5-ручной-участок-вне-сети-прокладывается-по-графу-через-проме/01-ручной-участок-primm-black-mountain-карта-ведёт-путь-по-сети-через-red-rock-и-hi.png)
+
+*ручной участок вне сети: карта ведёт путь по графу через промежуточные точки*
+
+![UC-5 — карта маршрутов Мохава: 21 локация, выбран шаблон по умолчанию](../tests/e2e/walkthrough/desktop/uc-05-route-map__uc-5-карта-маршрутов-21-локация-18-шаблонов-и-новый-маршрут-moja/01-карта-маршрутов-мохава-21-локация-выбран-шаблон-по-умолчанию.png)
+
+*карта маршрутов Мохава: 21 локация, выбран шаблон по умолчанию*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-5) · [UserFlows.md](UserFlows.md) §2.3, §6.3 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-5) · [EventPaths.md](EventPaths.md) E06, E19
+
+**Playwright:** [uc-05-route.spec.ts](../tests/e2e/specs/uc-05-route.spec.ts), [uc-05-route-map.spec.ts](../tests/e2e/specs/uc-05-route-map.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-5](mockups/shots/uc-05-route-plan.png)
 
 [Исходник макета](mockups/uc-05-route-plan.html)
+
+</details>
 
 ---
 
@@ -203,9 +336,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_6_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-6 — строка «Прибытие» и пояснение расчёта ETA](../tests/e2e/walkthrough/desktop/uc-06-eta__uc-6-расчёт-eta-и-пересчёт-после-изменения-маршрута/01-карточка-eta-23-75-ч-95-км-при-4-км-ч-и-пояснение-о-расчёте.png)
+
+*строка «Прибытие» и пояснение расчёта ETA*
+
+![UC-6 — карточка созданной заявки: Черновик, ETA 23,75 ч, risk_score 52, рекомендация](../tests/e2e/walkthrough/desktop/uc-01-create-request__uc-1-создание-заявки-по-шаблону-primm-novac/04-карточка-заявки-статус-черновик-маршрут-eta-risk-score-и-рекомендация.png)
+
+*карточка созданной заявки: Черновик, ETA 23,75 ч, risk_score 52, рекомендация*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-6) · [UserFlows.md](UserFlows.md) §2.3 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-6) · [EventPaths.md](EventPaths.md) E06
+
+**Playwright:** [uc-06-eta.spec.ts](../tests/e2e/specs/uc-06-eta.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-6](mockups/shots/uc-06-eta.png)
 
 [Исходник макета](mockups/uc-06-eta.html)
+
+</details>
 
 ---
 
@@ -227,9 +379,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_7_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-7 — окно risk_score: сегменты, сумма 7, база 42, коэффициент 10, итог 52](../tests/e2e/walkthrough/desktop/uc-07-risk__uc-7-разбор-risk-score-удаление-и-пересчёт-оценки/02-окно-risk-score-сегменты-угрозы-сумма-7-база-42-коэффициент-10-итог-52.png)
+
+*окно risk_score: сегменты, сумма 7, база 42, коэффициент 10, итог 52*
+
+![UC-7 — после удаления оценки: risk Н/Д и пометка «Требует пересчёта»](../tests/e2e/walkthrough/desktop/uc-07-risk__uc-7-разбор-risk-score-удаление-и-пересчёт-оценки/03-после-удаления-оценки-risk-score-н-д-и-пометка-требует-пересчёта.png)
+
+*после удаления оценки: risk Н/Д и пометка «Требует пересчёта»*
+
+![UC-7 — после «Пересчитать риск»: оценка 52 снова рассчитана](../tests/e2e/walkthrough/desktop/uc-07-risk__uc-7-разбор-risk-score-удаление-и-пересчёт-оценки/05-после-пересчитать-риск-оценка-52-снова-рассчитана-пометка-снята.png)
+
+*после «Пересчитать риск»: оценка 52 снова рассчитана*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-7) · [UserFlows.md](UserFlows.md) §2.4 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-7) · [EventPaths.md](EventPaths.md) E06
+
+**Playwright:** [uc-07-risk.spec.ts](../tests/e2e/specs/uc-07-risk.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-7](mockups/shots/uc-07-risk-score.png)
 
 [Исходник макета](mockups/uc-07-risk-score.html)
+
+</details>
 
 ---
 
@@ -250,9 +425,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_8_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-8 — рекомендации по среднему и критическому риску в реестре](../tests/e2e/walkthrough/desktop/uc-08-recommendation__uc-8-рекомендация-по-охране-для-среднего-и-критического-риска/01-реестр-рекомендации-по-среднему-и-критическому-риску.png)
+
+*рекомендации по среднему и критическому риску в реестре*
+
+![UC-8 — средний риск: охрана ≥4, медик не требуется](../tests/e2e/walkthrough/desktop/uc-08-recommendation__uc-8-рекомендация-по-охране-для-среднего-и-критического-риска/02-средний-риск-рекомендация-охрана-4-медик-не-требуется.png)
+
+*средний риск: охрана ≥4, медик не требуется*
+
+![UC-8 — критический риск: охрана ≥8, медик обязателен](../tests/e2e/walkthrough/desktop/uc-08-recommendation__uc-8-рекомендация-по-охране-для-среднего-и-критического-риска/03-критический-риск-рекомендация-охрана-8-медик-обязателен-медик-в-обязательных-рол.png)
+
+*критический риск: охрана ≥8, медик обязателен*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-8) · [UserFlows.md](UserFlows.md) §2.5 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-8) · [EventPaths.md](EventPaths.md) E06
+
+**Playwright:** [uc-08-recommendation.spec.ts](../tests/e2e/specs/uc-08-recommendation.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-8](mockups/shots/uc-08-recommendation.png)
 
 [Исходник макета](mockups/uc-08-recommendation.html)
+
+</details>
 
 ---
 
@@ -274,9 +472,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_9_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-9 — команда не назначена, показаны обязательные роли](../tests/e2e/walkthrough/desktop/uc-09-team__uc-9-назначение-команды-рейса-через-карточку/01-команда-не-назначена-показаны-обязательные-роли-включая-медика.png)
+
+*команда не назначена, показаны обязательные роли*
+
+![UC-9 — форма команды: караван-мастер, капитан охраны, медик, дополнительный охранник](../tests/e2e/walkthrough/desktop/uc-09-team__uc-9-назначение-команды-рейса-через-карточку/02-форма-команды-караван-мастер-капитан-охраны-медик-и-дополнительный-охранник.png)
+
+*форма команды: караван-мастер, капитан охраны, медик, дополнительный охранник*
+
+![UC-9 — команда сохранена, обязательные роли закрыты](../tests/e2e/walkthrough/desktop/uc-09-team__uc-9-назначение-команды-рейса-через-карточку/03-команда-сохранена-обязательные-роли-закрыты-медик-и-доп-охранник-в-составе.png)
+
+*команда сохранена, обязательные роли закрыты*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-9) · [UserFlows.md](UserFlows.md) §3.1 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-9) · [EventPaths.md](EventPaths.md) E09
+
+**Playwright:** [uc-09-team.spec.ts](../tests/e2e/specs/uc-09-team.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-9](mockups/shots/uc-09-assign-staff.png)
 
 [Исходник макета](mockups/uc-09-assign-staff.html)
+
+</details>
 
 ---
 
@@ -297,9 +518,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_10_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-10 — справочник сотрудников: занятые на рейсе и свободные](../tests/e2e/walkthrough/desktop/uc-10-staff__uc-10-справочник-сотрудников-занятость-и-отбор-свободных/01-справочник-сотрудников-занятые-на-рейсе-и-свободные.png)
+
+*справочник сотрудников: занятые на рейсе и свободные*
+
+![UC-10 — форма команды: караван-мастер, капитан охраны, медик, дополнительный охранник](../tests/e2e/walkthrough/desktop/uc-09-team__uc-9-назначение-команды-рейса-через-карточку/02-форма-команды-караван-мастер-капитан-охраны-медик-и-дополнительный-охранник.png)
+
+*форма команды: караван-мастер, капитан охраны, медик, дополнительный охранник*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-10) · [UserFlows.md](UserFlows.md) §3.2 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-10) · [EventPaths.md](EventPaths.md) E04, E09
+
+**Playwright:** [uc-10-staff.spec.ts](../tests/e2e/specs/uc-10-staff.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-10](mockups/shots/uc-10-staff-available.png)
 
 [Исходник макета](mockups/uc-10-staff-available.html)
+
+</details>
 
 ---
 
@@ -320,9 +560,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_11_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-11 — манифеста ещё нет; доступно «Создать манифест»](../tests/e2e/walkthrough/desktop/uc-11-manifest__uc-11-создание-груз-манифеста-кладовщиком/01-карточка-заявки-манифеста-ещё-нет-доступно-создать-манифест.png)
+
+*манифеста ещё нет; доступно «Создать манифест»*
+
+![UC-11 — форма манифеста: две позиции, единицы, упаковка, пломба и примечание](../tests/e2e/walkthrough/desktop/uc-11-manifest__uc-11-создание-груз-манифеста-кладовщиком/02-форма-манифеста-две-позиции-единицы-упаковка-пломба-и-примечание.png)
+
+*форма манифеста: две позиции, единицы, упаковка, пломба и примечание*
+
+![UC-11 — манифест сохранён: таблица позиций, пломбы и примечание](../tests/e2e/walkthrough/desktop/uc-11-manifest__uc-11-создание-груз-манифеста-кладовщиком/03-манифест-сохранён-таблица-позиций-пломбы-и-примечание.png)
+
+*манифест сохранён: таблица позиций, пломбы и примечание*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-11) · [UserFlows.md](UserFlows.md) §3.3 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-11) · [EventPaths.md](EventPaths.md) E10
+
+**Playwright:** [uc-11-manifest.spec.ts](../tests/e2e/specs/uc-11-manifest.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-11](mockups/shots/uc-11-manifest.png)
 
 [Исходник макета](mockups/uc-11-manifest.html)
+
+</details>
 
 ---
 
@@ -343,9 +606,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_12_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-12 — форма изменения ценности груза: вводим 5000 крышек](../tests/e2e/walkthrough/desktop/uc-12-cargo-value__uc-12-изменение-ценности-груза-с-пересчётом-риска-и-рекомендации/02-форма-ценности-груза-вводим-5000-крышек.png)
+
+*форма изменения ценности груза: вводим 5000 крышек*
+
+![UC-12 — после изменения: ценность 5000, risk_score 62, рекомендация «высокий риск», охрана ≥6](../tests/e2e/walkthrough/desktop/uc-12-cargo-value__uc-12-изменение-ценности-груза-с-пересчётом-риска-и-рекомендации/03-ценность-5000-risk-score-62-рекомендация-высокий-риск-охрана-6.png)
+
+*после изменения: ценность 5000, risk_score 62, рекомендация «высокий риск», охрана ≥6*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-12) · [UserFlows.md](UserFlows.md) §2.6 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-12) · [EventPaths.md](EventPaths.md) E06
+
+**Playwright:** [uc-12-cargo-value.spec.ts](../tests/e2e/specs/uc-12-cargo-value.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-12](mockups/shots/uc-12-cargo-value.png)
 
 [Исходник макета](mockups/uc-12-cargo-value.html)
+
+</details>
 
 ---
 
@@ -366,9 +648,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_13_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-13 — раздел припасов: в резерве 0, на складе свободно 0](../tests/e2e/walkthrough/desktop/uc-13-supplies__uc-13-приход-воды-и-резерв-припасов-кладовщиком/01-карточка-draft-рейса-раздел-припасов-кладовщика.png)
+
+*раздел припасов: в резерве 0, на складе свободно 0*
+
+![UC-13 — приход на склад: вода 50](../tests/e2e/walkthrough/desktop/uc-13-supplies__uc-13-приход-воды-и-резерв-припасов-кладовщиком/02-приход-на-склад-вода-50.png)
+
+*приход на склад: вода 50*
+
+![UC-13 — резерв сохранён: вода 10, свободно 40](../tests/e2e/walkthrough/desktop/uc-13-supplies__uc-13-приход-воды-и-резерв-припасов-кладовщиком/05-резерв-сохранён-вода-10-свободно-40.png)
+
+*резерв сохранён: вода 10, свободно 40*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-13) · [UserFlows.md](UserFlows.md) §3.4 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-13) · [EventPaths.md](EventPaths.md) E11
+
+**Playwright:** [uc-13-supplies.spec.ts](../tests/e2e/specs/uc-13-supplies.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-13](mockups/shots/uc-13-supplies-reserve.png)
 
 [Исходник макета](mockups/uc-13-supplies-reserve.html)
+
+</details>
 
 ---
 
@@ -390,9 +695,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_14_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-14 — карточка рейса «В пути»: раздел «Доставка»](../tests/e2e/walkthrough/desktop/uc-14-delivery__uc-14-подтверждение-доставки-с-целой-пломбой-из-манифеста/01-карточка-рейса-в-пути-раздел-доставка.png)
+
+*карточка рейса «В пути»: раздел «Доставка»*
+
+![UC-14 — форма доставки: пломба, получатель, координаты](../tests/e2e/walkthrough/desktop/uc-14-delivery__uc-14-подтверждение-доставки-с-целой-пломбой-из-манифеста/02-форма-доставки-пломба-получатель-координаты.png)
+
+*форма доставки: пломба, получатель, координаты*
+
+![UC-14 — доставка подтверждена, статус «Доставлен»](../tests/e2e/walkthrough/desktop/uc-14-delivery__uc-14-подтверждение-доставки-с-целой-пломбой-из-манифеста/03-доставка-подтверждена-статус-доставлен.png)
+
+*доставка подтверждена, статус «Доставлен»*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-14) · [UserFlows.md](UserFlows.md) §4.7 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-14) · [EventPaths.md](EventPaths.md) E16
+
+**Playwright:** [uc-14-delivery.spec.ts](../tests/e2e/specs/uc-14-delivery.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-14](mockups/shots/uc-14-delivery-confirm.png)
 
 [Исходник макета](mockups/uc-14-delivery-confirm.html)
+
+</details>
 
 ---
 
@@ -413,9 +741,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_15_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-15 — карточка доставленного рейса: раздел приёмки](../tests/e2e/walkthrough/desktop/uc-15-reception__uc-15-приёмка-количества-совпадают-с-манифестом/01-карточка-доставленного-рейса-раздел-приёмки.png)
+
+*карточка доставленного рейса: раздел приёмки*
+
+![UC-15 — форма приёмки предзаполнена: пломба целая](../tests/e2e/walkthrough/desktop/uc-15-reception__uc-15-приёмка-количества-совпадают-с-манифестом/02-форма-приёмки-предзаполнена-пломба-целая.png)
+
+*форма приёмки предзаполнена: пломба целая*
+
+![UC-15 — результат приёмки: совпадение](../tests/e2e/walkthrough/desktop/uc-15-reception__uc-15-приёмка-количества-совпадают-с-манифестом/03-результат-приёмки-совпадение.png)
+
+*результат приёмки: совпадение*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-15) · [UserFlows.md](UserFlows.md) §4.8 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-15) · [EventPaths.md](EventPaths.md) E17
+
+**Playwright:** [uc-15-reception.spec.ts](../tests/e2e/specs/uc-15-reception.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-15](mockups/shots/uc-15-manifest-check.png)
 
 [Исходник макета](mockups/uc-15-manifest-check.html)
+
+</details>
 
 ---
 
@@ -437,9 +788,40 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_16_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-16 — карточка READY: этапы рейса и полевой журнал](../tests/e2e/walkthrough/desktop/uc-16-stages__uc-16-караван-мастер-фиксирует-загрузку-и-выход-на-маршрут/01-карточка-ready-рейса-этапы-рейса-и-полевой-журнал.png)
+
+*карточка READY: этапы рейса и полевой журнал*
+
+![UC-16 — полевая форма «Загрузка завершена»](../tests/e2e/walkthrough/desktop/uc-16-stages__uc-16-караван-мастер-фиксирует-загрузку-и-выход-на-маршрут/02-полевая-форма-загрузка-завершена.png)
+
+*полевая форма «Загрузка завершена»*
+
+![UC-16 — LOADED в журнале, статус всё ещё «Готов к отправке»](../tests/e2e/walkthrough/desktop/uc-16-stages__uc-16-караван-мастер-фиксирует-загрузку-и-выход-на-маршрут/03-loaded-в-журнале-статус-всё-ещё-готов-к-отправке.png)
+
+*LOADED в журнале, статус всё ещё «Готов к отправке»*
+
+![UC-16 — полевая форма «Выход на маршрут»](../tests/e2e/walkthrough/desktop/uc-16-stages__uc-16-караван-мастер-фиксирует-загрузку-и-выход-на-маршрут/04-полевая-форма-выход-на-маршрут.png)
+
+*полевая форма «Выход на маршрут»*
+
+![UC-16 — DEPARTED в журнале, статус «В пути»](../tests/e2e/walkthrough/desktop/uc-16-stages__uc-16-караван-мастер-фиксирует-загрузку-и-выход-на-маршрут/05-departed-в-журнале-статус-в-пути.png)
+
+*DEPARTED в журнале, статус «В пути»*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-16) · [UserFlows.md](UserFlows.md) §4.1 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-16) · [EventPaths.md](EventPaths.md) E12
+
+**Playwright:** [uc-16-stages.spec.ts](../tests/e2e/specs/uc-16-stages.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-16](mockups/shots/uc-16-stage-log.png)
 
 [Исходник макета](mockups/uc-16-stage-log.html)
+
+</details>
 
 ---
 
@@ -461,9 +843,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_17_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-17 — полевая форма контрольной точки Nipton](../tests/e2e/walkthrough/desktop/uc-17-checkpoint__uc-17-отметка-контрольной-точки-nipton/02-полевая-форма-контрольной-точки-nipton.png)
+
+*полевая форма контрольной точки Nipton*
+
+![UC-17 — CHECKPOINT в журнале: точка 1 отмечена, следующая — Novac](../tests/e2e/walkthrough/desktop/uc-17-checkpoint__uc-17-отметка-контрольной-точки-nipton/03-checkpoint-в-журнале-отметка-точки-1-в-таблице-этапов.png)
+
+*CHECKPOINT в журнале: точка 1 отмечена, следующая — Novac*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-17) · [UserFlows.md](UserFlows.md) §4.2 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-17) · [EventPaths.md](EventPaths.md) E13
+
+**Playwright:** [uc-17-checkpoint.spec.ts](../tests/e2e/specs/uc-17-checkpoint.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-17](mockups/shots/uc-17-checkpoint.png)
 
 [Исходник макета](mockups/uc-17-checkpoint.html)
+
+</details>
 
 ---
 
@@ -485,9 +886,36 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_18_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-18 — карточка «В пути»: действие «Отметить КПП»](../tests/e2e/walkthrough/desktop/uc-18-gate__uc-18-кпп-camp-searchlight-пошлина-120-caps-из-ncr-и-квитанция/01-карточка-рейса-в-пути-действие-отметить-кпп.png)
+
+*карточка «В пути»: действие «Отметить КПП»*
+
+![UC-18 — КПП Camp Searchlight: пошлина 120 CAPS получена из NCR](../tests/e2e/walkthrough/desktop/uc-18-gate__uc-18-кпп-camp-searchlight-пошлина-120-caps-из-ncr-и-квитанция/02-кпп-camp-searchlight-пошлина-120-caps-получена-из-ncr.png)
+
+*КПП Camp Searchlight: пошлина 120 CAPS получена из NCR*
+
+![UC-18 — форма КПП: сумма, валюта и квитанция заполнены](../tests/e2e/walkthrough/desktop/uc-18-gate__uc-18-кпп-camp-searchlight-пошлина-120-caps-из-ncr-и-квитанция/03-форма-кпп-сумма-валюта-и-квитанция-заполнены.png)
+
+*форма КПП: сумма, валюта и квитанция заполнены*
+
+![UC-18 — GATE в журнале: 120 CAPS, квитанция NCR RCPT-1](../tests/e2e/walkthrough/desktop/uc-18-gate__uc-18-кпп-camp-searchlight-пошлина-120-caps-из-ncr-и-квитанция/04-gate-в-журнале-120-caps-квитанция-ncr-quit-000120.png)
+
+*GATE в журнале: 120 CAPS, квитанция NCR RCPT-1*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-18) · [UserFlows.md](UserFlows.md) §4.3 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-18) · [EventPaths.md](EventPaths.md) E14
+
+**Playwright:** [uc-18-gate.spec.ts](../tests/e2e/specs/uc-18-gate.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-18](mockups/shots/uc-18-ncr-gate.png)
 
 [Исходник макета](mockups/uc-18-ncr-gate.html)
+
+</details>
 
 ---
 
@@ -509,9 +937,36 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_19_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-19 — форма инцидента: ATTACK, высокая тяжесть, участник-охранник](../tests/e2e/walkthrough/desktop/uc-19-incident__uc-19-инцидент-high-переводит-рейс-в-задержка-и-уведомляет-диспе/02-форма-инцидента-attack-высокая-тяжесть-участник-охранник.png)
+
+*форма инцидента: ATTACK, высокая тяжесть, участник-охранник*
+
+![UC-19 — инцидент зарегистрирован: статус рейса «Задержка»](../tests/e2e/walkthrough/desktop/uc-19-incident__uc-19-инцидент-high-переводит-рейс-в-задержка-и-уведомляет-диспе/03-инцидент-зарегистрирован-статус-рейса-задержка.png)
+
+*инцидент зарегистрирован: статус рейса «Задержка»*
+
+![UC-19 — консоль диспетчера: последние сообщения об инцидентах](../tests/e2e/walkthrough/desktop/uc-19-incident__uc-19-инцидент-high-переводит-рейс-в-задержка-и-уведомляет-диспе/04-консоль-диспетчера-последние-сообщения-об-инцидентах.png)
+
+*консоль диспетчера: последние сообщения об инцидентах*
+
+![UC-19 — карточка рейса, открытая из уведомления об инциденте](../tests/e2e/walkthrough/desktop/uc-19-incident__uc-19-инцидент-high-переводит-рейс-в-задержка-и-уведомляет-диспе/05-карточка-рейса-открыта-из-уведомления-об-инциденте.png)
+
+*карточка рейса, открытая из уведомления об инциденте*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-19) · [UserFlows.md](UserFlows.md) §4.4 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-19) · [EventPaths.md](EventPaths.md) E15
+
+**Playwright:** [uc-19-incident.spec.ts](../tests/e2e/specs/uc-19-incident.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-19](mockups/shots/uc-19-incident.png)
 
 [Исходник макета](mockups/uc-19-incident.html)
+
+</details>
 
 ---
 
@@ -533,9 +988,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_20_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-20 — форма запроса помощи: эвакуация по инциденту](../tests/e2e/walkthrough/desktop/uc-20-recovery__uc-20-запрос-помощи-эвакуация-по-инциденту/02-форма-запроса-помощи-эвакуация.png)
+
+*форма запроса помощи: эвакуация по инциденту*
+
+![UC-20 — запрос помощи зарегистрирован](../tests/e2e/walkthrough/desktop/uc-20-recovery__uc-20-запрос-помощи-эвакуация-по-инциденту/03-запрос-помощи-зарегистрирован-запрошена-помощь-эвакуация.png)
+
+*запрос помощи зарегистрирован*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-20) · [UserFlows.md](UserFlows.md) §4.5 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-20) · [EventPaths.md](EventPaths.md) E15
+
+**Playwright:** [uc-20-recovery.spec.ts](../tests/e2e/specs/uc-20-recovery.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-20](mockups/shots/uc-20-recovery-request.png)
 
 [Исходник макета](mockups/uc-20-recovery-request.html)
+
+</details>
 
 ---
 
@@ -556,9 +1030,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_21_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-21 — проверка данных отчёта: перечислены недостающие данные](../tests/e2e/walkthrough/desktop/uc-21-finance__uc-21-финансовый-отчёт-пробелы-данных-ввод-и-итог-200-крышек/02-проверка-данных-отчёта-перечислены-недостающие-данные.png)
+
+*проверка данных отчёта: перечислены недостающие данные*
+
+![UC-21 — форма отчёта: стоимость 500 и цены припасов 1/2/3/4](../tests/e2e/walkthrough/desktop/uc-21-finance__uc-21-финансовый-отчёт-пробелы-данных-ввод-и-итог-200-крышек/03-форма-отчёта-стоимость-500-и-цены-припасов-1-2-3-4.png)
+
+*форма отчёта: стоимость 500 и цены припасов 1/2/3/4*
+
+![UC-21 — отчёт сформирован: итог 200 крышек](../tests/e2e/walkthrough/desktop/uc-21-finance__uc-21-финансовый-отчёт-пробелы-данных-ввод-и-итог-200-крышек/04-отчёт-сформирован-итог-200-крышек.png)
+
+*отчёт сформирован: итог 200 крышек*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-21) · [UserFlows.md](UserFlows.md) §5.1, §5.2 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-21) · [EventPaths.md](EventPaths.md) E18
+
+**Playwright:** [uc-21-finance.spec.ts](../tests/e2e/specs/uc-21-finance.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-21](mockups/shots/uc-21-financial-report.png)
 
 [Исходник макета](mockups/uc-21-financial-report.html)
+
+</details>
 
 ---
 
@@ -579,9 +1076,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_22_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-22 — сформированный отчёт: ссылка «Скачать отчёт (.holo)»](../tests/e2e/walkthrough/desktop/uc-22-holotape__uc-22-экспорт-сформированного-отчёта-на-голотейп-holo/01-сформированный-отчёт-ссылка-скачать-отчёт-holo.png)
+
+*сформированный отчёт: ссылка «Скачать отчёт (.holo)»*
+
+![UC-22 — отчёт сформирован: итог 200 крышек](../tests/e2e/walkthrough/desktop/uc-21-finance__uc-21-финансовый-отчёт-пробелы-данных-ввод-и-итог-200-крышек/04-отчёт-сформирован-итог-200-крышек.png)
+
+*отчёт сформирован: итог 200 крышек*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-22) · [UserFlows.md](UserFlows.md) §5.3 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-22) · [EventPaths.md](EventPaths.md) E18
+
+**Playwright:** [uc-22-holotape.spec.ts](../tests/e2e/specs/uc-22-holotape.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-22](mockups/shots/uc-22-export-holotape.png)
 
 [Исходник макета](mockups/uc-22-export-holotape.html)
+
+</details>
 
 ---
 
@@ -602,9 +1118,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_23_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-23 — данные Wasteland Intel: сегменты, уровни угроз и дата актуальности](../tests/e2e/walkthrough/desktop/uc-23-intel__uc-23-wasteland-intel-угрозы-и-актуальность-в-разборе-risk-score/02-risk-modal-сегменты-угрозы-уровни-и-дата-wasteland-intel.png)
+
+*данные Wasteland Intel: сегменты, уровни угроз и дата актуальности*
+
+![UC-23 — окно risk_score: сегменты, сумма 7, база 42, коэффициент 10, итог 52](../tests/e2e/walkthrough/desktop/uc-07-risk__uc-7-разбор-risk-score-удаление-и-пересчёт-оценки/02-окно-risk-score-сегменты-угрозы-сумма-7-база-42-коэффициент-10-итог-52.png)
+
+*окно risk_score: сегменты, сумма 7, база 42, коэффициент 10, итог 52*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-23) · [UserFlows.md](UserFlows.md) §2.4 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-23) · [EventPaths.md](EventPaths.md) E06
+
+**Playwright:** [uc-23-intel.spec.ts](../tests/e2e/specs/uc-23-intel.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-23](mockups/shots/uc-23-intel-threats.png)
 
 [Исходник макета](mockups/uc-23-intel-threats.html)
+
+</details>
 
 ---
 
@@ -625,9 +1160,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_24_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-24 — данные NCR о пошлине КПП Camp Searchlight: 120 CAPS](../tests/e2e/walkthrough/desktop/uc-24-ncr__uc-24-данные-ncr-о-пошлине-кпп-camp-searchlight-120-caps/01-ncr-camp-searchlight-пошлина-120-caps-источник-ncr.png)
+
+*данные NCR о пошлине КПП Camp Searchlight: 120 CAPS*
+
+![UC-24 — КПП Camp Searchlight: пошлина 120 CAPS получена из NCR](../tests/e2e/walkthrough/desktop/uc-18-gate__uc-18-кпп-camp-searchlight-пошлина-120-caps-из-ncr-и-квитанция/02-кпп-camp-searchlight-пошлина-120-caps-получена-из-ncr.png)
+
+*КПП Camp Searchlight: пошлина 120 CAPS получена из NCR*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-24) · [UserFlows.md](UserFlows.md) §4.3 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-24) · [EventPaths.md](EventPaths.md) E14
+
+**Playwright:** [uc-24-ncr.spec.ts](../tests/e2e/specs/uc-24-ncr.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-24](mockups/shots/uc-24-ncr-tariffs.png)
 
 [Исходник макета](mockups/uc-24-ncr-tariffs.html)
+
+</details>
 
 ---
 
@@ -648,9 +1202,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_25_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-25 — форма входа по адресу /login](../tests/e2e/walkthrough/desktop/uc-25-auth__uc-25-вход-со-страницы-login-открывает-интерфейс-роли/01-форма-входа-по-адресу-login.png)
+
+*форма входа по адресу /login*
+
+![UC-25 — после входа суперпользователя: консоль организаций](../tests/e2e/walkthrough/desktop/uc-25-auth__uc-25-вход-со-страницы-login-открывает-интерфейс-роли/03-после-входа-суперпользователя-с-login-консоль-организаций.png)
+
+*после входа суперпользователя: консоль организаций*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-25) · [UserFlows.md](UserFlows.md) §1.1 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-25) · [EventPaths.md](EventPaths.md) E01
+
+**Playwright:** [uc-25-auth.spec.ts](../tests/e2e/specs/uc-25-auth.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-25](mockups/shots/uc-25-login.png)
 
 [Исходник макета](mockups/uc-25-login.html)
+
+</details>
 
 ---
 
@@ -671,9 +1244,36 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_26_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-26 — экран пользователей и форма новой учётной записи](../tests/e2e/walkthrough/desktop/uc-26-create-user__uc-26-диспетчер-создаёт-учётную-запись-и-новый-пользователь-вход/01-экран-пользователей-форма-новой-учётной-записи.png)
+
+*экран пользователей и форма новой учётной записи*
+
+![UC-26 — форма новой учётной записи заполнена](../tests/e2e/walkthrough/desktop/uc-26-create-user__uc-26-диспетчер-создаёт-учётную-запись-и-новый-пользователь-вход/02-форма-новой-учётной-записи-заполнена.png)
+
+*форма новой учётной записи заполнена*
+
+![UC-26 — учётная запись создана](../tests/e2e/walkthrough/desktop/uc-26-create-user__uc-26-диспетчер-создаёт-учётную-запись-и-новый-пользователь-вход/03-учётная-запись-создана-сообщение-об-успехе.png)
+
+*учётная запись создана*
+
+![UC-26 — новый пользователь вошёл в систему](../tests/e2e/walkthrough/desktop/uc-26-create-user__uc-26-диспетчер-создаёт-учётную-запись-и-новый-пользователь-вход/05-новый-пользователь-вошёл-в-систему.png)
+
+*новый пользователь вошёл в систему*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-26) · [UserFlows.md](UserFlows.md) §1.4 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-26) · [EventPaths.md](EventPaths.md) E04
+
+**Playwright:** [uc-26-create-user.spec.ts](../tests/e2e/specs/uc-26-create-user.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-26](mockups/shots/uc-26-user-create.png)
 
 [Исходник макета](mockups/uc-26-user-create.html)
+
+</details>
 
 ---
 
@@ -694,9 +1294,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_27_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-27 — подтверждение смены роли](../tests/e2e/walkthrough/desktop/uc-27-change-role__uc-27-диспетчер-меняет-роль-пользователя-и-она-сохраняется/02-подтверждение-смены-роли.png)
+
+*подтверждение смены роли*
+
+![UC-27 — роль изменена на «Караван-мастер»](../tests/e2e/walkthrough/desktop/uc-27-change-role__uc-27-диспетчер-меняет-роль-пользователя-и-она-сохраняется/03-роль-изменена-на-караван-мастер.png)
+
+*роль изменена на «Караван-мастер»*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-27) · [UserFlows.md](UserFlows.md) §1.5 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-27) · [EventPaths.md](EventPaths.md) E04
+
+**Playwright:** [uc-27-change-role.spec.ts](../tests/e2e/specs/uc-27-change-role.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-27](mockups/shots/uc-27-user-role.png)
 
 [Исходник макета](mockups/uc-27-user-role.html)
+
+</details>
 
 ---
 
@@ -717,9 +1336,36 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_28_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-28 — подтверждение деактивации](../tests/e2e/walkthrough/desktop/uc-28-deactivate-user__uc-28-деактивация-закрывает-доступ-восстановление-возвращает/02-подтверждение-деактивации.png)
+
+*подтверждение деактивации*
+
+![UC-28 — учётная запись деактивирована](../tests/e2e/walkthrough/desktop/uc-28-deactivate-user__uc-28-деактивация-закрывает-доступ-восстановление-возвращает/03-учётная-запись-деактивирована.png)
+
+*учётная запись деактивирована*
+
+![UC-28 — деактивированный пользователь не может войти](../tests/e2e/walkthrough/desktop/uc-28-deactivate-user__uc-28-деактивация-закрывает-доступ-восстановление-возвращает/04-деактивированный-пользователь-не-может-войти.png)
+
+*деактивированный пользователь не может войти*
+
+![UC-28 — доступ восстановлен кнопкой «Восстановить»](../tests/e2e/walkthrough/desktop/uc-28-deactivate-user__uc-28-деактивация-закрывает-доступ-восстановление-возвращает/05-доступ-восстановлен-кнопкой-восстановить.png)
+
+*доступ восстановлен кнопкой «Восстановить»*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-28) · [UserFlows.md](UserFlows.md) §1.5 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-28) · [EventPaths.md](EventPaths.md) E04
+
+**Playwright:** [uc-28-deactivate-user.spec.ts](../tests/e2e/specs/uc-28-deactivate-user.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-28](mockups/shots/uc-28-user-deactivate.png)
 
 [Исходник макета](mockups/uc-28-user-deactivate.html)
+
+</details>
 
 ---
 
@@ -740,9 +1386,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_29_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-29 — профиль «Мои учётные данные»](../tests/e2e/walkthrough/desktop/uc-29-profile__uc-29-пользователь-меняет-свои-логин-и-пароль/01-профиль-мои-учётные-данные.png)
+
+*профиль «Мои учётные данные»*
+
+![UC-29 — учётные данные изменены](../tests/e2e/walkthrough/desktop/uc-29-profile__uc-29-пользователь-меняет-свои-логин-и-пароль/04-учётные-данные-изменены.png)
+
+*учётные данные изменены*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-29) · [UserFlows.md](UserFlows.md) §1.6 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-29) · [EventPaths.md](EventPaths.md) E04
+
+**Playwright:** [uc-29-profile.spec.ts](../tests/e2e/specs/uc-29-profile.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-29](mockups/shots/uc-29-profile-edit.png)
 
 [Исходник макета](mockups/uc-29-profile-edit.html)
+
+</details>
 
 ---
 
@@ -763,9 +1428,32 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_30_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-30 — форма сброса пароля раскрыта](../tests/e2e/walkthrough/desktop/uc-30-reset-credentials__uc-30-диспетчер-сбрасывает-учётные-данные-пользователь-входит-с-/02-форма-сброса-пароля-раскрыта.png)
+
+*форма сброса пароля раскрыта*
+
+![UC-30 — учётные данные сброшены, «ждёт смены пароля»](../tests/e2e/walkthrough/desktop/uc-30-reset-credentials__uc-30-диспетчер-сбрасывает-учётные-данные-пользователь-входит-с-/04-учётные-данные-сброшены-ждёт-смены-пароля.png)
+
+*учётные данные сброшены, «ждёт смены пароля»*
+
+![UC-30 — вход с временным паролем: требуется смена пароля](../tests/e2e/walkthrough/desktop/uc-30-reset-credentials__uc-30-диспетчер-сбрасывает-учётные-данные-пользователь-входит-с-/07-вход-с-временным-паролем-требуется-смена-пароля.png)
+
+*вход с временным паролем: требуется смена пароля*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-30) · [UserFlows.md](UserFlows.md) §1.6 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-30) · [EventPaths.md](EventPaths.md) E04
+
+**Playwright:** [uc-30-reset-credentials.spec.ts](../tests/e2e/specs/uc-30-reset-credentials.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-30](mockups/shots/uc-30-credentials-reset.png)
 
 [Исходник макета](mockups/uc-30-credentials-reset.html)
+
+</details>
 
 ---
 
@@ -786,9 +1474,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_31_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-31 — строка сотрудника до назначения ставки](../tests/e2e/walkthrough/desktop/uc-31-user-rate__uc-31-диспетчер-назначает-и-меняет-ставку-сотрудника/01-строка-сотрудника-до-назначения-ставки.png)
+
+*строка сотрудника до назначения ставки*
+
+![UC-31 — ставка 250 кр./сут. сохранена](../tests/e2e/walkthrough/desktop/uc-31-user-rate__uc-31-диспетчер-назначает-и-меняет-ставку-сотрудника/02-ставка-250-кр-сут-сохранена.png)
+
+*ставка 250 кр./сут. сохранена*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-31) · [UserFlows.md](UserFlows.md) §1.5 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-31) · [EventPaths.md](EventPaths.md) E04
+
+**Playwright:** [uc-31-user-rate.spec.ts](../tests/e2e/specs/uc-31-user-rate.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-31](mockups/shots/uc-31-employee-rate.png)
 
 [Исходник макета](mockups/uc-31-employee-rate.html)
+
+</details>
 
 ---
 
@@ -810,9 +1517,40 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_32_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-32 — консоль организаций: форма создания](../tests/e2e/walkthrough/desktop/uc-32-create-organization__uc-32-суперпользователь-создаёт-организацию-с-первым-диспетчером/01-консоль-организаций-форма-создания.png)
+
+*консоль организаций: форма создания*
+
+![UC-32 — мастер заполнен: PRO, реквизиты и первый диспетчер](../tests/e2e/walkthrough/desktop/uc-32-create-organization__uc-32-суперпользователь-создаёт-организацию-с-первым-диспетчером/02-мастер-заполнен-pro-реквизиты-и-первый-диспетчер.png)
+
+*мастер заполнен: PRO, реквизиты и первый диспетчер*
+
+![UC-32 — организация создана](../tests/e2e/walkthrough/desktop/uc-32-create-organization__uc-32-суперпользователь-создаёт-организацию-с-первым-диспетчером/03-организация-создана-сообщение-об-успехе.png)
+
+*организация создана*
+
+![UC-32 — первый диспетчер вошёл в систему](../tests/e2e/walkthrough/desktop/uc-32-create-organization__uc-32-суперпользователь-создаёт-организацию-с-первым-диспетчером/05-первый-диспетчер-новой-организации-вошёл-в-систему.png)
+
+*первый диспетчер вошёл в систему*
+
+![UC-32 — занятое название отклонено](../tests/e2e/walkthrough/desktop/uc-32-create-organization__uc-32-занятое-название-организации-отклоняется/03-занятое-название-ошибка-формы-организация-не-создана.png)
+
+*занятое название отклонено*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-32) · [UserFlows.md](UserFlows.md) §1.2 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-32) · [EventPaths.md](EventPaths.md) E02
+
+**Playwright:** [uc-32-create-organization.spec.ts](../tests/e2e/specs/uc-32-create-organization.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-32](mockups/shots/uc-32-org-create.png)
 
 [Исходник макета](mockups/uc-32-org-create.html)
+
+</details>
 
 ---
 
@@ -834,9 +1572,28 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_33_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-33 — форма первого диспетчера в строке организации](../tests/e2e/walkthrough/desktop/uc-33-first-dispatcher__uc-33-суперпользователь-назначает-первого-диспетчера-организации/02-управление-организацией-форма-первого-диспетчера.png)
+
+*форма первого диспетчера в строке организации*
+
+![UC-33 — первый диспетчер назначен, пользователей: 1](../tests/e2e/walkthrough/desktop/uc-33-first-dispatcher__uc-33-суперпользователь-назначает-первого-диспетчера-организации/04-первый-диспетчер-назначен-форма-исчезла-пользователей-1.png)
+
+*первый диспетчер назначен, пользователей: 1*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-33) · [UserFlows.md](UserFlows.md) §1.3 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-33) · [EventPaths.md](EventPaths.md) E02
+
+**Playwright:** [uc-33-first-dispatcher.spec.ts](../tests/e2e/specs/uc-33-first-dispatcher.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-33](mockups/shots/uc-33-first-dispatcher.png)
 
 [Исходник макета](mockups/uc-33-first-dispatcher.html)
+
+</details>
 
 ---
 
@@ -858,9 +1615,40 @@ Paradigm. Части основного потока показаны на ди�
 
 [PlantUML — прецедент](diagrams/usecases/UC_34_Detail.puml)
 
+**Актуальные скриншоты интерфейса (desktop 1024×768):**
+
+![UC-34 — панель управления подпиской](../tests/e2e/walkthrough/desktop/uc-34-subscription__uc-34-суперпользователь-управляет-подпиской-организации/02-панель-управления-подпиской.png)
+
+*панель управления подпиской*
+
+![UC-34 — уровень подписки изменён на PRO](../tests/e2e/walkthrough/desktop/uc-34-subscription__uc-34-суперпользователь-управляет-подпиской-организации/03-уровень-подписки-изменён-на-pro.png)
+
+*уровень подписки изменён на PRO*
+
+![UC-34 — подписка заблокирована](../tests/e2e/walkthrough/desktop/uc-34-subscription__uc-34-суперпользователь-управляет-подпиской-организации/06-подписка-заблокирована.png)
+
+*подписка заблокирована*
+
+![UC-34 — вход диспетчера при заблокированной подписке отклонён](../tests/e2e/walkthrough/desktop/uc-34-subscription__uc-34-суперпользователь-управляет-подпиской-организации/07-вход-диспетчера-при-заблокированной-подписке-отклонён.png)
+
+*вход диспетчера при заблокированной подписке отклонён*
+
+![UC-34 — подписка активирована, доступ возвращён](../tests/e2e/walkthrough/desktop/uc-34-subscription__uc-34-суперпользователь-управляет-подпиской-организации/08-подписка-активирована-заново-доступ-возвращён.png)
+
+*подписка активирована, доступ возвращён*
+
+**Подробнее:** [UcScreenshots.md](UcScreenshots.md#uc-34) · [UserFlows.md](UserFlows.md) §1.7 · [ManualUiScenarios.md](ManualUiScenarios.md#uc-34) · [EventPaths.md](EventPaths.md) E03
+
+**Playwright:** [uc-34-subscription.spec.ts](../tests/e2e/specs/uc-34-subscription.spec.ts)
+
+<details>
+<summary>Исходный проектный макет (до реализации)</summary>
+
 ![Макет UC-34](mockups/shots/uc-34-subscription.png)
 
 [Исходник макета](mockups/uc-34-subscription.html)
+
+</details>
 
 ---
 
