@@ -123,3 +123,32 @@ test('UC-25 · стартовая с выбором — только у супе
   await expect(page).toHaveURL(/\/requests$/)
   await expect(page.getByTestId('console-nav-home')).toBeVisible()
 })
+
+/**
+ * Регрессия: сессия может истечь/быть инвалидирована, пока вкладка открыта. Тогда рабочий запрос
+ * получает 401 «Требуется вход в систему». Страница не должна оставаться в «полу-живом» виде:
+ * старая шапка + ошибка реестра. Ожидаем экран входа с объяснением и нормальный повторный вход.
+ * Заодно проверяем, что у диспетчера в шапке — имя организации, а не «Рейсы · организация».
+ */
+test('UC-25 · истёкшая сессия: 401 сбрасывает устаревшую шапку и возвращает на вход', async ({ org, ui }) => {
+  const page = ui.page
+
+  await ui.login(org, 'DISPATCHER', '/requests')
+  await ui.waitRegistryLoaded()
+  await expect(page.getByTestId('console-org-title')).toContainText(org.name)
+
+  await page.context().clearCookies()
+  await page.getByTestId('registry-reload').click()
+
+  await expect(page.getByTestId('login-page')).toBeVisible()
+  await expect(page.getByTestId('login-session-expired')).toContainText('Сессия истекла')
+  await expect(page.getByTestId('user-bar')).toHaveCount(0)
+  await expect(page.getByTestId('console-page')).toHaveCount(0)
+  await ui.snap('Сессия истекла — экран входа с пояснением')
+
+  await page.getByTestId('login-username').fill(org.logins.DISPATCHER)
+  await page.getByTestId('login-password').fill(PASSWORD)
+  await page.getByTestId('login-submit').click()
+  await expect(page.getByTestId('console-page')).toBeVisible()
+  await expect(page.getByTestId('console-org-title')).toContainText(org.name)
+})

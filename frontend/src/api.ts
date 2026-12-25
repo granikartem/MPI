@@ -3,6 +3,26 @@ import axios from 'axios'
 // withCredentials: сессионная кука UC-25 должна уходить на каждый запрос.
 export const api = axios.create({ baseURL: '/', withCredentials: true })
 
+/** Событие «сессия больше не действительна»: App сбрасывает шапку и показывает вход. */
+export const SESSION_EXPIRED_EVENT = 'karavany:session-expired'
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status
+    const url = String(error?.config?.url ?? '')
+    const isAuthCall = url.includes('/api/auth/login') || url.includes('/api/auth/me')
+    // 401 от рабочего запроса: старая вкладка/истёкшая сессия не должна оставаться
+    // «полу-авторизованной» (шапка со старым ФИО + ошибка «Требуется вход в систему»).
+    if (status === 401 && !isAuthCall && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, {
+        detail: { message: error?.response?.data?.message },
+      }))
+    }
+    return Promise.reject(error)
+  },
+)
+
 export interface HealthResponse {
   service: string
   timestamp: string
@@ -293,6 +313,7 @@ export interface CurrentUser {
   roleLabel: string
   organizationId: string | null
   mustChangePassword: boolean
+  organizationName?: string | null
 }
 
 /** UC-25: вход в систему. */

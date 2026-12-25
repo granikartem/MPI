@@ -5,7 +5,7 @@ import { CurrentUser, login as loginRequest } from '../api'
  * UC-25 «Аутентификация»: единственный экран, доступный без сессии.
  * Саморегистрации нет — учётные записи заводит администратор организации (FR-27).
  */
-export default function Login({ onSuccess }: { onSuccess: (user: CurrentUser) => void }) {
+export default function Login({ onSuccess, notice }: { onSuccess: (user: CurrentUser) => void; notice?: string | null }) {
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -36,6 +36,8 @@ export default function Login({ onSuccess }: { onSuccess: (user: CurrentUser) =>
       <main>
         <form className="card login-card" data-testid="login-form" onSubmit={submit}>
           <h2>Вход в систему</h2>
+
+          {notice && <div className="error" data-testid="login-session-expired" role="alert">{notice}</div>}
 
           <label>
             Логин

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CurrentUser, getMe } from './api'
+import { CurrentUser, getMe, SESSION_EXPIRED_EVENT } from './api'
 import Console from './pages/Console'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -25,6 +25,7 @@ export default function App() {
   const [path, setPath] = useState(currentPath())
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [checked, setChecked] = useState(false)
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null)
 
   useEffect(() => subscribeRouter(() => setPath(currentPath())), [])
 
@@ -35,6 +36,26 @@ export default function App() {
       setChecked(true)
     })
   }, [])
+
+  // Сессия истекла/инвалидирована, пока вкладка была открыта: любой API-запрос получил 401.
+  // Сбрасываем устаревшую шапку и показываем экран входа с объяснением.
+  useEffect(() => {
+    const onExpired = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string }>).detail
+      const message = detail?.message
+      setUser(null)
+      setSessionNotice(message && message !== 'Требуется вход в систему'
+        ? message
+        : 'Сессия истекла или была завершена. Войдите заново.')
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+  }, [])
+
+  function signedOut() {
+    setSessionNotice(null)
+    setUser(null)
+  }
 
   // /login — общий адрес входа: с активной сессией он ведёт в интерфейс роли, а не на стартовую страницу.
   // Стартовая `/` с выбором консолей — только суперпользователю: остальные роли сразу попадают в /requests.
@@ -54,7 +75,9 @@ export default function App() {
   if (!user) {
     return (
       <Login
+        notice={sessionNotice}
         onSuccess={(me) => {
+          setSessionNotice(null)
           setUser(me)
           // Вход с /login открывает доступный роли интерфейс; вход с конкретного экрана оставляет на нём.
           if (path === '/login') redirect(roleInterface(me))
@@ -70,22 +93,22 @@ export default function App() {
   if (path === '/organizations') {
     // FR-25: консоль организаций — только для суперпользователя.
     return user.role === 'SUPERUSER' ? (
-      <Organizations user={user} onSignedOut={() => setUser(null)} />
+      <Organizations user={user} onSignedOut={signedOut} />
     ) : (
-      <Console user={user} onSignedOut={() => setUser(null)} />
+      <Console user={user} onSignedOut={signedOut} />
     )
   }
 
   if (path === '/profile') {
-    return <Profile user={user} onSignedOut={() => setUser(null)} onUpdated={setUser} />
+    return <Profile user={user} onSignedOut={signedOut} onUpdated={setUser} />
   }
 
   if (path === '/users') {
-    return <Users user={user} onSignedOut={() => setUser(null)} />
+    return <Users user={user} onSignedOut={signedOut} />
   }
 
   if (path === '/requests') {
-    return <Console user={user} onSignedOut={() => setUser(null)} />
+    return <Console user={user} onSignedOut={signedOut} />
   }
 
   // Сюда доходят только суперпользователь (стартовая с выбором и неизвестные адреса) и

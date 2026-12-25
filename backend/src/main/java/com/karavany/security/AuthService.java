@@ -3,6 +3,7 @@ package com.karavany.security;
 import com.karavany.audit.AuditEvent;
 import com.karavany.audit.AuditLog;
 import com.karavany.organization.domain.AppUser;
+import com.karavany.organization.domain.Organization;
 import com.karavany.organization.repository.AppUserRepository;
 import com.karavany.organization.domain.SubscriptionStatus;
 import org.springframework.stereotype.Service;
@@ -79,6 +80,22 @@ public class AuthService {
         UserPrincipal principal = UserPrincipal.of(user);
         auditLog.record(AuditEvent.loginSucceeded(principal));
         return principal;
+    }
+
+    /**
+     * Название организации пользователя для шапки терминала (диспетчеру и другим ролям
+     * список /api/organizations недоступен — он только для суперпользователя, FR-25).
+     * У суперпользователя организации нет — null.
+     */
+    @Transactional(readOnly = true)
+    String organizationName(UserPrincipal principal) {
+        if (principal.organizationId() == null) {
+            return null;
+        }
+        return userRepository.findById(principal.userId())
+                .map(AppUser::getOrganization)
+                .map(Organization::getName)
+                .orElse(null);
     }
 
     /** Выход: фиксируется в аудите, сессию закрывает веб-слой. */

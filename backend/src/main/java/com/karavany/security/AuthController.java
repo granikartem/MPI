@@ -21,11 +21,12 @@ public class AuthController {
     }
 
     public record CurrentUserResponse(UUID userId, String login, String fullName, String role,
-                                      String roleLabel, UUID organizationId, boolean mustChangePassword) {
-        static CurrentUserResponse of(UserPrincipal principal) {
+                                      String roleLabel, UUID organizationId, boolean mustChangePassword,
+                                      String organizationName) {
+        static CurrentUserResponse of(UserPrincipal principal, String organizationName) {
             return new CurrentUserResponse(principal.userId(), principal.login(), principal.fullName(),
                     principal.role().name(), principal.role().label(), principal.organizationId(),
-                    principal.mustChangePassword());
+                    principal.mustChangePassword(), organizationName);
         }
     }
 
@@ -46,7 +47,7 @@ public class AuthController {
             existing.invalidate();
         }
         SessionUser.store(request.getSession(true), principal);
-        return CurrentUserResponse.of(principal);
+        return CurrentUserResponse.of(principal, authService.organizationName(principal));
     }
 
     @PostMapping("/logout")
@@ -65,6 +66,6 @@ public class AuthController {
         // Тот же контроль, что и на остальных запросах: деактивированный пользователь получит 401.
         UserPrincipal fresh = guard.revalidate(SessionUser.require(request));
         SessionUser.store(request.getSession(), fresh);
-        return CurrentUserResponse.of(fresh);
+        return CurrentUserResponse.of(fresh, authService.organizationName(fresh));
     }
 }

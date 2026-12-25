@@ -66,6 +66,8 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
   // FR-24: обычный пользователь работает только в своей организации, выбирать нечего.
   const orgId = superuser ? pickedOrgId : user.organizationId
   const org = organizations.find((o) => o.id === orgId) ?? null
+  // Диспетчеру список /api/organizations недоступен (FR-25) — имя его организации приходит в /api/auth/me.
+  const orgName = org?.name ?? user.organizationName ?? undefined
 
   return (
     <div className="app" data-testid="console-page">
@@ -101,7 +103,7 @@ export default function Console({ user, onSignedOut }: { user: CurrentUser; onSi
 
       <main>
         {orgId ? (
-          <OrgDispatch key={`${user.userId}:${orgId}`} org={org} orgId={orgId} user={user} />
+          <OrgDispatch key={`${user.userId}:${orgId}`} org={org} orgName={orgName} orgId={orgId} user={user} />
         ) : superuser ? (
           <OrgPicker organizations={organizations} error={organizationsError} loading={organizationsLoading}
             onRetry={loadOrganizations} />
@@ -171,7 +173,7 @@ function OrgPicker({ organizations, error, loading, onRetry }: {
   )
 }
 
-function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: string; user: CurrentUser }) {
+function OrgDispatch({ org, orgName, orgId, user }: { org: Organization | null; orgName?: string; orgId: string; user: CurrentUser }) {
   const superuser = user.role === 'SUPERUSER'
   const dispatcher = user.role === 'DISPATCHER'
   const [routes, setRoutes] = useState<RouteOption[]>([])
@@ -216,7 +218,7 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
         {superuser && (
           <button className="link" data-testid="console-nav-all-organizations" onClick={() => navigate('/requests')}>← все организации</button>
         )}
-        <h2 data-testid="console-org-title">Рейсы · {org?.name ?? 'организация'}</h2>
+        <h2 data-testid="console-org-title">Рейсы · {orgName ?? 'организация'}</h2>
         {org && <span className="muted small">{org.subscriptionTier} · tenant {org.tenantKey}</span>}
       </div>
       {dispatcher && <section className="card" data-testid="console-staff">
