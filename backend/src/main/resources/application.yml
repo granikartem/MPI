@@ -1,5 +1,11 @@
 server:
   port: 8080
+  servlet:
+    session:
+      cookie:
+        # Safari 18+ строже относится к cookie без SameSite и может не сохранить сессию.
+        same-site: lax
+        http-only: true
 
 spring:
   application:
