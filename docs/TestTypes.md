@@ -7,8 +7,10 @@
 (`make`, `run-tests.sh`, отчёты) — в [TestScripts.md](TestScripts.md).
 
 **Протоколы по шаблонам 7.4:** для каждого вида сформирован отдельный заполненный протокол
-7.4.1–7.4.12 — [`docs/protocols/README.md`](protocols/README.md) (генерируются
-`./scripts/tests/protocols.sh` из артефактов прогона; `run-all.sh` делает это автоматически).
+7.4.1–7.4.12 — [`docs/protocols/README.md`](protocols/README.md). Запуск вида обновляет его
+протокол автоматически (`db.sh` → `7.4.1-db.md`, `business-cycle.sh` → `7.4.3-business-cycle.md`, …);
+`run-all.sh` пересобирает все 12. Ручная пересборка — `./scripts/tests/protocols.sh`
+(по последнему полному прогону) или `make test-protocols`.
 
 ## Быстрый старт
 

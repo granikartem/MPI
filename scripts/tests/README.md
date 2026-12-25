@@ -31,8 +31,10 @@
 Дополнительно:
 
 - [`protocols.sh`](protocols.sh) (`make test-protocols`) — пересобрать протоколы **7.4.1–7.4.12** в
-  [`docs/protocols/`](../../docs/protocols/README.md) по артефактам последнего прогона
-  (`scripts/tests/protocols.py`). `run-all.sh` вызывает генератор автоматически после сводки.
+  [`docs/protocols/`](../../docs/protocols/README.md) по артефактам последнего полного прогона
+  (`scripts/tests/protocols.py`). **После любого вида его протокол обновляется автоматически:**
+  `db.sh` → `7.4.1-db.md`, `business-cycle.sh` → `7.4.3-business-cycle.md`, …; `run-all.sh` пересобирает
+  все 12 и обновляет `README.md`-указатель (там виден RUN-ID каждого файла).
 - [`run-all.sh`](run-all.sh) — последовательно все локальные виды 5.2.1–5.2.11;
   `./scripts/tests/run-all.sh db stress` — только перечисленные. 5.2.12 не входит.
 - [`single.sh`](single.sh) — один backend-тест по имени класса или метода:

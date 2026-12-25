@@ -43,4 +43,15 @@ else
   err "Итог вида $KIND: FAIL ($(format_duration "$elapsed")) — см. $LOG"
 fi
 detail "Лог: $LOG"
+
+# Протокол 7.4.x этого вида — сразу после любого одиночного запуска (db.sh, business-cycle.sh, …)
+# обновляется в docs/protocols/ (только свой файл + строка RUN-ID в README). Полный комплект
+# 7.4.1–7.4.12 пересобирает run-all.sh в конце (или ./scripts/tests/protocols.sh по полному прогону).
+if [[ "$KIND" != "helios" && "$KIND" != "single" ]] && command -v python3 >/dev/null 2>&1; then
+  if python3 "$ROOT/scripts/tests/protocols.py" "$RUN_DIR" --only "$KIND" >/dev/null 2>&1; then
+    detail "Протокол вида $KIND обновлён: docs/protocols/ (RUN-ID $RUN_ID)"
+  else
+    warn "Не удалось сгенерировать протокол вида $KIND (scripts/tests/protocols.py)"
+  fi
+fi
 exit "$rc"

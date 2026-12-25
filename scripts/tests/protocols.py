@@ -810,37 +810,51 @@ OUTCOME = {
 
 
 def write_index(out_dir):
+    """Динамический указатель: RUN-ID и итог читаются из шапки каждого файла.
+
+    Файлы обновляются по отдельности (db.sh → 7.4.1, business-cycle.sh → 7.4.3, …) или все сразу
+    (run-all.sh), поэтому единого RUN-ID у комплекта может не быть — показываем фактический для каждого.
+    """
+    rows = []
+    kinds = sorted([*ORDER, "helios"], key=lambda k: tuple(int(x) for x in META[k][0].split(".")))
+    for kind in kinds:
+        num, title, fname = META[kind]
+        f = out_dir / fname
+        if not f.exists():
+            continue
+        t = f.read_text(encoding="utf-8")
+        rid = re.search(r"по прогону `([^`]+)`", t)
+        om = re.search(r"^\| Итог \| (.+) \|$", t, re.M)
+        outcome = om.group(1).strip() if om else "—"
+        outcome = outcome.split(";")[0].strip()
+        rows.append(f"| {num} | {title} | [{fname}]({fname}) | `{rid.group(1) if rid else '—'}` | {outcome} |")
+
     lines = [
         "# Протоколы по видам тестирования (TestPlan 7.4)",
         "",
-        f"Сгенерировано `scripts/tests/protocols.py` по прогону **`{RUN_ID}`** (23.12.2026). "
-        "Формы — из [TestPlan.md, раздел 7.4](../TestPlan.md); в отличие от исходного TestPlan, здесь "
-        "протоколы заполнены фактическими результатами прогона.",
+        "Формы — из [TestPlan.md, раздел 7.4](../TestPlan.md); протоколы заполнены фактическими "
+        "результатами прогона. **Каждый файл обновляется при прогоне своего вида:** `db.sh` → "
+        "`7.4.1-db.md`, `business-cycle.sh` → `7.4.3-business-cycle.md` и т. д. "
+        "`run-all.sh` пересобирает все 12 протоколов. Поэтому `RUN-ID` у файлов может различаться — "
+        "он указан в таблице и в шапке соответствующего протокола.",
         "",
-        "| Раздел | Вид | Протокол | Итог |",
-        "| --- | --- | --- | --- |",
-        "| 7.4.1 | 5.2.1 Тестирование БД | [7.4.1-db.md](7.4.1-db.md) | Пройден — 59/59 |",
-        "| 7.4.2 | 5.2.2 Функциональное | [7.4.2-functional.md](7.4.2-functional.md) | Пройден — 280/280 |",
-        "| 7.4.3 | 5.2.3 Бизнес-цикл | [7.4.3-business-cycle.md](7.4.3-business-cycle.md) | Пройден — 2/2 |",
-        "| 7.4.4 | 5.2.4 Интерфейс | [7.4.4-ui.md](7.4.4-ui.md) | Пройден — Selenium 202/202, Playwright 98/98 |",
-        "| 7.4.5 | 5.2.5 Производительность | [7.4.5-performance.md](7.4.5-performance.md) | Пройден (short) |",
-        "| 7.4.6 | 5.2.6 Нагрузочное | [7.4.6-load.md](7.4.6-load.md) | Пройден (short) |",
-        "| 7.4.7 | 5.2.7 Стресс | [7.4.7-stress.md](7.4.7-stress.md) | Пройден (short) |",
-        "| 7.4.8 | 5.2.8 Интеграционное | [7.4.8-integration.md](7.4.8-integration.md) | Пройден — 537/537 |",
-        "| 7.4.9 | 5.2.9 Безопасность | [7.4.9-security.md](7.4.9-security.md) | Пройден (авто) — 38/38 + SAST |",
-        "| 7.4.10 | 5.2.10 Отказы и восстановление | [7.4.10-recovery.md](7.4.10-recovery.md) | Пройден (авто) — 7/7 |",
-        "| 7.4.11 | 5.2.11 Конфигурационное | [7.4.11-configuration.md](7.4.11-configuration.md) | Пройден (авто) — 11/11 |",
-        "| 7.4.12 | 5.2.12 Установка и обновление | [7.4.12-installation.md](7.4.12-installation.md) | Не выполнен — только Гелиос |",
+        "| Раздел | Вид | Протокол | RUN-ID | Итог |",
+        "| --- | --- | --- | --- | --- |",
+        *rows,
         "",
         "## Как перегенерировать",
         "",
         "```bash",
-        "./scripts/tests/protocols.sh                       # по последнему полному прогону",
-        "./scripts/tests/protocols.sh reports/test-runs/2026-12-23-kinds",
+        "./scripts/tests/db.sh                 # обновит 7.4.1-db.md в docs/protocols",
+        "./scripts/tests/business-cycle.sh     # обновит 7.4.3-business-cycle.md",
+        "./scripts/tests/run-all.sh            # обновит все 12 протоколов",
+        "./scripts/tests/protocols.sh          # все 12 по последнему полному прогону",
+        "./scripts/tests/protocols.sh reports/test-runs/<run-id>   # все 12 по указанному полному прогону",
         "```",
         "",
-        "`./scripts/tests/run-all.sh` вызывает генератор автоматически после завершения всех видов "
-        "(итоговая сводка `summary-final.tsv` — последняя попытка по каждому виду).",
+        "После любого вида (`db.sh`, `business-cycle.sh`, …) его протокол в `docs/protocols/` "
+        "обновляется автоматически; полный `run-all.sh` пересобирает весь комплект и таблицу выше. "
+        "Ручной запуск `protocols.sh` без аргумента берёт последний полный прогон.",
         "",
         "## Связанные документы",
         "",
@@ -859,7 +873,11 @@ def main():
     global RUN_ID, LATEST
     ap = argparse.ArgumentParser(description="Генератор протоколов 7.4.1–7.4.12 по результатам прогона")
     ap.add_argument("run_dir", nargs="?", default=None, help="каталог reports/test-runs/<run-id>")
-    ap.add_argument("--out", default=str(ROOT / "docs/protocols"), help="куда писать протоколы")
+    ap.add_argument("--out", default=None,
+                    help="куда писать протоколы (по умолчанию docs/protocols)")
+    ap.add_argument("--only", choices=[*BUILDERS.keys()],
+                    help="обновить только протокол одного вида (после db.sh, business-cycle.sh и т. п.); "
+                         "полный комплект 7.4.1–7.4.12 — без этого флага")
     a = ap.parse_args()
 
     if a.run_dir:
@@ -883,19 +901,33 @@ def main():
     global DATE, BUILD
     RUN_ID = run_dir.name
     _attempts, LATEST = read_summary(run_dir)
-    missing = [k for k in ORDER if k not in LATEST]
-    if missing:
-        sys.exit(f"Неполный прогон {run_dir.name}: нет видов {', '.join(missing)}. "
-                 "Протоколы строятся только по полному run-all.sh (все 11 локальных видов) — "
-                 "или укажите другой каталог: ./scripts/tests/protocols.sh reports/test-runs/<run-id>")
-    write_summary_final(run_dir, LATEST)
+    if a.only:
+        # Протокол одного вида после одиночного запуска (db.sh и т. п.): обновляем ЕГО файл
+        # в docs/protocols (и строку README), не трогая остальные 11 протоколов.
+        if a.only not in LATEST:
+            sys.exit(f"В {run_dir.name} нет результата вида {a.only} в summary.tsv")
+    else:
+        missing = [k for k in ORDER if k not in LATEST]
+        if missing:
+            sys.exit(f"Неполный прогон {run_dir.name}: нет видов {', '.join(missing)}. "
+                     "Протоколы строятся только по полному run-all.sh (все 11 локальных видов) — "
+                     "или укажите другой каталог: ./scripts/tests/protocols.sh reports/test-runs/<run-id>")
+        write_summary_final(run_dir, LATEST)
     DATE = max(finish_dt(r) for r in LATEST.values()).astimezone(MSK).strftime("%d.%m.%Y")
     BUILD = detect_build()
 
-    out = Path(a.out).expanduser().resolve()
+    out = Path(a.out).expanduser().resolve() if a.out else ROOT / "docs/protocols"
     out.mkdir(parents=True, exist_ok=True)
 
-    for kind, builder in BUILDERS.items():
+    def shown(path):
+        try:
+            return str(path.relative_to(ROOT))
+        except ValueError:
+            return str(path)
+
+    kinds = [a.only] if a.only else [*BUILDERS.keys()]
+    for kind in kinds:
+        builder = BUILDERS[kind]
         text = builder(run_dir).replace("2026-12-23-kinds", RUN_ID).replace("23.12.2026", DATE)
         if LATEST.get(kind, {}).get("status") != "PASS":
             # Динамическая пометка: если summary.tsv следующего прогона не PASS, протокол не должен молчать.
@@ -906,15 +938,20 @@ def main():
                 1)
         target = out / META[kind][2]
         target.write_text(text, encoding="utf-8")
-        print(f"  ✔ {target.relative_to(ROOT)}")
+        print(f"  ✔ {shown(target)}")
+    if a.only:
+        write_index(out)
+        print(f"Готово: протокол {META[a.only][0]} ({a.only}) по прогону {RUN_ID} -> {shown(out)}; "
+              "README-указатель обновлён")
+        return
     target = out / META["helios"][2]
     target.write_text(build_helios().replace("2026-12-23-kinds", RUN_ID).replace("23.12.2026", DATE), encoding="utf-8")
-    print(f"  ✔ {target.relative_to(ROOT)}")
+    print(f"  ✔ {shown(target)}")
     write_index(out)
     ip = out / "README.md"
     ip.write_text(ip.read_text(encoding="utf-8").replace("2026-12-23-kinds", RUN_ID).replace("23.12.2026", DATE), encoding="utf-8")
-    print(f"  ✔ {(out / 'README.md').relative_to(ROOT)}")
-    print(f"Готово: 12 протоколов по прогону {RUN_ID} -> {out.relative_to(ROOT)}")
+    print(f"  ✔ {shown(out / 'README.md')}")
+    print(f"Готово: 12 протоколов по прогону {RUN_ID} -> {shown(out)}")
 
 
 if __name__ == "__main__":
