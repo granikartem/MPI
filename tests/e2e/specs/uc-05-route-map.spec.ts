@@ -129,3 +129,25 @@ test('UC-5 · Ручной участок вне сети прокладывае
   await expect(page.getByTestId('trip-recommendation')).toContainText('risk_score 64')
   await expect(page.getByTestId('trip-route-map-summary')).toHaveText('Маршрут: 4 точек · 115 км')
 })
+
+/**
+ * Регрессия: карточка рейса открывается не только диспетчером. Караван-мастер (а также другие
+ * участники рейса) должен видеть карту маршрута, а не заглушку «Карта маршрутов загружается…».
+ * Проверяем, что фронт загружает /api/routes и /api/checkpoints для всех ролей.
+ */
+test('UC-5 · Карта маршрута видна караван-мастеру в карточке рейса', async ({ seed, ui }) => {
+  const page = ui.page
+  const id = await seed.readyRequest()
+
+  await ui.login(seed.org, 'CARAVAN_MASTER', '/requests')
+  await ui.waitRegistryLoaded()
+  await ui.openTrip(id)
+  await ui.waitTripLoaded()
+
+  await expect(page.getByTestId('trip-route-map')).toBeVisible()
+  await expect(page.getByTestId('trip-route-map-empty')).toHaveCount(0)
+  await expect(page.locator('[data-testid^="trip-route-map-node-"]')).toHaveCount(21)
+  await expect(page.getByTestId('trip-route-map-summary')).toHaveText('Маршрут: 3 точек · 95 км')
+  await expect(page.getByTestId('trip-route-map-node-PRIMM')).toHaveClass(/route-map-node--active/)
+  await expect(page.getByTestId('trip-route-map-node-NOVAC')).toHaveClass(/route-map-node--active/)
+})

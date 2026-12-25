@@ -203,11 +203,12 @@ function OrgDispatch({ org, orgId, user }: { org: Organization | null; orgId: st
   }
 
   useEffect(() => {
-    if (dispatcher || superuser) {
-      getRoutes().then(setRoutes).catch(() => setRoutes([]))
-      getCheckpoints().then(setCheckpoints).catch(() => setCheckpoints([]))
-    }
-  }, [orgId, dispatcher, superuser])
+    // Справочники карты нужны не только диспетчеру: карточку рейса открывают караван-мастер,
+    // охрана, медик и кладовщик — им карта маршрута тоже должна отображаться, а не заглушка
+    // «Карта маршрутов загружается…» (route-map). Форма заявки по-прежнему только у Д/С.
+    getRoutes().then(setRoutes).catch(() => setRoutes([]))
+    getCheckpoints().then(setCheckpoints).catch(() => setCheckpoints([]))
+  }, [orgId])
 
   return (
     <>
