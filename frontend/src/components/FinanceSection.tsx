@@ -28,12 +28,19 @@ export default function FinanceSection({ id }: { id: string }) {
     setBusy(true)
     setError('')
     try {
-      setFinance(await generateFinance(id, {
+      const next = await generateFinance(id, {
         deliveryFee: feeAmount === '' ? undefined : { amount: Number(feeAmount), currency: feeCurrency.trim().toUpperCase() },
         supplyPrices: Object.fromEntries(Object.entries(prices).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])),
         rates: Object.fromEntries(Object.entries(rates).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])),
         replace,
-      }))
+      })
+      setFinance(next)
+      // Сервер отвечает 200 и report=null, если не хватает данных (например, ставок команде).
+      // Раньше в этом случае менялся только список «не хватает данных» выше формы, и клик
+      // выглядел как «ничего не произошло». Показываем причину рядом с кнопкой явно.
+      if (!next.report && next.missing.length > 0) {
+        setError('Отчёт не сформирован — не хватает данных: ' + next.missing.join('; '))
+      }
     } catch (err) {
       setError(apiError(err, 'Не удалось сформировать отчёт'))
     } finally {

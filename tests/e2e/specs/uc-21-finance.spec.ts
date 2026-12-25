@@ -67,3 +67,33 @@ test('UC-21 · финансовый отчёт: пробелы данных, в�
   const ops = await seed.getOperations(id)
   expect(ops.reception.matches).toBe(true)
 })
+
+/**
+ * UC-21, альтернатива «не хватает данных»: если команде не назначены ставки (UC-31),
+ * сервер не формирует отчёт (report=null и список missing). Клик по кнопке должен явно
+ * объяснить причину рядом с формой, а не выглядеть как «ничего не произошло».
+ */
+test('UC-21 · без ставок команде отчёт не формируется — показывается причина', async ({ seed, ui }) => {
+  const page = ui.page
+  const id = await seed.deliveredRequest()
+  await seed.receiveTrip(id)
+
+  await ui.login(seed.org, 'DISPATCHER', '/requests')
+  await ui.waitRegistryLoaded()
+  await ui.openTrip(id)
+  await ui.waitTripLoaded()
+
+  await page.getByTestId('finance-load').click()
+  await expect(page.getByTestId('finance-missing')).toContainText('Ставка сотрудника')
+
+  await page.getByTestId('finance-fee-amount').fill('500')
+  for (const [kind, price] of Object.entries({ WATER: 1, FOOD: 2, AMMUNITION: 3, MEDICAL: 4 })) {
+    await page.getByTestId(`finance-price-${kind}`).fill(String(price))
+  }
+  await page.getByTestId('finance-submit').click()
+
+  await expect(page.getByTestId('finance-error')).toContainText('Отчёт не сформирован — не хватает данных')
+  await expect(page.getByTestId('finance-error')).toContainText('Ставка сотрудника')
+  await expect(page.getByTestId('finance-report-table')).toHaveCount(0)
+  await expect(page.getByTestId('finance-missing')).toContainText('Ставка сотрудника')
+})
